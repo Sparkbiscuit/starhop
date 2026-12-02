@@ -1,0 +1,35 @@
+# The custom product pages' raw frames (docs/marketing/app-store/screenshots.md, Custom product pages), shot by
+# Tools/storeshots/pages.sh through Tools/promo/review/gate-shots.sh: device|name|arguments, with WAIT= first when a
+# frame needs longer. Every line also gets the demo store, no tips, Pro and the dark appearance. $PWD is the
+# checkout pages.sh runs in; Read Screenshots needs absolute paths, and its pictures come from page_sources.py.
+# Devices: phone (the 6.3" iPhone 17 Pro), max (the 6.9" Pro Max), ipad (the 13" iPad, portrait).
+
+phone|01-sky|WAIT=9 -StarhopMapMode links
+phone|02-route|WAIT=11 -StarhopMapMode links -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
+phone|03-song|WAIT=9 -StarhopSong Glasshouse
+phone|06-set|WAIT=9 -StarhopSet "Friday at Kiln"
+phone|08-keys|WAIT=9 -StarhopMapMode keys
+phone|09-paste|WAIT=10 -StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll transitions -StarhopPasteNotesText "Everything After > Long Way Back 🔥🔥🔥|Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
+phone|11-request|WAIT=14 -StarhopBooth "Everything After" -StarhopBoothRequest "Velvet Static" -StarhopBoothClock "11:41 PM"
+phone|12-screens|WAIT=24 -StarhopReadScreenshots "$PWD/build/storeshots/sources/mixes.png|$PWD/build/storeshots/sources/tracklist-1.png" -StarhopPasteNotesScroll transitions
+phone|13-trynext|WAIT=10 -StarhopSong "Slowmo Summer" -StarhopSongScroll sections
+
+max|01-sky|WAIT=9 -StarhopMapMode links
+max|02-route|WAIT=11 -StarhopMapMode links -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
+max|03-song|WAIT=9 -StarhopSong Glasshouse
+max|06-set|WAIT=9 -StarhopSet "Friday at Kiln"
+max|08-keys|WAIT=9 -StarhopMapMode keys
+max|09-paste|WAIT=10 -StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll transitions -StarhopPasteNotesText "Everything After > Long Way Back 🔥🔥🔥|Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
+max|11-request|WAIT=14 -StarhopBooth "Everything After" -StarhopBoothRequest "Velvet Static" -StarhopBoothClock "11:41 PM"
+max|12-screens|WAIT=24 -StarhopReadScreenshots "$PWD/build/storeshots/sources/mixes.png|$PWD/build/storeshots/sources/tracklist-1.png" -StarhopPasteNotesScroll transitions
+max|13-trynext|WAIT=10 -StarhopSong "Slowmo Summer" -StarhopSongScroll sections
+
+ipad|01-sky|WAIT=10 -sidebarVisibility hidden -StarhopMapMode links -StarhopSong Glasshouse
+ipad|02-route|WAIT=14 -sidebarVisibility hidden -StarhopMapMode links -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopMapZoom 1.2
+ipad|03-set|WAIT=10 -StarhopSet "Friday at Kiln" -StarhopTransition "Glasshouse|Low Orbit"
+ipad|05-keys|WAIT=10 -sidebarVisibility hidden -StarhopMapMode keys -StarhopSong "Velvet Static"
+ipad|06-library|WAIT=10 -StarhopSection library -StarhopSort bpm -StarhopSong Glasshouse
+ipad|07-paste|WAIT=11 -StarhopMapMode links -StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll song:2 -StarhopPasteNotesText "Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
+ipad|11-request|WAIT=14 -StarhopBooth "Everything After" -StarhopBoothRequest "Velvet Static" -StarhopBoothClock "11:41 PM"
+ipad|12-screens|WAIT=24 -sidebarVisibility hidden -StarhopMapMode links -StarhopReadScreenshots "$PWD/build/storeshots/sources/mixes.png|$PWD/build/storeshots/sources/tracklist-1.png" -StarhopPasteNotesScroll transitions
+ipad|13-trynext|WAIT=10 -sidebarVisibility hidden -StarhopMapMode links -StarhopSong "Slowmo Summer" -StarhopSongScroll sections

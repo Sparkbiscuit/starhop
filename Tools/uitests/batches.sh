@@ -63,6 +63,7 @@ SprintTests                100   200
 StarhopLinkTests             5     5
 VoiceControlTests          120   240
 VoiceOverTests              40    80
+WeekCardTests               40    80
 WholeFileTests              25    50
 '
 SKIP='StarhopUITestCase'     # the base class: it has no tests of its own

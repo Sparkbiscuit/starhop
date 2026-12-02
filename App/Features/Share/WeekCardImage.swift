@@ -8,16 +8,17 @@ import SwiftUI
 enum WeekCardImage {
     static func render(_ card: WeekCard, in library: LibraryModel, locale: Locale) async -> RenderedCard? {
         let named = card.best.map { [$0.fromID, $0.toID] } ?? []
+        let layout = WeekCardLayout(card, locale: locale)
         return await CardRenderer.render(
             in: library, locale: locale, flag: "StarhopWeekCard",
             frame: { model in
                 model.setStillWeek(
                     lit: card.litSongIDs, hops: card.hops.map { (from: $0.from, to: $0.to) }, named: named,
-                    in: WeekCardLayout.band
+                    in: layout.band
                 )
             }
         ) { model, skyScale in
-            WeekCardView(card: card, model: model, skyScale: skyScale, locale: locale)
+            WeekCardView(card: card, layout: layout, model: model, skyScale: skyScale, locale: locale)
         }
     }
 }

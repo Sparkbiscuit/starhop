@@ -368,13 +368,25 @@ struct StarMapCanvas: View {
 /// The tree's star field at half strength, panning and zooming with the chart.
 struct StarMapSky: View {
     let model: NetworkModel
+    /// A card's picture scale (`StarMapChart.outputScale`): the field is drawn straight into the picture at this
+    /// scale, as the chart is.
+    var outputScale: CGFloat = 1
+    /// The smallest zoom the field's stars are drawn at in the picture (`CardSky.dustZoom` on a card): a card zoomed
+    /// far out (the week card's whole library, a long set) keeps the night's dust as a path card draws it, where at
+    /// the chart's zoom the stars went under a pixel and the card's ground read as flat black (the art director's
+    /// gate on the week card, 2026-12-02).
+    var minimumZoom: CGFloat = 0
 
     /// The tree's sky seed: the same stars.
     private static let starSeed: UInt64 = 0x5354_4152_484F_5021
 
     var body: some View {
+        let size = model.viewport.size
+        let origin = model.origin
         StarField(
-            seed: Self.starSeed, size: model.viewport.size, origin: model.origin, world: .zero, zoom: CGFloat(model.projectionZoom)
+            seed: Self.starSeed, size: CGSize(width: size.width * outputScale, height: size.height * outputScale),
+            origin: CGPoint(x: origin.x * outputScale, y: origin.y * outputScale), world: .zero,
+            zoom: max(CGFloat(model.projectionZoom) * outputScale, minimumZoom)
         )
         .opacity(0.5)
     }
@@ -464,8 +476,8 @@ struct StarMapChart: View {
         return scene
     }
 
-    /// The names' point size (the model's, which measured them): 11 at the default size, 22 at most. The share
-    /// card's still sky keeps 11; a pair card zoomed out past 1x sets it larger in the chart's own units, so the
+    /// The names' point size (the model's, which measured them): 11 at the default size, 22 at most. The share card's
+    /// still sky keeps 11; a pair or week card zoomed out past 1x sets it larger in the chart's own units, so the
     /// picture's scale brings it back to 11 (`NetworkModel.stillNameScale`).
     private var labelSize: CGFloat { model.labelFontSize * nameScale }
 

@@ -35,6 +35,9 @@ struct StatStrip: View {
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The sample sky's songs are made up (docs/design/sample-sky.md): no source line says where their values came
+    /// from ("From your backup" isn't true of them, nor "your"). The subtitle already says whose sky it is.
+    @Environment(\.isSampleSky) private var isSampleSky
     @State private var isTapping = false
     @ScaledMetric(relativeTo: .title) private var valueHeight: CGFloat = 32
     @ScaledMetric(relativeTo: .title) private var valueSize: CGFloat = 26
@@ -57,6 +60,7 @@ struct StatStrip: View {
     }
 
     private var line: Line? {
+        if isSampleSky { return nil }
         let missing = song.effectiveBPM == nil || song.effectiveKey == nil || song.effectiveEnergy == nil
         if let state = fileReading?.fileState(for: song) {
             switch state {
@@ -120,6 +124,7 @@ struct StatStrip: View {
 
     /// A column's source line, or none when the line under the strip says it for all three.
     private func tileSource(_ source: LocalizedStringResource?) -> LocalizedStringResource? {
+        if isSampleSky { return nil }
         let line = line
         switch line {
         case .estimates, .wholeFile, .shared: return nil
@@ -377,7 +382,7 @@ struct StatStrip: View {
         let duration = song.durationMs.flatMap { $0 > 0 ? Duration.seconds($0 / 1000) : nil }
         return StatColumn(
             caption: Text(.statLength),
-            source: LengthCredit(song).map(StatSource.resource),
+            source: isSampleSky ? nil : LengthCredit(song).map(StatSource.resource),
             spoken: duration.map { String(localized: .statSpokenLength($0.formatted(.units(allowed: [.minutes, .seconds], width: .wide)))) }
                 ?? String(localized: .statLengthUnknown),
             valueHeight: valueHeight
