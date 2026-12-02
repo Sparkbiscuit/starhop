@@ -38,8 +38,6 @@ enum TextSize: String {
     case ax1 = "UICTContentSizeCategoryAccessibilityM"
     /// AX3.
     case ax3 = "UICTContentSizeCategoryAccessibilityXL"
-    /// xLarge, the first size past the default.
-    case xLarge = "UICTContentSizeCategoryXL"
     /// AX5, the largest.
     case ax5 = "UICTContentSizeCategoryAccessibilityXXXL"
 
@@ -50,7 +48,6 @@ enum TextSize: String {
         case .xLarge: "xlarge"
         case .ax1: "ax1"
         case .ax3: "ax3"
-        case .xLarge: "xlarge"
         case .ax5: "ax5"
         }
     }
