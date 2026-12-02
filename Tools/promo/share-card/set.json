@@ -1,0 +1,152 @@
+{
+ "sky": "build/share-card/set-blank2.png",
+ "crop": [
+  -69,
+  -182,
+  2298,
+  4085
+ ],
+ "title": "Friday at Kiln",
+ "subtitle": "12 songs, 115 to 130 BPM",
+ "numbered": true,
+ "rows": [
+  {
+   "key": "7B",
+   "bpm": 115,
+   "title": "Lemonade Lido"
+  },
+  {
+   "key": "8B",
+   "bpm": 116,
+   "title": "Sundial"
+  },
+  {
+   "key": "8B",
+   "bpm": 122,
+   "title": "Paper Lanterns"
+  },
+  {
+   "key": "9B",
+   "bpm": 124,
+   "title": "Night Ferry"
+  },
+  {
+   "key": "9A",
+   "bpm": 124,
+   "title": "Glasshouse"
+  },
+  {
+   "key": "10A",
+   "bpm": 125,
+   "title": "Low Orbit"
+  },
+  {
+   "key": "11A",
+   "bpm": 126,
+   "title": "Last Tram Home"
+  },
+  {
+   "key": "12A",
+   "bpm": 127,
+   "title": "Velvet Static"
+  },
+  {
+   "key": "12B",
+   "bpm": 128,
+   "title": "Dovetail"
+  },
+  {
+   "key": "1A",
+   "bpm": 128,
+   "title": "Iron Bloom"
+  },
+  {
+   "key": "3A",
+   "bpm": 130,
+   "title": "Signal Fire"
+  },
+  {
+   "key": "4A",
+   "bpm": 128,
+   "title": "Strobe Garden"
+  }
+ ],
+ "titleY": 300,
+ "listY": 1041,
+ "rowPitch": 45,
+ "rowSize": 42,
+ "footerY": 1608,
+ "band": [
+  390,
+  440,
+  965,
+  1010
+ ],
+ "dim": [
+  0.6,
+  0.82
+ ],
+ "lane": 3,
+ "stops": [
+  {
+   "x": 675,
+   "y": 963,
+   "key": "7B"
+  },
+  {
+   "x": 727,
+   "y": 888,
+   "key": "8B"
+  },
+  {
+   "x": 760,
+   "y": 793,
+   "key": "8B"
+  },
+  {
+   "x": 717,
+   "y": 728,
+   "key": "9B"
+  },
+  {
+   "x": 681,
+   "y": 792,
+   "key": "9A"
+  },
+  {
+   "x": 635,
+   "y": 734,
+   "key": "10A"
+  },
+  {
+   "x": 550,
+   "y": 750,
+   "key": "11A"
+  },
+  {
+   "x": 468,
+   "y": 801,
+   "key": "12A"
+  },
+  {
+   "x": 440,
+   "y": 705,
+   "key": "12B"
+  },
+  {
+   "x": 356,
+   "y": 682,
+   "key": "1A"
+  },
+  {
+   "x": 320,
+   "y": 515,
+   "key": "3A"
+  },
+  {
+   "x": 373,
+   "y": 436,
+   "key": "4A"
+  }
+ ]
+}
