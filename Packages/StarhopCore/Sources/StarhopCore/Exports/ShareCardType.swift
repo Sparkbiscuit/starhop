@@ -81,8 +81,9 @@ public enum ShareCardType {
         public let bandBottom: Double
     }
 
-    /// The list for rows that take `rowLines` lines each (in order), `pitch` apart, the last line of the list on
-    /// `lastBaseline`, under a band from `bandTop`. Its rows' capitals are `capHeight` tall. At most `limit` rows
+    /// The list for rows that take `rowLines` lines each (in order), `pitch` apart, a row's own lines `linePitch` apart
+    /// (the type's leading, so a wrapped title reads as one row: 22 pt on a path's 17 pt rows; `pitch` when nil), the
+    /// last line of the list on `lastBaseline`, under a band from `bandTop`. Its rows' capitals are `capHeight` tall. At most `limit` rows
     /// are listed (a long set's 11 of 12 and more), and fewer when the band would go under `bandFloor`: the list
     /// ends after the last whole row that leaves the band its floor, with "and N more" on a line of its own. At
     /// least one row is always listed.
@@ -90,20 +91,23 @@ public enum ShareCardType {
     /// The floor is for the room wrapped rows take: a band already under it with every row on one line (a long set
     /// under a two-line name) keeps the list it had, and wrapping takes nothing more from it.
     public static func list(
-        rowLines: [Int], limit: Int, pitch: Double, lastBaseline: Double, bandTop: Double, capHeight: Double,
-        bandFloor: Double = bandFloor
+        rowLines: [Int], limit: Int, pitch: Double, linePitch: Double? = nil, lastBaseline: Double, bandTop: Double,
+        capHeight: Double, bandFloor: Double = bandFloor
     ) -> List {
         let lines = rowLines.map { max(1, $0) }
+        let leading = linePitch ?? pitch
         let most = min(max(1, limit), lines.count)
         func layout(_ listed: Int, lines: [Int]) -> List {
             let remaining = lines.count - listed
-            let total = lines.prefix(listed).reduce(0, +) + (remaining > 0 ? 1 : 0)
-            let first = lastBaseline - Double(max(0, total - 1)) * pitch
+            // From the first baseline to the last: each row's own lines, then a pitch to the next row (or "and N more").
+            let rows = listed + (remaining > 0 ? 1 : 0)
+            let wrapped = lines.prefix(listed).reduce(0) { $0 + $1 - 1 }
+            let first = lastBaseline - Double(max(0, rows - 1)) * pitch - Double(wrapped) * leading
             var baselines: [Double] = []
             var y = first
             for count in lines.prefix(listed) {
                 baselines.append(y)
-                y += Double(count) * pitch
+                y += Double(count - 1) * leading + pitch
             }
             return List(
                 listed: listed, remaining: remaining, baselines: baselines, moreBaseline: remaining > 0 ? y : nil,

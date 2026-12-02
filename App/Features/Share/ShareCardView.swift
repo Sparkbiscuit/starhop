@@ -17,6 +17,9 @@ struct ShareCardLayout {
     let titleLines: [String]
     let rowSize: CGFloat
     let rowPitch: CGFloat
+    /// A row's own lines, when its title wraps: the type's leading, 22 pt at 17 pt, so it reads as one row (the gate,
+    /// 2026-12-02); a set's 15 pt rows are already at their type's leading.
+    let rowLinePitch: CGFloat
     let subtitleBaseline: CGFloat
     /// The rows' numbers' column (a numbered list) and where their titles start.
     let keyInset: CGFloat
@@ -33,6 +36,7 @@ struct ShareCardLayout {
         titleLines = Self.title(card)
         rowSize = card.numbered ? 14 : 17
         rowPitch = card.numbered ? 15 : 28
+        rowLinePitch = card.numbered ? 15 : 22
         subtitleBaseline = Self.titleBaseline + CGFloat(titleLines.count - 1) * Self.titlePitch + 22
         let details = card.details
         let rowFont = StarMapFont.systemFont(ofSize: rowSize, weight: .semibold)
@@ -54,7 +58,7 @@ struct ShareCardLayout {
         }
         let list = ShareCardType.list(
             rowLines: lines.map(\.count), limit: details.listedCount, pitch: Double(rowPitch),
-            lastBaseline: Double(Self.footerBaseline - (card.numbered ? 24 : 36)), bandTop: Double(subtitleBaseline + 24),
+            linePitch: Double(rowLinePitch), lastBaseline: Double(Self.footerBaseline - (card.numbered ? 24 : 36)), bandTop: Double(subtitleBaseline + 24),
             capHeight: Double(rowFont.capHeight)
         )
         rowLines = Array(lines.prefix(list.listed))
@@ -126,14 +130,14 @@ struct ShareCardView: View {
                 let baseline = layout.rowBaselines[index]
                 row(rows[index], first: lines.first ?? rows[index].title, number: index + 1)
                     .onCardBaseline(baseline)
-                // A title too wide for its column wraps under itself, a pitch a line.
+                // A title too wide for its column wraps under itself, at the type's leading.
                 ForEach(lines.indices.dropFirst(), id: \.self) { line in
                     Text(verbatim: lines[line])
                         .font(.system(size: layout.rowSize, weight: .semibold))
                         .foregroundStyle(Color.ink1)
                         .fixedSize()
                         .padding(.leading, layout.titleInset)
-                        .onCardBaseline(baseline + CGFloat(line) * layout.rowPitch)
+                        .onCardBaseline(baseline + CGFloat(line) * layout.rowLinePitch)
                 }
             }
             if layout.remainingCount > 0, let baseline = layout.moreBaseline {
