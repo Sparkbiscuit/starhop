@@ -198,4 +198,23 @@ struct CardCameraTests {
         #expect(abs(placedSlope - drawnSlope) < 1e-9)
         #expect(CardCamera.linkPlace(onCard[0], in: MapRect(x: 0, y: 0, width: 0, height: 100)) == nil)
     }
+
+    /// A band with no room (a set's name of seven lines took the share card's band to nothing, the 1.1 code review)
+    /// still frames at a scale above 0: the still sky divides by it.
+    @Test func aBandWithNoRoomFramesAboveZero() {
+        for height in [0.0, -1, -40] {
+            let band = MapRect(x: 0, y: 314, width: 360, height: height)
+            let framing = CardCamera.frame(
+                box: Self.setBox, usual: 1, names: [], band: CardCamera.namelessBand(band), margin: Self.margin,
+                zoomsOutFreely: true
+            )
+            #expect(framing.scale == CardCamera.smallestScale, "a band \(height) pt tall")
+        }
+        // A band with room frames as it did: far above the smallest scale.
+        let framing = CardCamera.frame(
+            box: Self.setBox, usual: 1, names: [], band: CardCamera.namelessBand(Self.setBand), margin: Self.margin,
+            zoomsOutFreely: true
+        )
+        #expect(abs(framing.scale - Self.setBand.height / Self.setBox.height) < 1e-9)
+    }
 }

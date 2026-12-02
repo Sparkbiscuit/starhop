@@ -5,7 +5,9 @@ import SwiftUI
 ///
 /// Nothing on it is cut with "…" (docs/design/share-card.md, The title and The list): a path's title takes up to three
 /// lines, else "Find a Path"; a set's name the lines it needs; and a row's title wraps under itself, the list growing up
-/// into the map band down to a 160 pt band, past which it ends with "and N more" (`ShareCardType`).
+/// into the map band down to a 160 pt band, past which it ends with "and N more" (`ShareCardType`). A set's long name
+/// takes the band down with it, but never under 139 pt, past which its room comes from the list; one too long to leave
+/// that over a single row isn't drawn, and the subtitle takes its place (`init`).
 struct ShareCardLayout {
     static let margin: CGFloat = 22
     static let width = ShareCard.size.width - 2 * margin
@@ -33,11 +35,9 @@ struct ShareCardLayout {
     let band: CGRect
 
     init(_ card: ShareCard, notation: KeyNotation) {
-        titleLines = Self.title(card)
         rowSize = card.numbered ? 14 : 17
         rowPitch = card.numbered ? 15 : 28
         rowLinePitch = card.numbered ? 15 : 22
-        subtitleBaseline = Self.titleBaseline + CGFloat(titleLines.count - 1) * Self.titlePitch + 22
         let details = card.details
         let rowFont = StarMapFont.systemFont(ofSize: rowSize, weight: .semibold)
         keyInset = card.numbered ? 22 : 0
@@ -56,17 +56,44 @@ struct ShareCardLayout {
             let column = Double(Self.width - inset - bpm)
             return ShareCardType.wrap(row.title, width: column) { Self.drawnWidth($0, font: rowFont) }
         }
-        let list = ShareCardType.list(
-            rowLines: lines.map(\.count), limit: details.listedCount, pitch: Double(rowPitch),
-            linePitch: Double(rowLinePitch), lastBaseline: Double(Self.footerBaseline - (card.numbered ? 24 : 36)), bandTop: Double(subtitleBaseline + 24),
-            capHeight: Double(rowFont.capHeight)
-        )
+        // A set's or a chain's name takes the lines it needs, and the band gives it room down to 139 pt, a long set's
+        // under a two-line name; past that the room comes from the list (`nameFloor`). A path's title stops at three
+        // lines, so it keeps the list it had.
+        let named = card.destination == nil
+        let (pitch, linePitch) = (Double(rowPitch), Double(rowLinePitch))
+        let lastBaseline = Double(Self.footerBaseline - (card.numbered ? 24 : 36))
+        func makeList(titleLines count: Int) -> ShareCardType.List {
+            ShareCardType.list(
+                rowLines: lines.map(\.count), limit: details.listedCount, pitch: pitch, linePitch: linePitch,
+                lastBaseline: lastBaseline, bandTop: Double(Self.subtitleBaseline(titleLines: count) + 24),
+                nameFloor: named ? ShareCardType.nameBandFloor : nil, capHeight: Double(rowFont.capHeight)
+            )
+        }
+        var title = Self.title(card)
+        var list = makeList(titleLines: title.count)
+        // A name too long to leave the band 139 pt over even one row isn't drawn (whole-names.md: a name reads whole
+        // or isn't drawn), as a path's past three lines isn't: the subtitle takes its place. The share sheet and the
+        // link still carry it whole. On a long set that's a name past seven lines, about 175 characters (the 1.1 code
+        // review: at seven the band went to nothing).
+        if named, title.count > 2, !list.keepsFloor {
+            title = []
+            list = makeList(titleLines: 0)
+        }
+        titleLines = title
+        subtitleBaseline = Self.subtitleBaseline(titleLines: title.count)
         rowLines = Array(lines.prefix(list.listed))
         rowBaselines = list.baselines.map { CGFloat($0) }
         remainingCount = list.remaining
         moreBaseline = list.moreBaseline.map { CGFloat($0) }
         let top = subtitleBaseline + 24
-        band = CGRect(x: 0, y: top, width: ShareCard.size.width, height: CGFloat(list.bandBottom) - top)
+        // Never less than nothing: one row's own title can still be too long for its floor, and the camera frames into
+        // this band (`CardCamera.frame`).
+        band = CGRect(x: 0, y: top, width: ShareCard.size.width, height: max(0, CGFloat(list.bandBottom) - top))
+    }
+
+    /// The subtitle's baseline: 22 pt under the title's last line, or on the title's first baseline when it has none.
+    private static func subtitleBaseline(titleLines count: Int) -> CGFloat {
+        count == 0 ? titleBaseline : titleBaseline + CGFloat(count - 1) * titlePitch + 22
     }
 
     /// The title in its lines: a path's (from Find a Path, ending in its destination) up to three, else "Find a Path";
