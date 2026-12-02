@@ -15,6 +15,8 @@ import SwiftUI
 ///   the chevron stop growing a little past the largest standard size, so at accessibility sizes the words
 ///   keep the width, and they sit on the title's first line.
 /// - Mac: at least 52pt, the glyph 17pt, the title `.body` and the line `.subheadline`.
+/// - Without its line (`showsLine` false: the empty Map's and Library's ways in on a sideways iPhone, art-gaps 19):
+///   the glyph, the title and the chevron, 48pt tall, and the line is the row's VoiceOver hint instead.
 struct WayInRow: View {
     let way: OnboardingWayIn
     /// The button's accessibility identifier.
@@ -23,6 +25,9 @@ struct WayInRow: View {
     var isWorking = false
     /// A line under the row, aligned with the title: djay's non-affiliation line.
     var footnote: LocalizedStringResource?
+    /// The way's line under its title. Without it the row is 48pt tall, and VoiceOver reads the line as the
+    /// row's hint.
+    var showsLine = true
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
@@ -67,6 +72,10 @@ struct WayInRow: View {
     /// How far the pressed highlight reaches past the column on each side.
     static let bleed: CGFloat = 12
 
+    /// A row without its line: 48pt, so six fit beside the welcome on a sideways iPhone (art-gaps 19). Its
+    /// padding is 6 a side, so the title still sits in 48 at the largest standard size, `.xxxLarge`.
+    private static let lineFreeHeight: CGFloat = 48
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: action) {
@@ -77,9 +86,11 @@ struct WayInRow: View {
                         Text(way.title)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color.ink1)
-                        Text(way.subtitle)
-                            .font(lineFont)
-                            .foregroundStyle(Color.ink2)
+                        if showsLine {
+                            Text(way.subtitle)
+                                .font(lineFont)
+                                .foregroundStyle(Color.ink2)
+                        }
                     }
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -89,9 +100,9 @@ struct WayInRow: View {
                         .foregroundStyle(contrast == .increased ? Color.ink2 : Color.ink3)
                         .accessibilityHidden(true)
                 }
-                .padding(.vertical, 10)
+                .padding(.vertical, showsLine ? 10 : 6)
                 .padding(.horizontal, Self.bleed)
-                .frame(maxWidth: .infinity, minHeight: Self.minHeight, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: showsLine ? Self.minHeight : Self.lineFreeHeight, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(WayInRowStyle())
@@ -101,6 +112,7 @@ struct WayInRow: View {
             .opacity(isEnabled || isWorking ? 1 : 0.4)
             .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isEnabled)
             .accessibilityElement(children: .combine)
+            .modifier(LineAsHint(line: showsLine ? nil : way.subtitle))
             .accessibilityIdentifier(identifier)
             if let footnote {
                 Text(footnote)
@@ -136,6 +148,20 @@ struct WayInRow: View {
         }
         .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isWorking)
         .accessibilityHidden(true)
+    }
+}
+
+/// A row that doesn't show its line still says it: VoiceOver reads it as the row's hint. A row that shows it gets
+/// no hint, so it reads as it always has.
+private struct LineAsHint: ViewModifier {
+    let line: LocalizedStringResource?
+
+    func body(content: Content) -> some View {
+        if let line {
+            content.accessibilityHint(Text(line))
+        } else {
+            content
+        }
     }
 }
 
