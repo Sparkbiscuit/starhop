@@ -71,6 +71,7 @@ Paywall copy never mentions Apple Music, SoundCloud or Spotify.
 - A custom offer code on yearly, **pay up front $14.99 for one year**, with "stacks with the introductory offer" set to Yes.
 - Students get two weeks free, then $14.99 for their first year, then $29.99.
 - Pitch: "Two weeks free, then $14.99 for your first year."
+- **Live since 2026-12-01** (the lead, Nick's yes on the public code): offer "Student" on Pro Yearly, pay up front for the first year at $14.99 (equalized, about half the yearly price in every storefront), stacking with the introductory offer, for new and expired subscribers. Custom code `STUDENT`, 25,000 redemptions, no end date. Redeem link: `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=STUDENT`.
 
 **Clubs, schools and creators:** custom codes (for example `CLUBNAME`), up to 25,000 redemptions per batch. Redemptions are counted per code, which shows where people came from without tracking.
 
