@@ -71,3 +71,10 @@ At main 7860d984, from the builder's gate (booth-11 worktree, build/gate-booth-1
 - **Also for 1.1, the same family:**
   - **Picking an option after a mix.** The new Up Next comes in over "Pick what's next" as it fades, and that happens on nearly every pick of the night. Use 17's order: "Pick what's next" is gone by 0.15 s, then Up Next comes in.
   - **Stars over Now's title.** The band's stars and lines slide over the top of Now's title during the camera move, and at rest dust touches its capitals. The band's sky (stars and lines, not the names) fades to nothing over its bottom 24 pt, as the Star Map's edges fade (gap 1), so nothing of the sky touches the cue sheet's type, moving or still.
+- **The re-gate at main c04980bd: passes, 15 and 17 with both follow-ons.**
+  - All eight options show in all four band shots, and no name crosses the route or the planned hop. The gold hop runs whole mid-Mixed In.
+  - The band's sky fades out above the cue sheet, at rest and mid-move, so nothing touches Now's title.
+  - A pick after a mix is clean in all 32 frames: "Pick what's next" and the old options are gone by 0.15 s, then Up Next lifts in. Mixed In is still clean.
+  - **Golden Mile's tie stands:** over its star, ties in the present order. The stub left at the far option's star lines up with the rest of its line, so the line reads as passing behind the name, as it would on a printed map. No new tie-break.
+  - **The two-line fallback stays.** It's the Star Map's "two lines before none" (map-larger-text.md): a whole name on two lines, clear of every option, beats hiding one. The order is one line clear, then two lines clear, then covering an option as the last resort.
+  - 15 and 17 close.
