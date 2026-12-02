@@ -21,7 +21,7 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
                                           the group as above, then set "What to Test" on the build and
                                           make the build available to the group
 
-  screenshots --platform ios|macos --display-type TYPE --dir DIR [--locale en-US] [--glob PATTERN]
+  screenshots --platform ios|macos --display-type TYPE --dir DIR [--locale en-US] [--glob PATTERN] [--page ID]
               [--replace] [--dry-run]
                                           upload every PNG in DIR (or those matching --glob, default
                                           *.png), in filename order, to that display type's screenshot
@@ -682,13 +682,28 @@ def cmd_screenshots(args):
     files = [f for f in files if f.lower().endswith(".png") and os.path.isfile(f)]
     if not files:
         die(f"no PNG files matching {args.glob} in {args.dir}")
-    version = editable_version(args.platform)
-    vstr = f"{version['attributes']['versionString']} ({version['attributes']['appStoreState']})"
-    locs = get_all(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
+    if args.page:
+        # A custom product page: its version still in Prepare for Submission, and that version's localization.
+        if args.platform != "ios":
+            die("custom product pages are iPhone and iPad only (--platform ios)")
+        pversions = get_all(f"/v1/appCustomProductPages/{args.page}/appCustomProductPageVersions")
+        editable = [v for v in pversions if v["attributes"].get("state") in EDITABLE_STATES]
+        if len(editable) != 1:
+            states = ", ".join(v["attributes"].get("state") or "?" for v in pversions) or "none"
+            die(f"expected one version of page {args.page} in {'/'.join(EDITABLE_STATES)} (found: {states})")
+        pversion = editable[0]
+        vstr = f"custom page {args.page} ({pversion['attributes'].get('state')})"
+        locs = get_all(f"/v1/appCustomProductPageVersions/{pversion['id']}/appCustomProductPageLocalizations")
+        loc_type, loc_rel = "appCustomProductPageLocalizations", "appCustomProductPageLocalization"
+    else:
+        version = editable_version(args.platform)
+        vstr = f"{version['attributes']['versionString']} ({version['attributes']['appStoreState']})"
+        locs = get_all(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
+        loc_type, loc_rel = "appStoreVersionLocalizations", "appStoreVersionLocalization"
     loc = next((l for l in locs if l["attributes"]["locale"] == args.locale), None)
     if loc is None:
-        die(f"the {args.platform} version has no {args.locale} localization")
-    sets = get_all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")
+        die(f"{vstr} has no {args.locale} localization")
+    sets = get_all(f"/v1/{loc_type}/{loc['id']}/appScreenshotSets")
     shot_set = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == args.display_type), None)
     existing = get_all(f"/v1/appScreenshotSets/{shot_set['id']}/appScreenshots") if shot_set else []
 
@@ -706,8 +721,8 @@ def cmd_screenshots(args):
     if shot_set is None:
         shot_set = call("POST", "/v1/appScreenshotSets", {"data": {
             "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": args.display_type},
-            "relationships": {"appStoreVersionLocalization": {
-                "data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
+            "relationships": {loc_rel: {
+                "data": {"type": loc_type, "id": loc["id"]}}}}})["data"]
         print("set: created")
     if args.replace:
         for e in existing:
@@ -1210,6 +1225,7 @@ def main(argv=None):
     sc.add_argument("--dir", required=True)
     sc.add_argument("--locale", default="en-US")
     sc.add_argument("--glob", default="*.png")
+    sc.add_argument("--page", help="a custom product page's ID: its draft version's frames, not the version's")
     sc.add_argument("--replace", action="store_true")
     sc.add_argument("--dry-run", action="store_true")
     sc.set_defaults(fn=cmd_screenshots)

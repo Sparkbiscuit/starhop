@@ -102,9 +102,9 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 
   | Page | Series | Page keywords | Link |
   |---|---|---|---|
-  | Requests | The Route | gig, set, cue, planner | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-route&mt=8&ppid=48f94ca3-c22d-433c-9a0f-fe927b42dbac` |
-  | Notes | Notes to Night Sky | notes, tracklist, setlist, mashup | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-notes&mt=8&ppid=7683041a-6abd-4147-a8f2-eedfbfa3adc9` |
-  | Beginners | Will These Mix? and Learning in Public | harmonic, mixing, key, bpm, wheel, tempo | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-mix&mt=8&ppid=238f2c7f-8e75-448b-8d57-1ba2e5a91bdf` |
+  | Requests | The Route | gig, set, cue, planner | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-route&mt=8&ppid=34a7a5cd-9870-48be-9ff9-8c7ea935dcb9` |
+  | Notes | Notes to Night Sky | notes, tracklist, setlist, mashup | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-notes&mt=8&ppid=93b341d1-93d0-4503-90d5-8c29f0f1dfe2` |
+  | Beginners | Will These Mix? and Learning in Public | harmonic, mixing, key, bpm, wheel, tempo | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-mix&mt=8&ppid=3e7a627e-ed52-484d-b359-aa3c894345ea` |
 
 - **Offer codes** (the lead creates them in App Store Connect; launch-plan.md has the full program):
   - `STUDENT` (public, **live since Dec 1**): Pro Yearly at $14.99 for the first year, paid up front, after the two-week free trial; new and expired subscribers; 25,000 redemptions, no end date. Say it as: "Two weeks free, then $14.99 for your first year." Redeem link: `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=STUDENT`. Nothing checks that the person is a student, so it's fine in public bios and captions. Track redemptions (App Store Connect, Offer codes). On the site's landing page since Dec 1 ("Use the code STUDENT.", linking to the redeem URL).
