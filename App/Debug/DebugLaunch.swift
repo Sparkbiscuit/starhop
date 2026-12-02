@@ -131,6 +131,8 @@ import SwiftUI
 ///   Home Screen search would, and opens the link it carries: proof the indexer sent the library.
 /// - `-StarhopOpenShare <share link, or set|path|mix|new|long|broken|newer>`: opens the shared sheet for that link
 ///   once the library is in, as a tapped share link does; the names make one from the demo store (`SharedLinkDebug`).
+///   `-StarhopOpenShareAdd YES` then taps its Add once, after the songs have matched (read by `ReceivedShareSheet`):
+///   `-StarhopOpenShare set -StarhopPro free -StarhopOpenShareAdd YES` lands on the plans sheet with Continue Free.
 /// - `-StarhopLink <starhop:// URL>`: follows that link as a widget's tap does once its URL is in
 ///   (`AppModel.open`), a moment after launch. For the Mac, where handing the app a URL from outside would
 ///   reach the installed Starhop too.

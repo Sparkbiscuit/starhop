@@ -22,8 +22,8 @@ import UIKit
 /// - **The close.** Onboarding's is Continue Free; everywhere else the system's close (the glass ×). On the
 ///   Mac, the word at the foot's leading edge, Continue Free or Not Now, with Esc. On iPhone a swipe down closes it.
 ///   Where the free plan can carry on (`continueFree`: a shared set's Add, share-links.md), Continue Free takes the
-///   ×'s place as onboarding's does, and on the Mac sits beside Not Now. Only Continue Free carries on; a swipe,
-///   the close or Escape backs out and nothing happens (`PlansSlot`).
+///   ×'s place as onboarding's does, and Not Now's on the Mac. Only Continue Free carries on; a swipe, the close or
+///   Escape backs out and nothing happens (`PlansSlot`).
 /// - **Restore Purchases** is ours, across from the close (StoreKit's hands nothing back). A restore that
 ///   finds nothing, a failed purchase and one waiting for approval (Ask to Buy) each say so in an alert;
 ///   anything that turns Pro on closes the sheet.
@@ -554,8 +554,8 @@ struct PlansSheet: View {
     }
     #else
     /// The Mac's foot, under the plans: what iOS has in its bar, in the Mac's place for a sheet's buttons. The
-    /// close at the leading edge, Continue Free in onboarding or Not Now elsewhere, with Esc, and beside Not Now,
-    /// Continue Free where the free plan can carry on (Esc still backs out); Restore Purchases
+    /// close at the leading edge, Continue Free in onboarding or Not Now elsewhere, with Esc. Where the free plan
+    /// can carry on, Continue Free takes Not Now's place, as on iPhone, and Esc backs out (`escapeBacksOut`); Restore Purchases
     /// at the trailing edge while there's something to buy. Both are the system's glass buttons, large, as on
     /// iPhone and iPad, in `ink1`: the macOS 26 control, not a template's filled pill (art-bar.md 16), and the
     /// subscribe button stays the screen's one gold. A row of our own, not the sheet's toolbar, whose
@@ -565,28 +565,17 @@ struct PlansSheet: View {
         GlassEffectContainer {
             HStack(spacing: 16) {
                 Button {
-                    if reason == .onboarding { chooseFree() } else { dismiss() }
+                    if leadsWithContinueFree { chooseFree() } else { dismiss() }
                 } label: {
-                    Text(reason == .onboarding ? .plansContinueFree : .plansNotNow)
+                    Text(leadsWithContinueFree ? .plansContinueFree : .plansNotNow)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.ink1)
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityIdentifier(reason == .onboarding ? "plans.continueFree" : "plans.close")
-                if reason != .onboarding, continueFree != nil, pro.status.plan != .lifetime {
-                    Button {
-                        chooseFree()
-                    } label: {
-                        Text(.plansContinueFree)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Color.ink1)
-                    }
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
-                    .accessibilityIdentifier("plans.continueFree")
-                }
+                // Where Continue Free carries something on, Escape mustn't: it backs out instead.
+                .keyboardShortcut(carriesOnFree ? nil : .cancelAction)
+                .accessibilityIdentifier(leadsWithContinueFree ? "plans.continueFree" : "plans.close")
                 Spacer(minLength: 0)
                 if pro.status.plan != .lifetime {
                     restoreButton
@@ -597,9 +586,37 @@ struct PlansSheet: View {
                 }
             }
         }
+        .background {
+            if carriesOnFree { escapeBacksOut }
+        }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .background(Color.nightNavy)
+    }
+
+    /// The free plan carries something on (a shared set's Add): Continue Free in Not Now's place.
+    private var carriesOnFree: Bool {
+        reason != .onboarding && continueFree != nil && pro.status.plan != .lifetime
+    }
+
+    /// The leading word is Continue Free: onboarding's close, or where the free plan carries something on.
+    private var leadsWithContinueFree: Bool {
+        reason == .onboarding || carriesOnFree
+    }
+
+    /// Escape, where Continue Free has Not Now's place: backs out as a swipe does on iPhone, and nothing carries
+    /// on. A button nobody sees, clicks or reaches with VoiceOver, there only for its shortcut.
+    private var escapeBacksOut: some View {
+        Button {
+            dismiss()
+        } label: {
+            Text(.plansNotNow)
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
     #endif
 

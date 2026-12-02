@@ -9,7 +9,10 @@ import StarhopCore
 /// has it (New), one without isn't (Not in Apple Music), so the sheet's three states show with no network.
 /// - `set`: the set as its share card sends it, rendered, so the stars sit where the card puts them. Every song
 ///   is in the library. With `-StarhopPro free` and a set already there, Add goes through the plans sheet
-///   ("Make your second set.").
+///   ("Make your second set."), with Continue Free.
+///
+/// `-StarhopOpenShareAdd YES` taps Add once, after the songs have matched: `-StarhopOpenShare set -StarhopPro free
+/// -StarhopOpenShareAdd YES` lands on that plans sheet.
 /// - `path`: the set's first four songs as Find a Path's card sends them.
 /// - `mix`: up to four library songs, two New and two Not in Apple Music, in turn: "Late at Harbour".
 /// - `new`: eight songs, all New.
@@ -19,6 +22,20 @@ import StarhopCore
 enum SharedLinkDebug {
     /// A name made the link: the shared sheet asks no catalog (`ReceivedShareModel.match`).
     static private(set) var isMadeUp = false
+    /// `-StarhopOpenShareAdd`'s one tap has been taken.
+    private static var didTapAdd = false
+
+    /// `-StarhopOpenShareAdd YES`, and its tap not taken yet.
+    static var wantsAddTap: Bool {
+        !didTapAdd && DebugFlags.bool("StarhopOpenShareAdd")
+    }
+
+    /// Takes the one tap: true the first time `wantsAddTap` holds, never again this launch.
+    static func takeAddTap() -> Bool {
+        guard wantsAddTap else { return false }
+        didTapAdd = true
+        return true
+    }
 
     static func url(for value: String, library: LibraryModel) async -> URL? {
         if value.lowercased().hasPrefix("http") { return URL(string: value) }

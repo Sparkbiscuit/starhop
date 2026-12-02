@@ -116,6 +116,16 @@ private struct SharedSelectionSheet: View {
             try? await Task.sleep(for: .milliseconds(300))
             showsMatching = true
         }
+        #if DEBUG
+        // `-StarhopOpenShareAdd YES`: Add, tapped once the songs have matched, a moment after the sheet is up so
+        // a plans sheet can come up over it.
+        .task(id: canAdd) {
+            guard canAdd, SharedLinkDebug.wantsAddTap else { return }
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled, canAdd, SharedLinkDebug.takeAddTap() else { return }
+            add()
+        }
+        #endif
     }
 
     // MARK: - The page
