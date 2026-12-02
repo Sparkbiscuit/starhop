@@ -147,3 +147,9 @@ Engineering calls, the lead's brief and docs/research/2026-11-28-presubmission.m
 - **One `--store` build per release candidate.** A store build lands in Internal TestFlight too, so the interim internal-only uploads are dropped (HANDOFF.md, step 2).
 - **share-card goes straight into main** once verified; release-1.0.1 is its ancestor, so there's one branch to gate and shoot from.
 - **Uploads run from a detached `build/release-wt`,** so main stays open for commits and merges during an upload.
+
+## 2026-12-01, late evening: the art director's calls on 1.0.1's store page (Nick may overrule)
+
+- **No Mac App Preview for 1.0.1.** The iPhone and iPad previews carry the store; the Mac listing keeps screenshots only.
+- **The share card stays out of the store screenshots and the App Previews** for 1.0.1. It ships in the app and in What's New.
+- **App Previews:** both pass the art director's gate (iPhone and iPad, 29.5 s, storyboard v3, music v3) and wait for Nick's yes before they go to docs/marketing/store/video/ and App Store Connect.
