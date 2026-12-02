@@ -348,9 +348,10 @@ struct BoothScreen: View {
             CGFloat(BoothFold.bookColumns(window: MapSize(width: Double(width), height: 0), fold: $0).leading)
                 - metrics.margin - gap / 2
         } ?? (inner * split - gap / 2))
+        let trailing = max(0, inner - leading - gap)
         return VStack(alignment: .leading, spacing: 0) {
             if metrics.size == .phoneLandscape {
-                shortWide(plan: plan, metrics: metrics, width: width, edges: edges, leading: leading, gap: gap, fold: fold)
+                shortWide(plan: plan, metrics: metrics, width: width, edges: edges, leading: leading, fold: fold)
             } else {
                 mapHeader(plan: plan, metrics: metrics, edges: edges, width: width, height: 220, fold: fold)
                 routeLine(metrics)
@@ -379,10 +380,26 @@ struct BoothScreen: View {
                     requestButton(metrics)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
+                .anchorPreference(key: ShortOptionsAnchors.self, value: .top) {
+                    metrics.size == .phoneLandscape ? [.buttons: $0] : [:]
+                }
             }
             .padding(.horizontal, metrics.margin)
             .modifier(BoothFoot())
             .padding(.bottom, edges.bottom)
+        }
+        .overlayPreferenceValue(ShortOptionsAnchors.self) { anchors in
+            if let top = anchors[.top], let buttons = anchors[.buttons] {
+                GeometryReader { proxy in
+                    let y = proxy[top].y
+                    let height = max(0, proxy[buttons].y - 12 - y)
+                    shortOptions(plan: plan, metrics: metrics)
+                        .frame(width: trailing, height: height)
+                        .padding(.trailing, metrics.margin)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .offset(y: y)
+                }
+            }
         }
         .ignoresSafeArea(.container, edges: .bottom)
     }
@@ -391,10 +408,9 @@ struct BoothScreen: View {
     /// opens its details below the cues. If the rows run out of room at large text sizes, scroll the
     /// leading column while End, the options and the bottom controls keep their places.
     private func shortWide(
-        plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges, leading: CGFloat, gap: CGFloat, fold: MapRect?
+        plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges, leading: CGFloat, fold: MapRect?
     ) -> some View {
-        let trailing = max(0, width - 2 * metrics.margin - leading - gap)
-        return ViewThatFits(in: .vertical) {
+        ViewThatFits(in: .vertical) {
             VStack(spacing: 0) {
                 GeometryReader { proxy in
                     mapHeader(
@@ -411,10 +427,7 @@ struct BoothScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .topTrailing) {
-                        shortOptions(plan: plan, metrics: metrics)
-                            .frame(width: trailing)
-                    }
+                    .anchorPreference(key: ShortOptionsAnchors.self, value: .top) { [.top: $0] }
                     .padding(.horizontal, metrics.margin)
             }
             VStack(spacing: 0) {
@@ -422,18 +435,16 @@ struct BoothScreen: View {
                     plan: plan, metrics: metrics, edges: edges, width: width, height: metrics.shortMapMinimum,
                     fold: fold, inSafeArea: true
                 )
-                HStack(alignment: .top, spacing: gap) {
-                    ScrollView {
-                        routeLine(metrics)
-                        widePlaying(plan: plan, metrics: metrics, dropping: 0)
-                            .padding(.bottom, metrics.space(24))
-                    }
-                    .scrollIndicators(.hidden)
-                    .overlay(alignment: .bottom) { fade(metrics.space(24), solid: 0.35) }
-                    .frame(width: leading)
-                    shortOptions(plan: plan, metrics: metrics)
-                        .frame(width: trailing)
+                ScrollView {
+                    routeLine(metrics)
+                    widePlaying(plan: plan, metrics: metrics, dropping: 0)
+                        .padding(.bottom, metrics.space(24))
                 }
+                .scrollIndicators(.hidden)
+                .overlay(alignment: .bottom) { fade(metrics.space(24), solid: 0.35) }
+                .frame(width: leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .anchorPreference(key: ShortOptionsAnchors.self, value: .top) { [.top: $0] }
                 .padding(.horizontal, metrics.margin)
                 .padding(.bottom, metrics.space(12))
             }
@@ -449,6 +460,8 @@ struct BoothScreen: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .overlay(alignment: .bottom) { fade(metrics.space(24)) }
+        .accessibilityElement(children: .contain)
+        .accessibilitySortPriority(-1)
     }
 
     /// In a tall two-column window, leave off the whole note and then the technique and rating if
@@ -1179,6 +1192,18 @@ struct BoothScreen: View {
         return .handled
     }
     #endif
+}
+
+/// The short options span from the visible cue sheet's top to just above the buttons.
+private enum ShortOptionsAnchors: PreferenceKey {
+    enum Edge { case top, buttons }
+    typealias Value = [Edge: Anchor<CGPoint>]
+
+    static var defaultValue: Value { [:] }
+
+    static func reduce(value: inout Value, nextValue: () -> Value) {
+        value.merge(nextValue()) { first, _ in first }
+    }
 }
 
 private extension VerticalAlignment {
