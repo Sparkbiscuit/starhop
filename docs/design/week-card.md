@@ -83,3 +83,5 @@ At main a53e960 (ad-m3/build/gate-11/m/wk-*). The layout passes: title, dates, t
 3. **The best mix's names:** never smaller than at 1×.
 4. **A long best mix:** at least 24 pt above "Made with"; the band gives up the room, the footer and the title never move.
 5. **The demo flag:** `-StarhopWeekCardWeek demo` wrote nothing.
+- **The re-gate at main ec0b1b2: passes.** The sky's dust never draws finer than on a route card, so a whole-library sky keeps its ground. Names take two lines, never "…". The best mix's names are at 1× (11 pt). A long best mix lifts the count, at least 24 pt clear of the footer. The demo flag moves the demo's dates up to the card's day.
+
