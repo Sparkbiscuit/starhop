@@ -127,6 +127,15 @@ struct StarMapScene: Sendable {
     /// Hops drawn dashed when the route records an untried mix.
     var routeDashedHops: Set<Int> = []
 
+    /// A hop between two stars, by index.
+    struct Hop: Sendable, Hashable {
+        let from: Int
+        let to: Int
+    }
+
+    /// Hops lit whole as a route's are, apart from any route: the week card's transitions saved that week.
+    var litHops: [Hop] = []
+
     /// A selection's nebula overlay and how far it has faded in.
     struct Lit: @unchecked Sendable {
         let field: NebulaField
@@ -186,6 +195,9 @@ enum StarMapRenderer {
         }
         drawLines(s, points: points, cores: cores, cull: cull, in: &lineContext)
         if s.route.count > 1 { drawRoute(s, points: points, cores: cores, in: &lineContext) }
+        for hop in s.litHops {
+            drawHop(s, from: hop.from, to: hop.to, shown: 1, dashed: false, points: points, cores: cores, in: &lineContext)
+        }
         drawStars(s, points: points, cores: cores, cull: cull, in: &context)
         drawLabels(s, points: points, in: &context)
     }
@@ -362,58 +374,67 @@ enum StarMapRenderer {
     /// A route: a glowing path star to star, drawing on hop by hop, each hop in the line language (the
     /// curve or chord, the taper, the key gradient, the arrival dot), over a soft bloom of its own colours.
     private static func drawRoute(_ s: StarMapScene, points: [CGPoint], cores: [Double], in context: inout GraphicsContext) {
-        let dial = s.origin
         for k in 0..<(s.route.count - 1) {
             let shown = min(max(s.routeProgress - Double(k), 0), 1)
             guard shown > 0.001 else { break }
-            let i = s.route[k], j = s.route[k + 1]
-            guard i < points.count, j < points.count else { continue }
-            let w = (s.wheelness[i] + s.wheelness[j]) / 2
-            guard let full = StarMapGeometry.line(
-                a: points[i], b: points[j], ra: cores[i], rb: cores[j], wheelness: w, dial: dial,
-                fromKey: s.looks[i].camelot, toKey: s.looks[j].camelot
-            ) else { continue }
-            // The part drawn so far (de Casteljau at `shown`).
-            let curve = full.prefix(shown)
-            let from = s.looks[i].key == nil ? Color.white : s.looks[i].base
-            let to = s.looks[j].key == nil ? Color.white : s.looks[j].base
-            var path = Path()
-            path.move(to: curve.start)
-            path.addQuadCurve(to: curve.end, control: curve.control)
-            if s.routeDashedHops.contains(k) {
-                context.stroke(
-                    path, with: .linearGradient(Gradient(colors: [from.opacity(0.95), to.opacity(0.95)]),
-                                                startPoint: full.start, endPoint: full.end),
-                    style: StrokeStyle(lineWidth: 2, dash: [4, 4])
-                )
-                continue
-            }
-            if !s.highContrast {
-                // A soft halo of light, added (never a dark casing under the core): three widening strokes,
-                // fainter as they widen.
-                var glow = context
-                glow.blendMode = .plusLighter
-                for (width, alpha) in [(14.0, 0.05), (9.0, 0.08), (5.0, 0.12)] {
-                    glow.stroke(
-                        path,
-                        with: .linearGradient(Gradient(colors: [from.opacity(alpha), to.opacity(alpha)]), startPoint: full.start, endPoint: full.end),
-                        style: StrokeStyle(lineWidth: width, lineCap: .round)
-                    )
-                }
-            }
-            context.fill(
-                taper(curve, width: 3.2),
-                with: .linearGradient(
-                    Gradient(colors: [from.opacity(0.95), to.opacity(0.95)]), startPoint: full.start, endPoint: full.end
-                )
+            drawHop(
+                s, from: s.route[k], to: s.route[k + 1], shown: shown, dashed: s.routeDashedHops.contains(k),
+                points: points, cores: cores, in: &context
             )
-            if shown >= 1 {
-                let dot = 3.0
-                context.fill(
-                    Path(ellipseIn: CGRect(x: full.end.x - dot, y: full.end.y - dot, width: dot * 2, height: dot * 2)),
-                    with: .color(to)
+        }
+    }
+
+    /// One lit hop from star `i` to star `j`, drawn on as far as `shown` (0 to 1).
+    private static func drawHop(
+        _ s: StarMapScene, from i: Int, to j: Int, shown: Double, dashed: Bool, points: [CGPoint], cores: [Double],
+        in context: inout GraphicsContext
+    ) {
+        guard i < points.count, j < points.count else { return }
+        let w = (s.wheelness[i] + s.wheelness[j]) / 2
+        guard let full = StarMapGeometry.line(
+            a: points[i], b: points[j], ra: cores[i], rb: cores[j], wheelness: w, dial: s.origin,
+            fromKey: s.looks[i].camelot, toKey: s.looks[j].camelot
+        ) else { return }
+        // The part drawn so far (de Casteljau at `shown`).
+        let curve = full.prefix(shown)
+        let from = s.looks[i].key == nil ? Color.white : s.looks[i].base
+        let to = s.looks[j].key == nil ? Color.white : s.looks[j].base
+        var path = Path()
+        path.move(to: curve.start)
+        path.addQuadCurve(to: curve.end, control: curve.control)
+        if dashed {
+            context.stroke(
+                path, with: .linearGradient(Gradient(colors: [from.opacity(0.95), to.opacity(0.95)]),
+                                            startPoint: full.start, endPoint: full.end),
+                style: StrokeStyle(lineWidth: 2, dash: [4, 4])
+            )
+            return
+        }
+        if !s.highContrast {
+            // A soft halo of light, added (never a dark casing under the core): three widening strokes,
+            // fainter as they widen.
+            var glow = context
+            glow.blendMode = .plusLighter
+            for (width, alpha) in [(14.0, 0.05), (9.0, 0.08), (5.0, 0.12)] {
+                glow.stroke(
+                    path,
+                    with: .linearGradient(Gradient(colors: [from.opacity(alpha), to.opacity(alpha)]), startPoint: full.start, endPoint: full.end),
+                    style: StrokeStyle(lineWidth: width, lineCap: .round)
                 )
             }
+        }
+        context.fill(
+            taper(curve, width: 3.2),
+            with: .linearGradient(
+                Gradient(colors: [from.opacity(0.95), to.opacity(0.95)]), startPoint: full.start, endPoint: full.end
+            )
+        )
+        if shown >= 1 {
+            let dot = 3.0
+            context.fill(
+                Path(ellipseIn: CGRect(x: full.end.x - dot, y: full.end.y - dot, width: dot * 2, height: dot * 2)),
+                with: .color(to)
+            )
         }
     }
 

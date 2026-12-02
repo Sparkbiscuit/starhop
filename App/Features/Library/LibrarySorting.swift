@@ -79,7 +79,8 @@ struct SongComparator: SortComparator, Hashable, Sendable {
 /// everything else up. Back Up Library follows in a section of its own: the only way to keep a copy of
 /// the library until iCloud sync arrives. On iPhone and iPad it's the Library's More menu (…), with Sort a
 /// submenu beside Back Up Library and Tempo Range (`TempoRangeMenu`), since they have no Settings screen, and
-/// About Starhop at its foot; the Mac's is Sort, with Tempo Range and About in Settings.
+/// About Starhop at its foot; the Mac's is Sort, with Tempo Range and About in Settings. On iPhone and iPad, Share
+/// This Week follows Sort while the week has a save (`WeekShareLink`); the Mac's is in the File menu.
 struct LibrarySortMenu: View {
     @Environment(AppModel.self) private var app
     /// The sample sky: no Back Up Library (nothing shares from it), and Leave the Sample last.
@@ -113,6 +114,13 @@ struct LibrarySortMenu: View {
                 }
             }
             .accessibilityIdentifier("library.sort")
+            // Share This Week after the sort options, behind a divider, only when the week has a save and never in
+            // the sample sky (docs/design/week-card.md, Where it's offered).
+            if !isSampleSky, WeekCard.isOffered(in: library, now: .now) {
+                Section {
+                    WeekShareLink(library: library)
+                }
+            }
             Section {
                 if !isSampleSky { BackupShareLink() }
                 TempoRangeMenu(range: $tempoRange)

@@ -939,3 +939,16 @@ sample.explore.line
 sample.subtitle
 sample.useMine
 sample.leave
+
+# The week card, 1.1 (docs/design/week-card.md, Words), the art director's words, 2026-12-01; weekCard.fileName
+# carries the spec's file name ("Starhop week to Dec 1.png").
+weekCard.best
+weekCard.dates
+weekCard.fileName
+weekCard.message
+weekCard.saved
+weekCard.sets
+weekCard.share
+weekCard.songs
+weekCard.title
+weekCard.tried
