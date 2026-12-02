@@ -66,14 +66,23 @@ struct LabelSpot: Equatable, Sendable {
     /// A grown name as it's set, broken onto two lines where it needs them (docs/design/map-larger-text.md);
     /// nil at the default size, where the title is drawn on one line as always.
     var text: String? = nil
+    /// The name's type against the names' size: 1, or 85% on a card for a word wider than its line (`LabelText`).
+    var fontScale: CGFloat = 1
 }
 
 /// A star's name as the map sets it: its size on screen, and its lines when it's grown past the default size.
 struct LabelText: Equatable {
     let size: CGSize
-    /// The title broken onto two lines (joined by a newline), or whole; nil at the default size.
+    /// The title broken onto two lines (joined by a newline), or whole; nil at the default size. On a card's still sky,
+    /// up to three lines, or as many as it takes on the pair card (`NetworkLabels.cardLines`).
     let text: String?
+    /// More than one line.
     let isTwoLines: Bool
+    /// The type against the names' size: 1, or `NetworkLabels.cardWordScale` on a card where a word is wider than its
+    /// line.
+    var fontScale: CGFloat = 1
+    /// How many lines it takes.
+    var lineCount = 1
 }
 
 /// The camera: the zoom and the layout point (zoom 1) in the middle of the visible area.
@@ -437,11 +446,18 @@ final class NetworkModel {
     /// Each title as set at the widest a name may be drawn (which differs by arrangement and size); nil for one
     /// too long for two lines, which isn't drawn.
     @ObservationIgnored private var labelTexts: [LabelTextKey: LabelText?] = [:]
+    /// The most lines a name takes on a card's still sky (docs/design/pair-card.md, When a name won't fit): three, past
+    /// which it isn't drawn; nil on the pair card, whose two stars always carry their names in as many as they take.
+    @ObservationIgnored private var stillNameLineLimit: Int? = NetworkLabels.cardLineLimit
+    /// Where a card's names go, top to bottom, in the chart's units: its map band and `CardCamera.nameSpill` over and
+    /// under it, so a name never crosses the type round the band. Nil off a card.
+    @ObservationIgnored private var stillLabelRows: ClosedRange<Double>?
 
     private struct LabelTextKey: Hashable {
         let title: String
         let maximum: Double
         let fontSize: CGFloat
+        let lineLimit: Int?
     }
 
     init(device: MapDevice, isStill: Bool = false) {
@@ -1902,8 +1918,10 @@ final class NetworkModel {
     /// and the caller scales the picture into the card, taking line widths, glints and labels with it; with
     /// `namesKeepSize` (the pair card) the names hold their 1x size below 1x (`CardCamera.frame`).
     func setStillRoute(
-        _ ids: [String], in band: CGRect, showNames: Bool, zoomsOutFreely: Bool, namesKeepSize: Bool = false
+        _ ids: [String], in band: CGRect, showNames: Bool, zoomsOutFreely: Bool, namesKeepSize: Bool = false,
+        nameLineLimit: Int? = NetworkLabels.cardLineLimit
     ) -> CGFloat {
+        stillNameLineLimit = nameLineLimit
         route = ids
         routeIndices = ids.compactMap { indexByID[$0] }
         routeProgress = Double(max(0, routeIndices.count - 1))
@@ -1967,7 +1985,12 @@ final class NetworkModel {
         // framing's.
         stillNameScale = 1
         let names = named.map { i in
-            CardCamera.Name(star: positions[i], width: Double(labelText(titles[looks[i].id] ?? "")?.size.width ?? 0))
+            let text = labelText(titles[looks[i].id] ?? "")
+            // A name of three lines or more reaches past the room the band's ends keep (`CardCamera.Name.reach`).
+            let reach = (text?.lineCount ?? 0) > 2
+                ? Double(text?.size.height ?? 0) + NetworkLabels.gap + looks[i].magnitude.coreDiameter / 2 * starScale
+                : 0
+            return CardCamera.Name(star: positions[i], width: Double(text?.size.width ?? 0), reach: reach)
         }
         let framing = CardCamera.frame(
             box: box, usual: usual, names: names,
@@ -1976,6 +1999,7 @@ final class NetworkModel {
         )
         let scale = framing.scale
         stillNameScale = framing.nameScale
+        stillLabelRows = (band.minY - CardCamera.nameSpill) / scale...(band.maxY + CardCamera.nameSpill) / scale
         viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))
         displayScale *= scale
         stillBaseZoom = usual
@@ -2456,6 +2480,11 @@ final class NetworkModel {
         // lines over it while they show): a big name had sat under Keys and Links (docs/design/map-larger-text.md).
         if accessibilitySize, device == .phone { v.size.height = max(1, min(v.maxY, clearRect.maxY) - v.minY) }
         v = v.insetBy(dx: 4, dy: 4)
+        // On a card, the band and a little over and under it: a tall name goes over its star rather than down into the
+        // verdict or the list (docs/design/pair-card.md, When a name won't fit).
+        if let rows = stillLabelRows {
+            v = CGRect(x: v.minX, y: rows.lowerBound, width: v.width, height: rows.upperBound - rows.lowerBound)
+        }
         let bounds = MapRect(x: v.minX, y: v.minY, width: v.width, height: v.height)
         // A route's labels go first, and everything else keeps clear of them (8pt) and of the route's stars
         // (10pt), so a route never runs into its neighbours' names.
@@ -2548,7 +2577,7 @@ final class NetworkModel {
             let s = LabelSpot(
                 offset: CGPoint(x: spot.rect.minX - cores[i].x, y: spot.rect.minY - cores[i].y),
                 size: CGSize(width: spot.rect.width, height: spot.rect.height), alignment: spot.alignment,
-                text: texts[i].flatMap { $0?.text }
+                text: texts[i].flatMap { $0?.text }, fontScale: texts[i].flatMap { $0?.fontScale } ?? 1
             )
             if labelSpots[i] == nil { labelAlpha[i] = 0 }
             labelSpots[i] = s
@@ -2754,16 +2783,23 @@ final class NetworkModel {
 
     /// A title's label on screen, at the widest a name is drawn now (`labelMaximumWidth`). At the default size:
     /// as wide as it's drawn (at most 120pt, or 96 in the Wheel; a longer one is cut by its `Text`) and one line
-    /// tall, as always. Grown, or on a card's still sky at any size: whole on one line, or broken between words
-    /// onto two, never cut; nil when it won't go in two, and the star goes unnamed (docs/design/map-larger-text.md,
-    /// Two lines before none). A card is a picture for other people, with no nameplate to finish a cut name: the
-    /// week card's sky read "Tidewater (Extende…" (the art director's gate, 2026-12-02).
+    /// tall, as always. Grown: whole on one line, or broken between words onto two, never cut; nil when it won't go
+    /// in two, and the star goes unnamed (docs/design/map-larger-text.md, Two lines before none).
+    ///
+    /// On a card's still sky, at any size: up to three lines, a word wider than its line at 85% and broken between
+    /// its characters if it must, never cut; nil past three lines, except on the pair card, where it takes as many as
+    /// it needs (`stillNameLineLimit`; docs/design/pair-card.md, When a name won't fit). A card is a picture for other
+    /// people, with no nameplate to finish a cut name: the week card's sky read "Tidewater (Extende…" (the art
+    /// director's gate, 2026-12-02), and two long remixes left the pair card naming neither song (the lead's review).
     func labelText(_ title: String) -> LabelText? {
         let maximum = labelMaximumWidth
-        let key = LabelTextKey(title: title, maximum: maximum, fontSize: labelFontSize * stillNameScale)
+        let key = LabelTextKey(
+            title: title, maximum: maximum, fontSize: labelFontSize * stillNameScale,
+            lineLimit: isStill ? stillNameLineLimit : nil
+        )
         if let known = labelTexts[key] { return known }
         let font = StarMapFont.systemFont(ofSize: labelFontSize * stillNameScale, weight: .medium)
-        func measure(_ string: String) -> Double {
+        func width(_ string: String, in font: Any) -> Double {
             let width = NSAttributedString(string: string, attributes: [.font: font])
                 .boundingRect(
                     with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
@@ -2773,18 +2809,36 @@ final class NetworkModel {
             // As drawn, with a point to spare.
             return Double(ceil(width) + 1)
         }
+        func measure(_ string: String) -> Double { width(string, in: font) }
         let lineHeight = ceil(StarMapFont.lineHeight(font))
         let text: LabelText?
         if Double(labelFontSize) <= NetworkLabels.defaultFontSize, !isStill {
             text = LabelText(
                 size: CGSize(width: min(measure(title), maximum), height: lineHeight), text: nil, isTwoLines: false
             )
+        } else if isStill {
+            // The 85% type, measured as it's drawn, made once.
+            let small = StarMapFont.systemFont(
+                ofSize: labelFontSize * stillNameScale * NetworkLabels.cardWordScale, weight: .medium
+            )
+            let set = NetworkLabels.cardLines(title, width: maximum, limit: stillNameLineLimit) { string, scale in
+                scale < 1 ? width(string, in: small) : measure(string)
+            }
+            text = set.map { set in
+                let setFont = set.scale < 1 ? small : font
+                let lines = set.lines.count
+                let height = lines > 1 ? ceil(Double(lines) * StarMapFont.lineHeight(setFont)) : ceil(StarMapFont.lineHeight(setFont))
+                return LabelText(
+                    size: CGSize(width: set.width, height: height), text: set.lines.joined(separator: "\n"),
+                    isTwoLines: lines > 1, fontScale: CGFloat(set.scale), lineCount: lines
+                )
+            }
         } else if let set = NetworkLabels.lines(title, width: maximum, measure: measure) {
             let isTwoLines = set.lines.count > 1
             let height = isTwoLines ? ceil(2 * StarMapFont.lineHeight(font)) : lineHeight
             text = LabelText(
                 size: CGSize(width: set.width, height: height), text: set.lines.joined(separator: "\n"),
-                isTwoLines: isTwoLines
+                isTwoLines: isTwoLines, lineCount: set.lines.count
             )
         } else {
             text = nil

@@ -23,16 +23,24 @@ public enum CardCamera {
         MapRect(x: band.minX, y: band.minY - endInset, width: band.width, height: band.height + 2 * endInset)
     }
 
+    /// How far a name may reach past the band's top or bottom, into the 24 pt between the band and the type over and
+    /// under it (the question and the verdict, the title and the list): half of it, so a name never crosses the type.
+    public static let nameSpill = 12.0
+
     /// A named star: where it is, and how wide its name is drawn at 1x. A name sits centred under or over its star.
     public struct Name: Sendable, Hashable {
         /// The star, in layout units.
         public var star: MapPoint
         /// The name's width at 1x, in points.
         public var width: Double
+        /// How far the name reaches over or under its star at 1x, in points: its height, the gap and the star's core.
+        /// 0 leaves the stars' 24 pt from the band's ends as all the room a name needs, as for one or two lines.
+        public var reach: Double
 
-        public init(star: MapPoint, width: Double) {
+        public init(star: MapPoint, width: Double, reach: Double = 0) {
             self.star = star
             self.width = width
+            self.reach = reach
         }
     }
 
@@ -86,7 +94,15 @@ public enum CardCamera {
                 midX = (left + right) / 2 / usual
             }
         }
-        let vertical = box.height > 0 ? room.height / (box.height * usual) : maximumScale
+        var vertical = box.height > 0 ? room.height / (box.height * usual) : maximumScale
+        // A name of three lines or more (pair-card.md, When a name won't fit) reaches past the 24 pt the stars keep from
+        // the band's ends. It may go over its star or under it, so the stars keep its reach from both ends, less the
+        // `nameSpill` it may take past the band. Names scale with the card here: at scale k the stars span
+        // k × the box and a name reaches k × its reach.
+        let reach = names.map(\.reach).max() ?? 0
+        if reach > 0 {
+            vertical = min(vertical, (band.height + 2 * nameSpill) / (box.height * usual + 2 * reach))
+        }
         let floor = zoomsOutFreely ? 0 : minimumScale
         let scale = min(maximumScale, max(floor, min(horizontal, vertical)))
         guard namesKeepSize, scale < 1, !names.isEmpty else {
@@ -101,6 +117,12 @@ public enum CardCamera {
             for b in spans where a.p > b.p {
                 k = min(k, (lineWidth - a.half - b.half) / (a.p - b.p))
             }
+        }
+        // A tall name keeps its 1x reach too, so the stars close in until it has that room at both ends.
+        if reach > 0, box.height > 0 {
+            let ends = max(endInset, reach - nameSpill)
+            let fits = (band.height - 2 * ends) / (box.height * usual)
+            if fits > 0 { k = min(k, fits) }
         }
         k = max(floor, max(0.05, k))
         let left = spans.map { k * $0.p - $0.half }.min() ?? 0

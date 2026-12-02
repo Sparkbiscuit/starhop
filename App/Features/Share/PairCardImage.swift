@@ -13,10 +13,11 @@ struct PairCardImage {
         let layout = PairCardLayout(card)
         // A path of two, both names on: a near pair stops at 1.2x in the band's middle, with its neighbours round it;
         // a far pair zooms out as far as it takes to keep both stars and both names in the band, and the names keep
-        // their 1x size (pair-card.md, The map band).
+        // their 1x size (pair-card.md, The map band). Both stars always carry their names, in as many lines as they
+        // take (pair-card.md, When a name won't fit).
         let rendered = await CardRenderer.render(
             songIDs: card.songIDs, band: layout.band, showNames: true, zoomsOutFreely: true, namesKeepSize: true,
-            in: library, locale: locale, flag: "StarhopPairCard"
+            nameLineLimit: nil, in: library, locale: locale, flag: "StarhopPairCard"
         ) { model, skyScale in
             PairCardView(card: card, layout: layout, model: model, skyScale: skyScale)
         }

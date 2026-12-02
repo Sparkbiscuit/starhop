@@ -498,17 +498,18 @@ struct StarMapChart: View {
         }
         if let text = label.spot.text {
             // A grown name (docs/design/map-larger-text.md): set as measured, whole on one line or broken onto
-            // two, never cut; the renderer lines its edge or middle up with its spot.
+            // two, never cut; the renderer lines its edge or middle up with its spot. On a card, as many lines as it
+            // was set in, at 85% where a word was wider than its line (docs/design/pair-card.md).
             let textAlignment: TextAlignment = switch label.spot.alignment {
             case .leading: .leading
             case .center: .center
             case .trailing: .trailing
             }
             Text(verbatim: text)
-                .font(.system(size: labelSize, weight: .medium))
+                .font(.system(size: labelSize * label.spot.fontScale, weight: .medium))
                 .foregroundStyle(emphasized ? Color.primary : Color.ink2)
                 .multilineTextAlignment(textAlignment)
-                .lineLimit(2)
+                .lineLimit(nil)
                 .fixedSize()
                 .shadow(color: .nightNavy, radius: shadowRadius * nameScale)
                 .shadow(color: .nightNavy, radius: shadowRadius * nameScale)
