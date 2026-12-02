@@ -22,7 +22,7 @@ Writes into <out>:
 - `route.txt`: the featured set's titles joined with "|", for -StarhopSkyBannerRoute, once every stop checks out.
 
 The route flag finds each stop as the first song, in song-ID order, whose title contains the text, any case
-(NetworkModel.songID(matching:)). So song IDs are numbered shortest title first (a route stop first among equal
+(NetworkModel.songID(matching:)). So song IDs (four digits, so string order is number order) are numbered shortest title first (a route stop first among equal
 titles): a title held inside a longer one, like "Strings" in "Strings of Life", is always found before it. Then every
 stop is checked by that same rule. A stop the rule can't find (two songs with the same title, both on the route, or a
 same-titled song ahead of it) is flagged: no route.txt is written, only route-FLAGGED.txt, and the set goes back to
@@ -86,7 +86,7 @@ def build(sets):
             ident = (artist.lower(), name.lower())
             bpm, key = norm(r.get("bpm")), key_of(r.get("wheel"))
             if ident not in ids:
-                tid = f"demo:{len(ids) + 1:03d}-{slug(name)}"
+                tid = f"demo:{len(ids) + 1:04d}-{slug(name)}"
                 ids[ident] = tid
                 analysis = {"version": 1, "duration": 30}
                 if bpm:
@@ -106,7 +106,7 @@ def build(sets):
                 seen_links.add((a, b))
                 links.append({"id": f"ln:set{len(links)}", "from": a, "to": b, "kind": "transition", "rating": 4,
                               "status": "played", "createdAt": STAMP, "updatedAt": STAMP})
-        out_sets.append({"id": f"set:{s_index}", "name": title.split(",")[0].strip()[:60], "notes": title,
+        out_sets.append({"id": f"set:{s_index}", "name": title.split(",")[0].strip(), "notes": title,  # whole: the share card wraps names at words
                          "createdAt": STAMP, "updatedAt": STAMP,
                          "items": [{"id": f"item:{s_index}-{i}", "trackId": t} for i, t in enumerate(order)]})
         orders.append(order)
@@ -114,7 +114,9 @@ def build(sets):
     route_ids = set(orders[0])
     appearance = {t["id"]: i for i, t in enumerate(tracks)}
     ranked = sorted(tracks, key=lambda t: (len(t["title"].lower()), t["id"] not in route_ids, appearance[t["id"]]))
-    renumber = {t["id"]: f"demo:{i + 1:03d}-{slug(t['title'])}" for i, t in enumerate(ranked)}
+    if len(ranked) >= 10000:  # IDs are padded to four digits so string order is number order
+        sys.exit(f"{len(ranked)} songs: more than the four-digit IDs keep in order")
+    renumber = {t["id"]: f"demo:{i + 1:04d}-{slug(t['title'])}" for i, t in enumerate(ranked)}
     for t in tracks:
         t["id"] = renumber[t["id"]]
     tracks.sort(key=lambda t: t["id"])
