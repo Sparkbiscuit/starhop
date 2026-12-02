@@ -97,7 +97,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 
 ## Campaign links and offer codes
 
-- **Campaign link:** `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=[CAMPAIGN]&mt=8`. The provider token is 129157358 (App Store Connect, Analytics, Campaigns; the lead, Dec 1). One `ct` per place. Live: `x` and `youtube` (profile links, Dec 1), `instagram` and `tiktok` (their bio links, once set), `sharecard` (the 1.0.1 share card's message), `web`. Planned: `sharelink` (the badge on the share page, live since Dec 1 at christoforakis.com/starhop/s/; the app starts sending these links in 1.1), `series-route`, `series-notes`, `series-mix` (the three custom product pages, below), `reddit-[sub]`, `discord-[server]`, `creator-[name]`, `press-[outlet]`, `campushub`. Apple shows a campaign once it has 5 first-time downloads.
+- **Campaign link:** `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=[CAMPAIGN]&mt=8`. The provider token is 129157358 (App Store Connect, Analytics, Campaigns; the lead, Dec 1). One `ct` per place. Live: `x` and `youtube` (profile links, Dec 1), `instagram` and `tiktok` (their bio links, once set), `sharecard` (the 1.0.1 share card's message), `web`. Planned: `sharelink` (the badge on the share page, live since Dec 1 at christoforakis.com/starhop/s/; the app starts sending these links in 1.1), `series-route`, `series-notes`, `series-mix` (the three custom product pages, below), `reddit-[sub]` (Dec 2: `reddit-sideproject`, `reddit-iosapps`), `friends` (Nick's texts to DJs he knows), `web-mix` (the site's mix checker), `press` (the press kit page), `discord-[server]`, `creator-[name]`, `press-[outlet]`, `campushub`. Apple shows a campaign once it has 5 first-time downloads.
 - **Custom product pages** (created Dec 1 by the lead; they go to review with 1.1, and until a page is approved its link shows the default page, so the links are safe to use now):
 
   | Page | Series | Page keywords | Link |
@@ -128,7 +128,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 - **The App Store's web search** for ranks (no account).
 - **PullPush** (api.pullpush.io) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading.
 - **Gmail connector** (the mirror Gmail): the Sunday email and urgent notes to Nick; approved outreach.
-- **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Instagram is parked until Chrome or Nick's phone can log in (Dec 1); skip it in batches until then.
+- **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Since Dec 2 all four are signed in as @starhopapp in Nick's Chrome. Instagram's bio link and pinning, and TikTok's pinning, exist only in the phone apps, so those go to Nick. **Reddit is off limits to agents' browsers:** Claude in Chrome and the built-in browser both refuse reddit.com, so agents draft and Nick pastes.
 - **Nick OS** is optional; its writes failed on Dec 1.
 - **Grok** (Nick's) for an optional daily X digest; agents write the prompt, Nick sets it up.
 - **Codex** for rote code work (see HANDOFF.md).

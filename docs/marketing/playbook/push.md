@@ -1,0 +1,54 @@
+# The December push
+
+Written 2026-12-02 by the marketing lead session. Nick, Dec 2: "Let's start pushing hard on the marketing, both here and through my agents (claude duet to start, plus codex sessions)... Let's push HARD." Then: "All 4 social platforms plus reddit are logged in on my chrome. Do what you gotta do."
+
+This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's calendar, who owns each piece, and when it's done. operations.md still decides who may do what. Pushing harder means more output on our own accounts and starting the slow channels now. It doesn't mean cutting corners: no fake engagement, no rating asks beyond honest ones, and nothing public in Nick's name without his yes.
+
+## Where things stand (Dec 2)
+
+- **App Store:** 1.0 live since Nov 30. 1.0.1 (the share card) is in review; 1.1 (share links, custom product pages, DJFRIEND in the app) goes to review about Dec 4. **0 ratings.**
+- **Search:** indexed since about Dec 2. The rank check (below) has Starhop at #1 for "starhop" and "dj transition map", #3 for "dj transitions", #7 for "transition map", and outside the top 50 for "dj set planner", "harmonic mixing", "setlist" and the rest. Ratings are what move those.
+- **Posts:** the social cut on X (pinned), YouTube Shorts, TikTok (93 views) and Instagram (log.md).
+- **Accounts in Nick's Chrome (Claude in Chrome):**
+  - X, YouTube and TikTok: signed in as @starhopapp; agents can post.
+  - Instagram: signed in as @starhopapp; agents can post Reels and carousels. The bio link and pinning exist only in the phone app ("Editing your links is only available on mobile").
+  - TikTok's website has no pin option either; pin from the phone.
+  - **Reddit is blocked for agents:** Claude in Chrome and the built-in browser both refuse reddit.com ("not allowed due to safety restrictions"), and Reddit's JSON refuses scripts. Agents draft; Nick pastes each post himself (about two minutes). Read Reddit through PullPush or the mirrors a web search turns up.
+
+## What changes from strategy.md
+
+1. **Post daily from Dec 3, not Dec 7.** TikTok, Instagram and YouTube Shorts every day; X gets the best one or two a week. Nick films once (Dec 5 or 6), so most days run on formats agents make without him on camera: Notes to Night Sky and The Route from the simulator's demo library, and a weekly carousel. Nick approves each format once; then they run.
+2. **One filming session, more clips.** Session 1 should yield 6 to 8 posts, not 4: two hooks per Will These Mix? pair (Trial Reels test them on non-followers), and the intro cut three ways.
+3. **Reddit starts this week.** Launch posts on r/SideProject and r/iosapps now (content/posts.md, updated Dec 2), plus honest beginner questions on r/Beatmatch with no app mention. r/DJs and r/Beatmatch launch posts still wait for real participation and the mods' yes.
+4. **Ratings now.** Nick texts the two or three DJs he knows to try it and rate it honestly (draft in content/posts.md). Ten real ratings is the single biggest lever on search and conversion. Never ask for five stars, never trade a code for a rating.
+5. **Creator gifting starts now, not after launch week.** The list of 15 to 20 small DJ creators is built this week; gift codes come from the lead; Nick approves the message once, then agents send.
+6. **The web works for us.** Two Codex jobs (below): a free "Will these mix?" checker on the site, and a press kit page. Both are evergreen and need no Nick time.
+7. **Press and campus pitches go out before ratings.** 9to5Mac's Indie App Spotlight, The Middlebury Campus, and Middlebury's own news office (a student-built app is their kind of story). Drafts in the first batch; Nick says yes to each text.
+
+## Who does what
+
+| # | What | Owner | Done when | Status Dec 2 |
+|---|---|---|---|---|
+| 1 | Phone, 10 minutes: Instagram link in bio (`ct=instagram`) and pin the Reel; TikTok pin, and Campus (verify Middlebury in TikTok's Campus) | Nick | Link live, both pinned | Asked |
+| 2 | Text 2 or 3 DJ friends: try it, rate honestly | Nick | Sent | Draft ready |
+| 3 | Notes to Night Sky ep 3, The Route sample, carousel #1 | Art director | Files gated and sent to Nick for his yes on each format | Asked Dec 2, due Dec 4 |
+| 4 | Daily posting from Dec 3 (approved items only), log every post | Marketing lead | One post a day per platform | Starts with the first approved format |
+| 5 | Reddit drafts: r/SideProject, r/iosapps launch posts; one r/Beatmatch question a week | Marketing lead drafts, Nick posts | Posted, logged with `ct=reddit-[sub]` | Drafts in content/posts.md |
+| 6 | Gift codes (50 one-time codes, a free year of Pro), featuring nomination for 1.1, first numbers | The lead | Codes stored privately; nomination in; numbers to marketing | Asked Dec 2 |
+| 7 | Creator list (15 to 20, 5K to 100K followers, transition or beginner content, women and nonbinary DJs on purpose), message draft | Marketing lead | List and draft in the batch | This week |
+| 8 | Press and campus pitches (9to5Mac Indie App Spotlight, The Middlebury Campus, Middlebury news office) | Marketing lead drafts, Nick approves, agents send from the mirror Gmail | Sent and logged | This week |
+| 9 | "Will these mix?" checker at christoforakis.com/starhop/mix/ | Codex (brief: docs/marketing/briefs/codex-01-mix-checker.md) | Branch ready; art director gate; Nick's yes; the lead deploys | Brief written |
+| 10 | Press kit page at christoforakis.com/starhop/press/ | Codex (brief: docs/marketing/briefs/codex-02-press-kit.md) | Same | Brief written |
+| 11 | Nick's Starhop to-dos in his brief; ask him the filming day | Claude Duet, from Nick OS `project:starhop-marketing` | Items done or dropped on his word | Record saved Dec 2 |
+| 12 | Film session 1 (episodes 1, 2, 4 and extra hooks) | Nick | Files in ~/Desktop/Starhop Footage/Session 1 | Dec 5 or 6 |
+| 13 | First batch email (Dec 6), Monday note (Dec 8) | Marketing lead | Sent | |
+| 14 | Daily rank check | Marketing lead (Tools/marketing/rankcheck.py, appends docs/marketing/ranks.csv) | A row per term per day | Baseline Dec 2 |
+
+## Duet and Codex
+
+- **Claude Duet** is Nick's own assistant (claude.ai, the Nick OS connector, the mirror Gmail). It keeps Nick's Starhop items in his daily brief from `project:starhop-marketing` and records what he says is done. It doesn't post, send or plan for Starhop; this session does. Nick OS rules hold: only Nick creates commitments, so the record's items are proposals until he confirms them.
+- **Codex sessions** do code. Each one gets a brief in docs/marketing/briefs/, works in its own git worktree on its own branch (never in the main checkout, where the lead uploads builds), never deploys, and reports the branch name. The marketing lead reviews, the art director gates anything visual, Nick says yes, and the lead runs site/deploy.sh.
+
+## Still needs Nick's yes
+
+The text of each Reddit post, each pitch and the creator message; each new format (the three samples above); site deploys; any money.
