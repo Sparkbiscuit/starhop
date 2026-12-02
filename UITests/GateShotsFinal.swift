@@ -51,6 +51,46 @@ final class GateShotsFinal: StarhopUITestCase {
         attachShot("set-page-edit-final")
     }
 
+    /// The set page's bar above the default text size (art-gaps 20), iPhone: Edit is in the title's menu and
+    /// Booth holds the bar, with its word to xxxLarge and its glyph alone from AX1;
+    /// Done holds the bar while editing.
+    @MainActor
+    func testSetPageBarAtLargeSizes() throws {
+        try XCTSkipIf(isPad, "the iPad's bar has room for both")
+        for (name, size) in [("xl", "UICTContentSizeCategoryXL"), ("xxl", "UICTContentSizeCategoryXXL"),
+                             ("xxxl", "UICTContentSizeCategoryXXXL"), ("ax1", "UICTContentSizeCategoryAccessibilityM"),
+                             ("ax5", "UICTContentSizeCategoryAccessibilityXXXL")] {
+            let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest",
+                                 "-UIPreferredContentSizeCategoryName", size)
+            waitFor(setRows(app).firstMatch, "the set page at \(name)", settle: 2)
+            let booth = app.navigationBars.buttons["set.booth"]
+            XCTAssertTrue(booth.waitForExistence(timeout: 5), "Booth in the bar at \(name)")
+            XCTAssertEqual(booth.label, "Booth", "Booth's name at \(name)")
+            attachShot("set-bar-\(name)")
+            // The glyph's long press shows "Booth" in the Large Content Viewer (`accessibilityShowsLargeContentViewer`);
+            // lifting the finger on it opens Booth, as the system's viewer does, so it isn't pressed here.
+            // Edit in the bar at the default size, else in the title's menu.
+            let inBar = app.navigationBars.buttons["set.edit"]
+            if inBar.exists {
+                inBar.tap()
+            } else {
+                // Above the default size Edit is in the title's menu, beside Rename (art-gaps 20).
+                let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Longest chain")).firstMatch
+                XCTAssertTrue(title.waitForExistence(timeout: 5), "Edit, or the title's menu holding it, at \(name)")
+                title.tap()
+                pause(0.8)
+                attachShot("set-bar-\(name)-menu", settle: 0.2)
+                let item = app.buttons.matching(NSPredicate(format: "identifier == 'set.edit.menu' OR label == 'Edit'")).firstMatch
+                XCTAssertTrue(item.waitForExistence(timeout: 5), "Edit in the title's menu at \(name)")
+                item.tap()
+            }
+            pause(1.2)
+            let done = app.navigationBars.buttons["set.edit"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5) && done.label == "Done", "Done in the bar at \(name)")
+            attachShot("set-bar-\(name)-done")
+        }
+    }
+
     /// iPhone at AX5: Wasted to Ritual, rated 3, starred, Blend, with the form scrolled back to its top.
     @MainActor
     func testTransitionEditorAtLargestTextFromTheTop() throws {

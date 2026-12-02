@@ -110,7 +110,10 @@ struct GoToSongView: View {
                 .onSubmit(of: .search) { pickHighlighted() }
         }
         .modifier(HighlightKeys(move: moveHighlight))
-        .frame(width: 360, height: 440)
+        // 440 tall when there's room; when the on-screen keyboard shortens the popover the list gives way and
+        // the field stays under the title (art-gaps 3).
+        .frame(width: 360)
+        .frame(minHeight: 240, idealHeight: 440, maxHeight: 440)
         #else
         VStack(spacing: 0) {
             TextField(text: $query, prompt: Text(.mapGoToPrompt)) {

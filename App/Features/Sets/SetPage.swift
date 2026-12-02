@@ -84,8 +84,13 @@ private struct SetBoothButton: View {
 
     @Environment(AppModel.self) private var app
     @Environment(BoothModel.self) private var booth
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // At accessibility sizes it's the glyph alone, as Booth's own bar is (`barGlyphsOnly`): the word doesn't
+        // fit beside More on an iPhone, and Booth holds the bar (art-gaps 20). The same button, named for
+        // VoiceOver and Voice Control, and a long press shows its word in the Large Content Viewer.
+        let glyphOnly = dynamicTypeSize.isAccessibilitySize
         Button {
             // A question first when it would put away an open night (`BoothHost` asks).
             if booth.begin(.set(setlist, slotID: nil), from: app) { OpenBooth(app: app)() }
@@ -93,11 +98,20 @@ private struct SetBoothButton: View {
             HStack(spacing: 6) {
                 Image(systemName: "headphones")
                     .accessibilityHidden(true)
-                Text(.boothTitle)
+                if !glyphOnly {
+                    Text(.boothTitle)
+                }
             }
             .fixedSize()
         }
         .accessibilityLabel(Text(.boothTitle))
+        .accessibilityShowsLargeContentViewer {
+            Label {
+                Text(.boothTitle)
+            } icon: {
+                Image(systemName: "headphones")
+            }
+        }
         .accessibilityIdentifier("set.booth")
     }
 }
@@ -116,6 +130,7 @@ private struct SetPageContent: View {
     @Environment(\.locale) private var locale
     /// The sample sky: no Share menu, no share card and no exports (a sample is never sent anywhere as someone's own).
     @Environment(\.isSampleSky) private var isSampleSky
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isRenaming = false
     @State private var draftName = ""
     @State private var nameSelection: TextSelection?
@@ -162,6 +177,17 @@ private struct SetPageContent: View {
         return (edges.first { $0.transition.kind == .transition } ?? edges.first)?.transition
     }
 
+    #if os(iOS)
+    /// Above the default text size an iPhone's bar has room for the back button, the title and Booth alone, so
+    /// Edit goes into the title's menu, beside Rename, and Booth holds the bar (art-gaps 20). Not the bar's More:
+    /// on iOS 26, once its trailing buttons don't all fit, the bar folds every one of them into More, Booth too
+    /// (the 17 Pro on iOS 26.5, xLarge to AX5), and iOS 27's visibility priority isn't there to choose. Done,
+    /// while editing, is in the bar, where Booth was.
+    private var editInTitleMenu: Bool {
+        app.isCompact && !isEditing && dynamicTypeSize > .large
+    }
+    #endif
+
     var body: some View {
         let entries = entries
         let songs = entries.map(\.song)
@@ -186,6 +212,17 @@ private struct SetPageContent: View {
             .navigationTitle(Text(verbatim: setlist.name))
             .navigationSubtitle(Text(verbatim: SetSummary.text(songs: songs)))
             .toolbarTitleMenu {
+                #if os(iOS)
+                // Edit, here when the bar has no room for it (`editInTitleMenu`).
+                if editInTitleMenu && !entries.isEmpty {
+                    Button {
+                        withAnimation(Motion.standard.current) { editMode = .active }
+                    } label: {
+                        SetLabel(.setEdit, "arrow.up.arrow.down")
+                    }
+                    .accessibilityIdentifier("set.edit.menu")
+                }
+                #endif
                 // A plain button, not `RenameButton`: the system's didn't show in this menu
                 // (EditingTests.testRenameFromTheSetPageTitleMenu).
                 Button {
@@ -225,10 +262,14 @@ private struct SetPageContent: View {
                 // with a word, and with Booth beside it Done went into the bar's "More" overflow, out of sight
                 // at the moment it's wanted (GateShotsFinal's testSetPageInEditMode, 2026-11-24). The iPad has
                 // room for both.
+                // At the largest text sizes an iPhone's bar has room for the title and one button, and iOS moves
+                // the rest into More: Booth holds the bar, because it's why the set was made, and Edit, the
+                // occasional action, goes into More (art-gaps 20).
                 if !(isEditing && app.isCompact) {
                     ToolbarItem(placement: .primaryAction) {
                         SetBoothButton(setlist: setlist)
                     }
+                    .holdsTheBar()
                 }
                 #else
                 ToolbarItem(placement: .primaryAction) {
@@ -239,7 +280,7 @@ private struct SetPageContent: View {
                 }
                 #endif
                 #if os(iOS)
-                if !entries.isEmpty {
+                if !entries.isEmpty, !editInTitleMenu {
                     if !(isEditing && app.isCompact) { ToolbarSpacer(.fixed, placement: .primaryAction) }
                     ToolbarItem(placement: .primaryAction) {
                         // Not `EditButton`: in iOS 26 its Done is a gold-filled checkmark with a pale glyph,
@@ -254,6 +295,8 @@ private struct SetPageContent: View {
                         }
                         .accessibilityIdentifier("set.edit")
                     }
+                    // Done is never in More: it's wanted the moment editing ends (art-gaps 20).
+                    .holdsTheBar(isEditing)
                 }
                 #endif
                 if !app.isCompact {
@@ -700,3 +743,17 @@ extension View {
         #endif
     }
 }
+
+#if os(iOS)
+private extension ToolbarContent {
+    /// Keeps the item in a crowded bar (iOS 27's visibility priority) while the others go into More first.
+    @ToolbarContentBuilder
+    func holdsTheBar(_ holds: Bool = true) -> some ToolbarContent {
+        if #available(iOS 27, *) {
+            visibilityPriority(holds ? .high : .automatic)
+        } else {
+            self
+        }
+    }
+}
+#endif
