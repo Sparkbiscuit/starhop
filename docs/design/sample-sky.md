@@ -61,3 +61,9 @@ At main b5748e6, on Free (ad-m3/build/gate-11/n/ss-*, mac-ss-*):
 - **The welcome** offers Explore a Sample Sky last; Add Songs doesn't.
 - **One call, then reversed (b24d1fd):** Sets' "+" briefly took `ink1`. The rule is one gold word in the toolbar, Use My Songs; the glyphs keep the tint, so the "+" went back. The empty Sets screen's New Set stays gold in the sample: it's that screen's own action.
 - **Still to see:** the Song page and Find a Path on the sample, in the lead's UI test.
+- **The re-gate at main 13549ff: passes.**
+  - The 13" iPad keeps the title and "Sample sky" beside the open sidebar.
+  - The flags that open a song or a transition look in the sample, and the inspector has no empty row.
+  - Sets' "+" keeps the toolbar's tint.
+  - One wording fix: while the sample shows, a song's value-source captions ("From your backup", "All estimates from the preview") are left out; a made-up song has neither.
+
