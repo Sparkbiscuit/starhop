@@ -89,6 +89,18 @@ Don't reopen these without Nick.
 
 The lead's HANDOFF.md has the whole release. Yours is the share card, the gate and the shoot. **1.0.1 ships as soon as everything has passed** (Nick, Dec 1 at night: "fold it into 1.0.1, and ship it ASAP"). There's no date to aim for, so the gate is the critical path.
 
+### 3.0 The live board (updated 2026-12-01, late night, by the second art director)
+
+The latest state; 3.1 onwards is the first art director's account, kept for its detail.
+- **Booth v3.1: passed** (booth.md, "The recheck, round 3", af2a9cd). The Duo's screenshot needs `--display=3`.
+- **The App Previews: done** (826a0f2, filed in `docs/marketing/store/video/`). Nick asked for more motion design, then go; the lead uploads them.
+- **The Mac's six store frames: shot** from d532254 while Nick's Mac was free (`.claude/worktrees/ad-mac/build/storeshots/raw/mac/`), not yet composed. The demo's four long titles were shortened (5de3b91) because Keys cut them; reshoot nothing on the Mac unless a frame fails composing.
+- **The share card:** the spec revised (94dd209, cb6cc1c); Codex's second pass (the lane at 3, ink2, the sky stack at zoom 1 rendered at 3 x k, plus the lead's review fixes) lands on main, then the gate is mine through the Debug flag.
+- **Before the store shoot:** SSIM main against ec0d040 (`build/gate-101/ssim/`, baselines shot: phone sky, route, onesong, keys, booth; max and ipad booth-take; ipad route). The lead's Booth fix touches BoothMapBand's labels.
+- **The store screenshots and Frame B:** shoot iPhone and iPad from main once the card lands. The Mac needs Nick's Mac unlocked for 15 minutes; if not before submission, the Mac keeps 1.0's frames.
+- **The social still and cover:** redrawn with no screen (promo.md): SkyBanner's lit route on the sky, from main's build.
+- **take.sh's throwaway wait,** 8 s to 15, once take.sh is on main (it's mine; the lead merges).
+
 ### 3.1 Tonight's state (2026-12-01, night)
 
 **The gate's verdicts.** Both are in [booth.md](../design/booth.md), verdict first, with their shots in `build/gate-101/` in this worktree.
