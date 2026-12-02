@@ -25,7 +25,7 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
               [--replace] [--dry-run]
                                           upload every PNG in DIR (or those matching --glob, default
                                           *.png), in filename order, to that display type's screenshot
-                                          set on the platform's editable 1.0 App Store version (the one in
+                                          set on the platform's editable App Store version (the one in
                                           Prepare for Submission). Makes the set when it's missing, sets
                                           the order to the filename order (after any frames already there),
                                           and waits until every frame reads COMPLETE, or prints Apple's
@@ -45,6 +45,16 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
                                           and --keywords set them (keywords on every platform asked for,
                                           default all), then read back and print what App Store Connect
                                           holds. Nothing is written unless every target exists
+  version --platform ios|macos [--create VERSION] [--dry-run]
+                                          list App Store versions or create one if it is missing
+  version-text --platform ios|macos [--locale en-US] [--whats-new-file FILE]
+               [--description-file FILE] [--promotional-file FILE] [--dry-run]
+                                          read text lengths or set text on the editable version
+  previews --platform ios|macos --preview-type TYPE --dir DIR [--glob PATTERN] [--locale en-US]
+           [--replace] [--frame-time TIMECODE] [--dry-run]
+                                          upload App Previews and wait for them to process
+  release --platform ios|macos [--build NUMBER] [--release-type manual|after-approval] [--dry-run]
+                                          read or set the editable version's build and release type
 
 Header and Search Results product page assets have no API: the app screenshot set display types the API
 accepts (read from its own error for an unknown value, 2026-11-28) are device frames only, and there is
@@ -53,15 +63,14 @@ Connect.
 
 Every command finds the app the way check does, by bundle ID, so no app ID is written down anywhere,
 and each stops with the same message and exit 2 when there's no record. (argparse also exits 2 on bad
-usage; the release scripts check the message too.) check, builds, wait-build, users, feedback and
-metadata without flags only read. screenshots and iap-review-screenshot write screenshots only;
-metadata with --subtitle or --keywords writes those two fields only.
+usage; the release scripts check the message too.) check, builds, wait-build, users and feedback
+only read. metadata, version, version-text and release only write when asked. --dry-run on the
+commands that take it prints the plan and changes nothing.
 
 The key ID and issuer ID come from ASC_KEY_ID and ASC_ISSUER_ID, or from
 ~/.appstoreconnect/lagoonair.env (the same team key as Lagoon Air). Tokens are made with
 `altool --generate-jwt` (the .p8 stays where it is) and are never printed. Nothing here touches
-external TestFlight groups, submits for review, or changes any price, availability or App Store text
-other than the subtitle and keywords.
+external TestFlight groups, submits for review, or changes any price or availability.
 """
 
 import argparse
@@ -77,6 +86,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -596,33 +606,42 @@ def png_size(path):
 def send_parts(path, operations):
     """PUT each piece of the file to the URL Apple gave for it. These URLs are pre-signed: no token."""
     with open(path, "rb") as f:
-        data = f.read()
-    for op in operations:
-        chunk = data[op["offset"]:op["offset"] + op["length"]]
-        for attempt in range(4):
-            req = urllib.request.Request(op["url"], data=chunk, method=op["method"])
-            for h in op.get("requestHeaders") or []:
-                req.add_header(h["name"], h["value"])
-            try:
-                with urllib.request.urlopen(req, timeout=120):
-                    break
-            except (urllib.error.HTTPError, urllib.error.URLError) as err:
-                if attempt == 3:
-                    die(f"uploading {os.path.basename(path)} failed ({getattr(err, 'code', err)})")
-                time.sleep(2 * (attempt + 1))
+        for op in operations:
+            f.seek(op["offset"])
+            chunk = f.read(op["length"])
+            for attempt in range(4):
+                req = urllib.request.Request(op["url"], data=chunk, method=op["method"])
+                for h in op.get("requestHeaders") or []:
+                    req.add_header(h["name"], h["value"])
+                try:
+                    with urllib.request.urlopen(req, timeout=120):
+                        break
+                except (urllib.error.HTTPError, urllib.error.URLError) as err:
+                    if attempt == 3:
+                        die(f"uploading {os.path.basename(path)} failed ({getattr(err, 'code', err)})")
+                    time.sleep(2 * (attempt + 1))
+
+
+def upload_asset(collection, rtype, made, path):
+    """Send the reserved asset's parts, commit the upload and return its checksum."""
+    md5 = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            md5.update(chunk)
+    checksum = md5.hexdigest()
+    send_parts(path, made["attributes"]["uploadOperations"])
+    call("PATCH", f"{collection}/{made['id']}", {"data": {
+        "type": rtype, "id": made["id"], "attributes": {"uploaded": True, "sourceFileChecksum": checksum}}})
+    return checksum
 
 
 def reserve_and_upload(collection, rtype, relationship, path):
     """Reserve an asset under `collection` (a /v1 path), send the bytes and commit. Returns its id."""
-    with open(path, "rb") as f:
-        md5 = hashlib.md5(f.read()).hexdigest()
     body = {"data": {"type": rtype,
                      "attributes": {"fileName": os.path.basename(path), "fileSize": os.path.getsize(path)},
                      "relationships": relationship}}
     made = call("POST", collection, body)["data"]
-    send_parts(path, made["attributes"]["uploadOperations"])
-    call("PATCH", f"{collection}/{made['id']}", {"data": {
-        "type": rtype, "id": made["id"], "attributes": {"uploaded": True, "sourceFileChecksum": md5}}})
+    upload_asset(collection, rtype, made, path)
     return made["id"]
 
 
@@ -643,10 +662,12 @@ def wait_asset(collection, asset_id):
         time.sleep(3)
 
 
+def app_store_versions(platform):
+    return get_all(f"/v1/apps/{app_id()}/appStoreVersions", {"filter[platform]": PLATFORMS[platform]})
+
+
 def editable_versions(platform):
-    versions = get_all(f"/v1/apps/{app_id()}/appStoreVersions",
-                       {"filter[platform]": PLATFORMS[platform]})
-    return [v for v in versions if v["attributes"].get("appStoreState") in EDITABLE_STATES]
+    return [v for v in app_store_versions(platform) if v["attributes"].get("appStoreState") in EDITABLE_STATES]
 
 
 def editable_version(platform):
@@ -824,6 +845,236 @@ def cmd_metadata(args):
         die(f"App Store Connect doesn't hold the {' or the '.join(off)} that was sent; see above")
 
 
+# --- App Store version, version text and release ------------------------------------------------
+
+def check_attributes(item, wanted, what):
+    held = (item or {}).get("attributes") or {}
+    for field, value in wanted.items():
+        if held.get(field) != value:
+            die(f"App Store Connect didn't keep {field} for {what}")
+
+
+def version_build(version_id):
+    try:
+        return call("GET", f"/v1/appStoreVersions/{version_id}/build").get("data")
+    except ApiError as err:
+        if err.status != 404:
+            raise
+        return None
+
+
+def show_version(platform, version):
+    a = version["attributes"]
+    build = version_build(version["id"])
+    name = "none"
+    if build:
+        name = build_names({build["id"]}).get(build["id"], f"? ({build['attributes']['version']})")
+    print(f"{platform} {a['versionString']} {a['appStoreState']} {a.get('releaseType') or 'unknown'}, build {name}")
+
+
+def cmd_version(args):
+    versions = app_store_versions(args.platform)
+    if args.create is None:
+        for version in versions:
+            show_version(args.platform, version)
+        if not versions:
+            print(f"no {args.platform} App Store versions")
+        return
+    label = f"{args.platform} {args.create}"
+    if any(v["attributes"]["versionString"] == args.create for v in versions):
+        print(f"{label} already exists")
+        return
+    print(f"create {label}")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    attrs = {"platform": PLATFORMS[args.platform], "versionString": args.create}
+    made = call("POST", "/v1/appStoreVersions", {"data": {
+        "type": "appStoreVersions", "attributes": attrs,
+        "relationships": {"app": {"data": {"type": "apps", "id": app_id()}}}}})["data"]
+    held = next((v for v in app_store_versions(args.platform) if v["id"] == made["id"]), None)
+    check_attributes(held, attrs, label)
+    print(f"created {label}")
+
+
+def cmd_version_text(args):
+    wanted = {}
+    fields = (("whatsNew", args.whats_new_file, 4000), ("description", args.description_file, 4000),
+              ("promotionalText", args.promotional_file, 170))
+    for field, path, limit in fields:
+        if path is None:
+            continue
+        try:
+            with open(path, encoding="utf-8", newline="") as f:
+                text = f.read()
+        except (OSError, UnicodeError) as err:
+            die(f"cannot read {path}: {err}")
+        if text.endswith("\r\n"):
+            text = text[:-2]
+        elif text.endswith(("\n", "\r")):
+            text = text[:-1]
+        if len(text) > limit:
+            die(f"{field} is limited to {limit} characters, got {len(text)}")
+        for char in text:
+            if unicodedata.category(char) == "So" or "\u266d" <= char <= "\u266f":
+                die(f"{field} has {unicodedata.name(char, 'unknown character')} (U+{ord(char):04X})")
+        wanted[field] = text
+
+    version = editable_version(args.platform)
+    loc = localization(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations",
+                       args.locale, f"the {args.platform} version")
+    label = f"{args.platform} {version['attributes']['versionString']}, {args.locale}"
+    print(label)
+    for field, _, limit in fields:
+        old = len(loc["attributes"].get(field) or "")
+        if field in wanted:
+            print(f"  {field}: {old} -> {len(wanted[field])} of {limit} characters")
+        elif not wanted:
+            print(f"  {field}: {old} of {limit} characters")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    if not wanted:
+        return
+    path = f"/v1/appStoreVersionLocalizations/{loc['id']}"
+    call("PATCH", path, {"data": {
+        "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": wanted}})
+    check_attributes(call("GET", path).get("data"), wanted, label)
+    print("version text updated")
+
+
+def cmd_release(args):
+    version = editable_version(args.platform)
+    vid, vstr = version["id"], version["attributes"]["versionString"]
+    if args.build is None and args.release_type is None:
+        show_version(args.platform, version)
+        return
+
+    build_id = None
+    if args.build is not None:
+        builds = [b for b in find_builds(vstr, args.build, args.platform)
+                  if b["attributes"].get("processingState") == "VALID"]
+        if len(builds) != 1:
+            die(f"expected one VALID {args.platform} {vstr} build {args.build}, found {len(builds)}")
+        build = builds[0]
+        if build["attributes"].get("buildAudienceType") != "APP_STORE_ELIGIBLE":
+            die(f"build {args.build} needs upload-testflight.sh --store")
+        build_id = build["id"]
+    release_type = args.release_type.replace("-", "_").upper() if args.release_type else None
+    label = f"{args.platform} {vstr}"
+    if build_id:
+        print(f"{label}: attach build {args.build}")
+    if release_type:
+        print(f"{label}: set release type to {release_type}")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+
+    path = f"/v1/appStoreVersions/{vid}"
+    if build_id:
+        call("PATCH", f"{path}/relationships/build", {"data": {"type": "builds", "id": build_id}})
+        if (version_build(vid) or {}).get("id") != build_id:
+            die(f"App Store Connect didn't attach build {args.build} to {label}")
+        print(f"attached build {args.build}")
+    if release_type:
+        attrs = {"releaseType": release_type}
+        call("PATCH", path, {"data": {"type": "appStoreVersions", "id": vid, "attributes": attrs}})
+        check_attributes(call("GET", path).get("data"), attrs, label)
+        print(f"release type set to {release_type}")
+
+
+# --- App Store previews -------------------------------------------------------------------------
+
+PREVIEW_MIME_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime"}
+PREVIEW_LIMIT = 3
+PREVIEW_WAIT = 15 * 60
+
+
+def wait_preview(preview_id, name, checksum):
+    next_progress = time.monotonic()
+    deadline = next_progress + PREVIEW_WAIT
+    while True:
+        item = call("GET", f"/v1/appPreviews/{preview_id}")["data"]
+        delivery = item["attributes"].get("assetDeliveryState") or {}
+        state = delivery.get("state", "unknown")
+        if state == "COMPLETE":
+            check_attributes(item, {"sourceFileChecksum": checksum}, name)
+            return
+        if state == "FAILED":
+            errors = ", ".join(f"{e.get('code')}: {e.get('description')}" for e in delivery.get("errors") or [])
+            die(f"{name}: FAILED ({errors or 'no error given'})")
+        now = time.monotonic()
+        if now >= deadline:
+            die(f"{name}: still {state} after 15 minutes")
+        if now >= next_progress:
+            print(f"  {name}: {state}", flush=True)
+            next_progress = now + 60
+        time.sleep(min(10, deadline - now))
+
+
+def cmd_previews(args):
+    files = sorted(glob.glob(os.path.join(args.dir, args.glob)), key=os.path.basename)
+    files = [f for f in files if os.path.splitext(f)[1].lower() in PREVIEW_MIME_TYPES and os.path.isfile(f)]
+    if not files:
+        die(f"no MP4 or MOV files matching {args.glob} in {args.dir}")
+    version = editable_version(args.platform)
+    loc = localization(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations",
+                       args.locale, f"the {args.platform} version")
+    set_path = f"/v1/appStoreVersionLocalizations/{loc['id']}/appPreviewSets"
+    sets = get_all(set_path)
+    preview_set = next((s for s in sets if s["attributes"]["previewType"] == args.preview_type), None)
+    existing = get_all(f"/v1/appPreviewSets/{preview_set['id']}/appPreviews") if preview_set else []
+    if len(files) + (0 if args.replace else len(existing)) > PREVIEW_LIMIT:
+        die(f"a {args.preview_type} set can hold at most {PREVIEW_LIMIT} previews")
+
+    v = version["attributes"]
+    print(f"{APP_NAME} {args.platform} {v['versionString']} ({v['appStoreState']}), {args.locale}, {args.preview_type}")
+    if preview_set is None:
+        print("create preview set")
+    else:
+        print(f"preview set has {len(existing)} preview(s)")
+    if args.replace and existing:
+        print(f"delete {len(existing)} existing preview(s)")
+    if args.frame_time is not None:
+        print(f"preview frame time: {args.frame_time}")
+    for path in files:
+        print(f"  {os.path.basename(path)}  {os.path.getsize(path)} bytes")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+
+    if preview_set is None:
+        attrs = {"previewType": args.preview_type}
+        made = call("POST", "/v1/appPreviewSets", {"data": {
+            "type": "appPreviewSets", "attributes": attrs,
+            "relationships": {"appStoreVersionLocalization": {
+                "data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
+        preview_set = next((s for s in get_all(set_path) if s["id"] == made["id"]), None)
+        check_attributes(preview_set, attrs, f"the {args.preview_type} set")
+    listing = f"/v1/appPreviewSets/{preview_set['id']}/appPreviews"
+    if args.replace:
+        for old in existing:
+            call("DELETE", f"/v1/appPreviews/{old['id']}")
+            if any(p["id"] == old["id"] for p in get_all(listing)):
+                die(f"App Store Connect didn't delete preview {old['id']}")
+
+    for path in files:
+        name = os.path.basename(path)
+        attrs = {"fileName": name, "fileSize": os.path.getsize(path),
+                 "mimeType": PREVIEW_MIME_TYPES[os.path.splitext(path)[1].lower()]}
+        if args.frame_time is not None:
+            attrs["previewFrameTimeCode"] = args.frame_time
+        made = call("POST", "/v1/appPreviews", {"data": {
+            "type": "appPreviews", "attributes": attrs,
+            "relationships": {"appPreviewSet": {"data": {"type": "appPreviewSets", "id": preview_set["id"]}}}}})["data"]
+        held = next((p for p in get_all(listing) if p["id"] == made["id"]), None)
+        # Only the name is sure to read back before the upload; the rest shows once it's processed.
+        check_attributes(held, {"fileName": name}, name)
+        checksum = upload_asset("/v1/appPreviews", "appPreviews", made, path)
+        wait_preview(made["id"], name, checksum)
+    print(f"{len(files)} preview(s) complete")
+
+
 def cmd_iap_review_screenshot(args):
     if not os.path.isfile(args.file):
         die(f"no such file: {args.file}")
@@ -969,6 +1220,39 @@ def main(argv=None):
     md.add_argument("--platform", choices=(*PLATFORMS, "all"), default="all")
     md.add_argument("--locale", default="en-US")
     md.set_defaults(fn=cmd_metadata)
+
+    v = sub.add_parser("version")
+    v.add_argument("--platform", choices=PLATFORMS, required=True)
+    v.add_argument("--create")
+    v.add_argument("--dry-run", action="store_true")
+    v.set_defaults(fn=cmd_version)
+
+    vt = sub.add_parser("version-text")
+    vt.add_argument("--platform", choices=PLATFORMS, required=True)
+    vt.add_argument("--locale", default="en-US")
+    vt.add_argument("--whats-new-file")
+    vt.add_argument("--description-file")
+    vt.add_argument("--promotional-file")
+    vt.add_argument("--dry-run", action="store_true")
+    vt.set_defaults(fn=cmd_version_text)
+
+    pr = sub.add_parser("previews")
+    pr.add_argument("--platform", choices=PLATFORMS, required=True)
+    pr.add_argument("--preview-type", required=True)
+    pr.add_argument("--dir", required=True)
+    pr.add_argument("--glob", default="*.mp4")
+    pr.add_argument("--locale", default="en-US")
+    pr.add_argument("--replace", action="store_true")
+    pr.add_argument("--frame-time")
+    pr.add_argument("--dry-run", action="store_true")
+    pr.set_defaults(fn=cmd_previews)
+
+    r = sub.add_parser("release")
+    r.add_argument("--platform", choices=PLATFORMS, required=True)
+    r.add_argument("--build")
+    r.add_argument("--release-type", choices=("manual", "after-approval"))
+    r.add_argument("--dry-run", action="store_true")
+    r.set_defaults(fn=cmd_release)
 
     ir = sub.add_parser("iap-review-screenshot")
     ir.add_argument("--product", required=True)

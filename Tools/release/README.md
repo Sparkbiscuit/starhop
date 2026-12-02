@@ -50,6 +50,22 @@ It never asks App Store Connect for a tester's email or name, so it can't print 
 
 A freeze may come in as a screenshot and a comment only, with no crash log.
 
+## App Store versions
+
+`python3 -I Tools/release/asc.py version --platform ios` lists each iOS App Store version with its state, release type and any attached build. Use `--platform macos` for the Mac. Add `--create 1.0.1` to create that version if it is missing. Add `--dry-run` to see the plan without creating it.
+
+## App Store version text
+
+`python3 -I Tools/release/asc.py version-text --platform ios` shows text lengths on the editable version. Use `--whats-new-file FILE`, `--description-file FILE` and `--promotional-file FILE` to set one or more fields. Files must be UTF-8. The command removes one trailing newline and checks the limits of 4000, 4000 and 170 characters, respectively. It refuses characters in Unicode category `So` and the flat, natural and sharp signs. `--locale` defaults to `en-US`. Use `--dry-run` to compare old and new lengths before sending.
+
+## App Store previews
+
+`python3 -I Tools/release/asc.py previews --platform ios --preview-type IPHONE_67 --dir DIR` uploads `*.mp4` in filename order to the `en-US` localization. Use `--glob '*.mov'` for QuickTime files or `--locale` for another localization. A set holds up to three previews. `--replace` deletes the existing previews in that set before uploading. `--frame-time 00:00:05:00` sets the preview frame time. `--dry-run` lists the files and planned changes. Each upload waits up to 15 minutes for processing.
+
+## App Store release settings
+
+`python3 -I Tools/release/asc.py release --platform ios` shows the editable version's build and release type. Use `--build N` to attach a valid build uploaded with `upload-testflight.sh --store`. Use `--release-type manual` or `--release-type after-approval` to set the release type. `--dry-run` shows the plan. App Review submission remains a separate step.
+
 ## How it works
 
 - **Build number:** the number of commits on HEAD, so the same commit always gets the same number. To upload a commit again, give it a higher one: `BUILD_NUMBER=58 Tools/release/upload-testflight.sh`.

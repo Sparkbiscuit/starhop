@@ -5,7 +5,8 @@ exactly and only reads; every other command finds the app the same way and stops
 step makes an internal group and adds people without printing an email; What to Test is set on the build;
 feedback lists TestFlight feedback and saves crash logs, never asking for, printing or saving a tester's
 email or name; metadata reads the subtitle from the editable app info and the keywords from each editable
-version, and with flags writes only those two fields, then reads them back."""
+version, and with flags writes only those two fields, then reads them back. The release commands check
+version creation, localized text, preview uploads and build eligibility against stubbed responses."""
 import contextlib
 import importlib.util
 import io
@@ -77,9 +78,11 @@ def app_store_text(ios_state="PREPARE_FOR_SUBMISSION"):
                                                                   "subtitle": "Old live subtitle"}}],
                  "info-1": [{"id": "iloc-fr", "attributes": {"locale": "fr-FR", "name": NAME, "subtitle": "Autre"}},
                             {"id": "iloc-1", "attributes": {"locale": "en-US", "name": NAME, "subtitle": SUBTITLE}}]}
-    versions = {"IOS": [{"id": "v-ios", "attributes": {"versionString": "1.0", "appStoreState": ios_state}}],
-                "MAC_OS": [{"id": "v-mac", "attributes": {"versionString": "1.0",
-                                                          "appStoreState": "PREPARE_FOR_SUBMISSION"}}]}
+    versions = {"IOS": [{"id": "v-ios", "attributes": {"versionString": "1.0", "appStoreState": ios_state,
+                                                       "releaseType": "MANUAL", "platform": "IOS"}}],
+                "MAC_OS": [{"id": "v-mac", "attributes": {"versionString": "1.0", "releaseType": "MANUAL",
+                                                          "appStoreState": "PREPARE_FOR_SUBMISSION",
+                                                          "platform": "MAC_OS"}}]}
     version_locs = {"v-ios": [{"id": "vloc-ios", "attributes": {"locale": "en-US", "keywords": KEYWORDS,
                                                                 "description": "Starhop remembers."}}],
                     "v-mac": [{"id": "vloc-mac", "attributes": {"locale": "en-US", "keywords": KEYWORDS,
@@ -96,6 +99,8 @@ class FakeConnect:
         self.builds, self.locs, self.included = list(builds), list(locs), list(included)
         self.crashes, self.screenshots, self.logs = list(crashes), list(screenshots), dict(logs or {})
         self.infos, self.info_locs, self.versions, self.version_locs = text or app_store_text()
+        self.version_builds = {}
+        self.preview_sets, self.previews = {}, {}
         self.requests = []
 
     def patch_localization(self, groups, loc_id, body):
@@ -130,12 +135,19 @@ class FakeConnect:
             return list(self.versions[query["filter[platform]"]])
         if path.startswith("/v1/appStoreVersions/") and path.endswith("/appStoreVersionLocalizations"):
             return list(self.version_locs[path.split("/")[3]])
+        if path.startswith("/v1/appStoreVersionLocalizations/") and path.endswith("/appPreviewSets"):
+            return list(self.preview_sets.get(path.split("/")[3], []))
+        if path.startswith("/v1/appPreviewSets/") and path.endswith("/appPreviews"):
+            return list(self.previews.get(path.split("/")[3], []))
         raise AssertionError(f"unexpected GET {path}")
 
     def call(self, method, path, body=None, query=None, retries=3):
         self.requests.append((method, path, dict(query or {}), body))
+        parts = path.split("/")
         if method == "GET" and path == "/v1/builds":
-            return {"data": list(self.builds), "included": list(self.included)}
+            ids = (query or {}).get("filter[id]")
+            builds = [b for b in self.builds if b["id"] in ids.split(",")] if ids else self.builds
+            return {"data": list(builds), "included": list(self.included)}
         if method == "GET" and path.startswith("/v1/betaFeedbackCrashSubmissions/") and path.endswith("/crashLog"):
             log = self.logs.get(path.split("/")[3])
             if isinstance(log, int):
@@ -149,6 +161,55 @@ class FakeConnect:
             return self.patch_localization(self.info_locs, path.split("/")[3], body)
         if method == "PATCH" and path.startswith("/v1/appStoreVersionLocalizations/"):
             return self.patch_localization(self.version_locs, path.split("/")[3], body)
+        if method == "GET" and path.startswith("/v1/appStoreVersionLocalizations/"):
+            return {"data": next(l for locs in self.version_locs.values() for l in locs if l["id"] == parts[3])}
+        if method == "POST" and path == "/v1/appStoreVersions":
+            attrs = {**body["data"]["attributes"], "appStoreState": "PREPARE_FOR_SUBMISSION"}
+            made = {"id": "v-new", "type": "appStoreVersions", "attributes": attrs}
+            self.versions[attrs["platform"]].append(made)
+            return {"data": made}
+        if path.startswith("/v1/appStoreVersions/"):
+            vid = parts[3]
+            if method == "GET" and path.endswith("/build"):
+                return {"data": self.version_builds.get(vid)}
+            if method == "PATCH" and path.endswith("/relationships/build"):
+                self.version_builds[vid] = next(b for b in self.builds if b["id"] == body["data"]["id"])
+                return {}
+            version = next(v for platform in self.versions.values() for v in platform if v["id"] == vid)
+            if method == "PATCH":
+                version["attributes"].update(body["data"]["attributes"])
+            return {"data": version}
+        if method == "POST" and path == "/v1/appPreviewSets":
+            payload = body["data"]
+            loc = payload["relationships"]["appStoreVersionLocalization"]["data"]["id"]
+            made = {"id": "set-new", "attributes": dict(payload["attributes"])}
+            self.preview_sets.setdefault(loc, []).append(made)
+            return {"data": made}
+        if method == "POST" and path == "/v1/appPreviews":
+            payload = body["data"]
+            sid = payload["relationships"]["appPreviewSet"]["data"]["id"]
+            previews = self.previews.setdefault(sid, [])
+            aid = f"preview-{len(previews) + 1}"
+            attrs = payload["attributes"]
+            operations = [{"url": f"https://example.com/{aid}/{offset}", "method": "PUT",
+                           "offset": offset, "length": length,
+                           "requestHeaders": [{"name": "X-Part", "value": str(offset)}]}
+                          for offset, length in ((2, attrs["fileSize"] - 2), (0, 2))]
+            made = {"id": aid, "attributes": {**attrs, "uploadOperations": operations}}
+            previews.append(made)
+            return {"data": made}
+        if path.startswith("/v1/appPreviews/"):
+            for previews in self.previews.values():
+                preview = next((p for p in previews if p["id"] == parts[3]), None)
+                if not preview:
+                    continue
+                if method == "PATCH":
+                    preview["attributes"]["sourceFileChecksum"] = body["data"]["attributes"]["sourceFileChecksum"]
+                    preview["attributes"]["assetDeliveryState"] = {"state": "COMPLETE"}
+                if method == "DELETE":
+                    previews.remove(preview)
+                    return {}
+                return {"data": preview}
         if method in ("POST", "PATCH"):
             return {}
         raise AssertionError(f"unexpected {method} {path}")
@@ -164,21 +225,29 @@ class AscTests(unittest.TestCase):
         self.addCleanup(home.cleanup)
         # Belt and braces: a HOME with no key in it, and a token minter that fails the test if reached.
         patches = [mock.patch.dict(os.environ, {"HOME": home.name}),
-                   mock.patch.object(asc, "mint_token", side_effect=AssertionError("tried to make a token"))]
+                   mock.patch.object(asc, "mint_token", side_effect=AssertionError("tried to make a token")),
+                   mock.patch.object(asc.urllib.request, "urlopen", side_effect=AssertionError("tried the network"))]
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
 
     def run_asc(self, fake, *argv):
         out = io.StringIO()
+        err = io.StringIO()
         code = 0
         with mock.patch.object(asc, "get_all", fake.get_all), mock.patch.object(asc, "call", fake.call), \
-                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
                 asc.main(list(argv))
             except SystemExit as stop:
                 code = stop.code if isinstance(stop.code, int) else 1
+        self.stderr = err.getvalue()
         return code, out.getvalue()
+
+    def fixture_dir(self):
+        root = tempfile.TemporaryDirectory(prefix="starhop-asc-fixtures-")
+        self.addCleanup(root.cleanup)
+        return Path(root.name)
 
     def test_check_prints_the_app_id(self):
         fake = FakeConnect()
@@ -199,7 +268,9 @@ class AscTests(unittest.TestCase):
         for argv in (("builds",), ("feedback",), ("group", "--all-users"),
                      ("wait-build", "--version", "0.1.0", "--build", "1", "--platform", "macos"),
                      ("testflight", "--version", "0.1.0", "--build", "1", "--notes", "Try it."),
-                     ("metadata",), ("metadata", "--subtitle", NEW_SUBTITLE, "--keywords", NEW_KEYWORDS)):
+                     ("metadata",), ("metadata", "--subtitle", NEW_SUBTITLE, "--keywords", NEW_KEYWORDS),
+                     ("version", "--platform", "ios"), ("version-text", "--platform", "ios"),
+                     ("release", "--platform", "ios")):
             with self.subTest(argv=argv):
                 asc._app["id"] = None
                 fake = FakeConnect(apps=())
@@ -398,6 +469,269 @@ class AscTests(unittest.TestCase):
             groups, loc_id, {"data": {"attributes": {"keywords": "trimmed"}}}) if "vloc" in loc_id else real_patch(
             groups, loc_id, body)
         self.assertEqual(self.run_asc(fake, "metadata", "--subtitle", NEW_SUBTITLE, "--keywords", NEW_KEYWORDS)[0], 1)
+
+    def test_version_lists_every_version_and_its_attached_build(self):
+        fake = FakeConnect(builds=(BUILD_40,), included=(PRE_010,))
+        fake.version_builds["v-ios"] = BUILD_40
+        fake.versions["IOS"].append({"id": "v-live", "attributes": {
+            "versionString": "0.9", "appStoreState": "READY_FOR_DISTRIBUTION", "releaseType": "AFTER_APPROVAL"}})
+        code, out = self.run_asc(fake, "version", "--platform", "ios")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("ios 1.0 PREPARE_FOR_SUBMISSION MANUAL, build 0.1.0 (40)", out)
+        self.assertIn("ios 0.9 READY_FOR_DISTRIBUTION AFTER_APPROVAL, build none", out)
+        self.assertEqual(fake.writes(), [])
+
+    def test_version_create_already_exists(self):
+        fake = FakeConnect(text=app_store_text(ios_state="READY_FOR_DISTRIBUTION"))
+        code, out = self.run_asc(fake, "version", "--platform", "ios", "--create", "1.0")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("ios 1.0 already exists", out)
+        self.assertEqual(fake.writes(), [])
+
+    def test_version_creates_missing_version_for_the_platform_and_reads_it_back(self):
+        fake = FakeConnect()
+        fake.versions["IOS"][0]["attributes"]["versionString"] = "1.0.1"
+        code, out = self.run_asc(fake, "version", "--platform", "macos", "--create", "1.0.1")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("created macos 1.0.1", out)
+        self.assertEqual(fake.writes(), [("POST", "/v1/appStoreVersions", {}, {"data": {
+            "type": "appStoreVersions", "attributes": {"platform": "MAC_OS", "versionString": "1.0.1"},
+            "relationships": {"app": {"data": {"type": "apps", "id": "6800000001"}}}}})])
+        self.assertEqual(fake.requests[-1][:3], ("GET", "/v1/apps/6800000001/appStoreVersions",
+                                                 {"filter[platform]": "MAC_OS"}))
+
+    def test_version_create_dry_run_only_reads(self):
+        fake = FakeConnect()
+        code, out = self.run_asc(fake, "version", "--platform", "ios", "--create", "1.0.1", "--dry-run")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("create ios 1.0.1", out)
+        self.assertEqual(fake.writes(), [])
+
+    def test_version_text_refuses_over_limit(self):
+        path = self.fixture_dir() / "text.txt"
+        for flag, limit in (("--whats-new-file", 4000), ("--description-file", 4000), ("--promotional-file", 170)):
+            with self.subTest(flag=flag):
+                path.write_text("x" * (limit + 1) + "\n", encoding="utf-8")
+                fake = FakeConnect()
+                self.assertEqual(self.run_asc(fake, "version-text", "--platform", "ios", flag, str(path))[0], 1)
+                self.assertIn(f"limited to {limit} characters", self.stderr)
+                self.assertEqual(fake.writes(), [])
+
+    def test_version_text_refuses_emoji_and_music_accidentals(self):
+        path = self.fixture_dir() / "text.txt"
+        for char in ("\U0001f3a7", "\u266d", "\u266e", "\u266f"):
+            with self.subTest(char=char):
+                path.write_text(f"New {char} support\n", encoding="utf-8")
+                fake = FakeConnect()
+                code, _ = self.run_asc(fake, "version-text", "--platform", "ios", "--whats-new-file", str(path))
+                self.assertEqual(code, 1)
+                self.assertIn(f"whatsNew has {asc.unicodedata.name(char)} (U+{ord(char):04X})", self.stderr)
+                self.assertEqual(fake.writes(), [])
+
+    def test_version_text_patches_only_named_fields_and_compares_exactly(self):
+        root = self.fixture_dir()
+        news, description = root / "news.txt", root / "description.txt"
+        news.write_bytes(" Ça marche.\r\n\r\n".encode("utf-8"))
+        description.write_bytes(b"New wording.  \n")
+        args = ("version-text", "--platform", "ios", "--locale", "fr-FR",
+                "--whats-new-file", str(news), "--description-file", str(description))
+        fake = FakeConnect()
+        fake.version_locs["v-ios"].append({"id": "vloc-fr", "attributes": {
+            "locale": "fr-FR", "whatsNew": "Old", "description": "Old text", "promotionalText": "Keep"}})
+        code, out = self.run_asc(fake, *args, "--dry-run")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("whatsNew: 3 -> 13 of 4000 characters", out)
+        self.assertEqual(fake.writes(), [])
+        self.assertEqual(self.run_asc(fake, *args)[0], 0, self.stderr)
+        path = "/v1/appStoreVersionLocalizations/vloc-fr"
+        self.assertEqual(fake.writes(), [("PATCH", path, {}, {"data": {
+            "type": "appStoreVersionLocalizations", "id": "vloc-fr",
+            "attributes": {"whatsNew": " Ça marche.\r\n", "description": "New wording.  "}}})])
+        self.assertEqual(fake.requests[-1][:2], ("GET", path))
+
+        read = fake.call
+
+        def truncated(method, request_path, body=None, query=None):
+            result = read(method, request_path, body, query)
+            if method == "GET" and request_path == path:
+                result["data"]["attributes"]["description"] = "New wording."
+            return result
+
+        fake.call = truncated
+        self.assertEqual(self.run_asc(fake, *args)[0], 1)
+        self.assertIn("didn't keep description", self.stderr)
+
+    def test_previews_dry_run_plans_replace_and_uses_filename_order(self):
+        root = self.fixture_dir()
+        for name in ("02.mp4", "01.mp4", "skip.mov"):
+            (root / name).write_bytes(b"video")
+        fake = FakeConnect()
+        fake.preview_sets["vloc-ios"] = [{"id": "set-1", "attributes": {"previewType": "IPHONE_67"}}]
+        fake.previews["set-1"] = [{"id": "old"}]
+        code, out = self.run_asc(fake, "previews", "--platform", "ios", "--preview-type", "IPHONE_67",
+                                 "--dir", str(root), "--replace", "--dry-run")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("delete 1 existing preview(s)", out)
+        self.assertLess(out.index("01.mp4"), out.index("02.mp4"))
+        self.assertNotIn("skip.mov", out)
+        self.assertEqual(fake.writes(), [])
+
+    def test_previews_refuses_over_three_before_creating_or_deleting(self):
+        root = self.fixture_dir()
+        for i in range(4):
+            (root / f"{i}.mp4").write_bytes(b"video")
+        args = ("previews", "--platform", "ios", "--preview-type", "IPHONE_67", "--dir", str(root))
+        fake = FakeConnect()
+        self.assertEqual(self.run_asc(fake, *args, "--replace")[0], 1)
+        self.assertIn("at most 3 previews", self.stderr)
+        self.assertEqual(fake.writes(), [])
+        (root / "3.mp4").unlink()
+        fake.preview_sets["vloc-ios"] = [{"id": "set-1", "attributes": {"previewType": "IPHONE_67"}}]
+        fake.previews["set-1"] = [{"id": "old"}]
+        self.assertEqual(self.run_asc(fake, *args)[0], 1)
+        self.assertIn("at most 3 previews", self.stderr)
+        self.assertEqual(fake.writes(), [])
+
+    def test_previews_creates_set_uploads_parts_and_polls_to_complete(self):
+        root = self.fixture_dir()
+        (root / "demo.mov").write_bytes(b"abcdef")
+        fake = FakeConnect()
+        preview = "/v1/appPreviews/preview-1"
+        api_call = fake.call
+        now = 0
+
+        def call(method, path, body=None, query=None):
+            result = api_call(method, path, body, query)
+            if method == "GET" and path == preview and now < 80:
+                attrs = {**result["data"]["attributes"], "assetDeliveryState": {"state": "UPLOAD_COMPLETE"}}
+                return {"data": {**result["data"], "attributes": attrs}}
+            return result
+
+        def tick(seconds):
+            nonlocal now
+            now += seconds
+
+        def put(req, timeout):
+            fake.requests.append((req.get_method(), req.full_url, dict(req.header_items()), req.data))
+            return mock.MagicMock()
+
+        fake.call = call
+        with mock.patch.object(asc.urllib.request, "urlopen", side_effect=put), \
+                mock.patch.object(asc.time, "monotonic", side_effect=lambda: now), \
+                mock.patch.object(asc.time, "sleep", side_effect=tick) as sleep:
+            code, out = self.run_asc(fake, "previews", "--platform", "macos", "--preview-type", "DESKTOP",
+                                     "--dir", str(root), "--glob", "*.mov", "--frame-time", "00:00:05:00")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual(out.count("demo.mov: UPLOAD_COMPLETE"), 2)
+        self.assertIn("1 preview(s) complete", out)
+        self.assertEqual(sleep.call_args_list, [mock.call(10)] * 8)
+        self.assertEqual(fake.writes(), [
+            ("POST", "/v1/appPreviewSets", {}, {"data": {
+                "type": "appPreviewSets", "attributes": {"previewType": "DESKTOP"},
+                "relationships": {"appStoreVersionLocalization": {
+                    "data": {"type": "appStoreVersionLocalizations", "id": "vloc-mac"}}}}}),
+            ("POST", "/v1/appPreviews", {}, {"data": {
+                "type": "appPreviews", "attributes": {"fileName": "demo.mov", "fileSize": 6,
+                                                     "mimeType": "video/quicktime", "previewFrameTimeCode": "00:00:05:00"},
+                "relationships": {"appPreviewSet": {"data": {"type": "appPreviewSets", "id": "set-new"}}}}}),
+            ("PUT", "https://example.com/preview-1/2", {"X-part": "2"}, b"cdef"),
+            ("PUT", "https://example.com/preview-1/0", {"X-part": "0"}, b"ab"),
+            ("PATCH", preview, {}, {"data": {"type": "appPreviews", "id": "preview-1", "attributes": {
+                "uploaded": True, "sourceFileChecksum": "e80b5017098950fc58aad83c8c14978e"}}}),
+        ])
+        tail = [(r[0], r[1]) for r in fake.requests[5:]]
+        self.assertEqual(tail, [("GET", "/v1/appStoreVersionLocalizations/vloc-mac/appPreviewSets"),
+                                ("POST", "/v1/appPreviews"), ("GET", "/v1/appPreviewSets/set-new/appPreviews"),
+                                ("PUT", "https://example.com/preview-1/2"), ("PUT", "https://example.com/preview-1/0"),
+                                ("PATCH", preview)] + [("GET", preview)] * 9)
+
+    def test_previews_replaces_then_reports_processing_errors(self):
+        root = self.fixture_dir()
+        (root / "demo.mp4").write_bytes(b"abcdef")
+        fake = FakeConnect()
+        fake.preview_sets["vloc-ios"] = [{"id": "set-1", "attributes": {"previewType": "IPHONE_67"}}]
+        fake.previews["set-1"] = [{"id": "old"}]
+        api_call = fake.call
+
+        def call(method, path, body=None, query=None):
+            result = api_call(method, path, body, query)
+            if method == "GET" and path == "/v1/appPreviews/preview-1":
+                result["data"]["attributes"]["assetDeliveryState"] = {
+                    "state": "FAILED", "errors": [{"code": "BAD_VIDEO", "description": "Bad encoding"}]}
+            return result
+
+        fake.call = call
+        with mock.patch.object(asc.urllib.request, "urlopen", return_value=mock.MagicMock()):
+            code, _ = self.run_asc(fake, "previews", "--platform", "ios", "--preview-type", "IPHONE_67",
+                                   "--dir", str(root), "--replace")
+        self.assertEqual(code, 1)
+        self.assertIn("BAD_VIDEO: Bad encoding", self.stderr)
+        self.assertEqual(fake.writes()[0][:2], ("DELETE", "/v1/appPreviews/old"))
+        self.assertEqual(fake.writes()[1][3]["data"]["attributes"], {
+            "fileName": "demo.mp4", "fileSize": 6, "mimeType": "video/mp4"})
+        deleted = next(i for i, r in enumerate(fake.requests) if r[0] == "DELETE")
+        self.assertEqual(fake.requests[deleted + 1][:2], ("GET", "/v1/appPreviewSets/set-1/appPreviews"))
+
+    def test_preview_poll_refuses_a_different_checksum_even_when_complete(self):
+        response = {"data": {"attributes": {"sourceFileChecksum": "wrong", "assetDeliveryState": {"state": "COMPLETE"}}}}
+        err = io.StringIO()
+        with mock.patch.object(asc, "call", return_value=response), contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit) as stop:
+                asc.wait_preview("preview-1", "demo.mp4", "sent")
+        self.assertEqual(stop.exception.code, 1)
+        self.assertIn("didn't keep sourceFileChecksum", err.getvalue())
+
+    def test_release_refuses_internal_build_before_writing_any_settings(self):
+        build = {"id": "internal", "attributes": {"version": "40", "processingState": "VALID",
+                                                  "buildAudienceType": "INTERNAL_ONLY", "usesNonExemptEncryption": False}}
+        fake = FakeConnect(builds=(build,))
+        code, _ = self.run_asc(fake, "release", "--platform", "ios", "--build", "40", "--release-type", "manual")
+        self.assertEqual(code, 1)
+        self.assertIn("upload-testflight.sh --store", self.stderr)
+        self.assertEqual(fake.writes(), [])
+
+    def test_release_attaches_eligible_build_sets_release_type_and_reads_each_back(self):
+        build = {**BUILD_40, "id": "eligible", "attributes": {"version": "40", "processingState": "VALID",
+                                                            "buildAudienceType": "APP_STORE_ELIGIBLE",
+                                                            "usesNonExemptEncryption": True}}
+        pre = {**PRE_010, "attributes": {"version": "1.0", "platform": "MAC_OS"}}
+        fake = FakeConnect(builds=(build,), included=(pre,))
+        args = ("release", "--platform", "macos", "--build", "40", "--release-type", "after-approval")
+        code, out = self.run_asc(fake, *args, "--dry-run")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("attach build 40", out)
+        self.assertIn("set release type to AFTER_APPROVAL", out)
+        self.assertEqual(fake.writes(), [])
+        fake.requests.clear()
+        self.assertEqual(self.run_asc(fake, *args)[0], 0, self.stderr)
+        self.assertEqual(fake.requests[1][2]["filter[preReleaseVersion.platform]"], "MAC_OS")
+        self.assertEqual(fake.requests[1][2]["filter[preReleaseVersion.version]"], "1.0")
+        self.assertEqual(fake.requests[1][2]["filter[version]"], "40")
+        path = "/v1/appStoreVersions/v-mac"
+        self.assertEqual(fake.writes(), [
+            ("PATCH", f"{path}/relationships/build", {}, {"data": {"type": "builds", "id": "eligible"}}),
+            ("PATCH", path, {}, {"data": {"type": "appStoreVersions", "id": "v-mac",
+                                          "attributes": {"releaseType": "AFTER_APPROVAL"}}}),
+        ])
+        self.assertEqual([r[:2] for r in fake.requests[2:]], [("PATCH", f"{path}/relationships/build"),
+                                                            ("GET", f"{path}/build"), ("PATCH", path), ("GET", path)])
+        self.assertEqual(self.run_asc(fake, "release", "--platform", "macos"),
+                         (0, "macos 1.0 PREPARE_FOR_SUBMISSION AFTER_APPROVAL, build 1.0 (40)\n"))
+
+    def test_release_stops_if_app_store_connect_does_not_keep_the_build(self):
+        build = {"id": "eligible", "attributes": {"processingState": "VALID", "buildAudienceType": "APP_STORE_ELIGIBLE"}}
+        fake = FakeConnect(builds=(build,))
+        api_call = fake.call
+
+        def call(method, path, body=None, query=None):
+            result = api_call(method, path, body, query)
+            return {"data": None} if method == "GET" and path.endswith("/build") else result
+
+        fake.call = call
+        code, _ = self.run_asc(fake, "release", "--platform", "ios", "--build", "40", "--release-type", "manual")
+        self.assertEqual(code, 1)
+        self.assertIn("didn't attach build 40", self.stderr)
+        self.assertEqual([r[1] for r in fake.writes()], ["/v1/appStoreVersions/v-ios/relationships/build"])
 
     def test_only_ios_and_macos(self):
         self.assertEqual(set(asc.PLATFORMS), {"ios", "macos"})
