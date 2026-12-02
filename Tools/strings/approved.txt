@@ -896,3 +896,11 @@ shareCard.setSummary
 shareCard.setSummaryOne
 shareCard.shareHelp
 shareCard.store
+
+# The pair card (docs/design/pair-card.md)
+pairCard.message
+pairCard.name
+pairCard.proven
+pairCard.share
+pairCard.shareMenu
+pairCard.title
