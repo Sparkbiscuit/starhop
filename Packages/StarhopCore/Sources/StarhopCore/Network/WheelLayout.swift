@@ -145,11 +145,20 @@ public struct WheelLayout: Sendable, Equatable {
     public let captionCenter: MapPoint?
     /// The rect the cluster's slots fill (their centres), or nil when every song has a key.
     public let cluster: MapRect?
+    /// How much the codes have grown with the text size, 1 to 2 (docs/design/map-larger-text.md): the B codes'
+    /// distance outside the rim, and the caption's and the cluster's below it, grow with them, so a bigger code
+    /// keeps its room. 1 at the default size.
+    public let codeScale: Double
+
+    /// How far outside the rim the B codes' middles sit, in points: `outerCodeOffset`, grown with the codes.
+    public var codeOffset: Double {
+        Self.outerCodeOffset * codeScale
+    }
 
     /// How far out the dial reaches, in points from its centre: the codes outside the rim (half an 11pt
-    /// line beyond them).
+    /// line beyond them, at the default size).
     public var extent: Double {
-        radius * Self.rimRadius + Self.outerCodeOffset + 8
+        radius * Self.rimRadius + codeOffset + 8 * codeScale
     }
 
     /// What Fit frames: the dial and its codes, and below them the caption and the cluster (with room for a
@@ -205,8 +214,11 @@ public struct WheelLayout: Sendable, Equatable {
     /// side, less room for the codes, so the dial fits at zoom 1). When a cell is too crowded to keep its
     /// cores `spacing` apart, R grows until it isn't (up to about 4 times). With `unlinkedOutside`, songs with
     /// no links take the outer part of their ring, and tempo spreads by the linked songs' (when there are a
-    /// few), so an unlinked song finding its key moves no linked one.
-    public static func compute(_ entries: [Entry], radius: Double, unlinkedOutside: Bool = false) -> WheelLayout {
+    /// few), so an unlinked song finding its key moves no linked one. `codeScale` is how much the codes have
+    /// grown with the text size (1 at the default size).
+    public static func compute(
+        _ entries: [Entry], radius: Double, unlinkedOutside: Bool = false, codeScale: Double = 1
+    ) -> WheelLayout {
         var seen: Set<String> = []
         let unique = entries.filter { seen.insert($0.id).inserted }
         let keyed = unique.filter { $0.key != nil }.sorted { $0.id < $1.id }
@@ -225,11 +237,12 @@ public struct WheelLayout: Sendable, Equatable {
 
         var result: [String: MapPoint] = [:]
         for (entry, p) in zip(keyed, positions) { result[entry.id] = p }
-        let cluster = Self.cluster(unkeyed, radius: r)
+        let cluster = Self.cluster(unkeyed, radius: r, codeScale: codeScale)
         for (id, p) in cluster.positions { result[id] = p }
         return WheelLayout(
             radius: r, positions: result, unkeyed: unkeyed.map(\.id),
-            captionCenter: unkeyed.isEmpty ? nil : MapPoint(x: 0, y: r * rimRadius + captionOffset), cluster: cluster.rect
+            captionCenter: unkeyed.isEmpty ? nil : MapPoint(x: 0, y: r * rimRadius + captionOffset * codeScale),
+            cluster: cluster.rect, codeScale: codeScale
         )
     }
 
@@ -443,13 +456,15 @@ public struct WheelLayout: Sendable, Equatable {
     /// and the first ring by ID; more each take the slot their ID hashes to (or the next free one), so a song
     /// leaving for its key's place takes nothing else with it, until the cluster is small enough to lose a
     /// ring.
-    private static func cluster(_ entries: [Entry], radius r: Double) -> (positions: [String: MapPoint], rect: MapRect?) {
+    private static func cluster(
+        _ entries: [Entry], radius r: Double, codeScale: Double
+    ) -> (positions: [String: MapPoint], rect: MapRect?) {
         guard !entries.isEmpty else { return ([:], nil) }
         let biggest = entries.map(\.coreRadius).max() ?? 2.8
         let pitch = 2 * biggest + spacing
         let rings = clusterRings(for: entries.count)
         let rowHeight = pitch * 3.0.squareRoot() / 2
-        let top = r * rimRadius + clusterOffset
+        let top = r * rimRadius + clusterOffset * codeScale
         let middle = MapPoint(x: 0, y: top + Double(rings) * rowHeight)
         let slots = hexSlots(rings: rings).map { q, s in
             MapPoint(x: middle.x + pitch * (Double(q) + Double(s) / 2), y: middle.y + rowHeight * Double(s))
@@ -546,9 +561,9 @@ public struct WheelLayout: Sendable, Equatable {
 
 extension WheelLayout {
     /// The Wheel for a chart, laid out again only when what places its stars changed: a song's key, tempo or
-    /// links, which songs are in it, the dial's radius or where the unlinked go. A rating, a title, a note or
-    /// a status leaves the entries as they were, so a library change like that costs a comparison, not a
-    /// layout (the Star Map laid 2,000 songs out again on every change).
+    /// links, which songs are in it, the dial's radius, the codes' size or where the unlinked go. A rating, a
+    /// title, a note or a status leaves the entries as they were, so a library change like that costs a
+    /// comparison, not a layout (the Star Map laid 2,000 songs out again on every change).
     public struct Memo: Sendable {
         public private(set) var layout: WheelLayout?
         /// How many times it has laid the Wheel out, for the tests.
@@ -556,19 +571,26 @@ extension WheelLayout {
         private var entries: [Entry] = []
         private var radius = 0.0
         private var unlinkedOutside = false
+        private var codeScale = 1.0
 
         public init() {}
 
         /// The Wheel for these entries: the last one when nothing that places a star changed.
-        public mutating func layout(_ entries: [Entry], radius: Double, unlinkedOutside: Bool = false) -> WheelLayout {
-            if let layout, radius == self.radius, unlinkedOutside == self.unlinkedOutside, entries == self.entries {
+        public mutating func layout(
+            _ entries: [Entry], radius: Double, unlinkedOutside: Bool = false, codeScale: Double = 1
+        ) -> WheelLayout {
+            if let layout, radius == self.radius, unlinkedOutside == self.unlinkedOutside, codeScale == self.codeScale,
+               entries == self.entries {
                 return layout
             }
-            let new = WheelLayout.compute(entries, radius: radius, unlinkedOutside: unlinkedOutside)
+            let new = WheelLayout.compute(
+                entries, radius: radius, unlinkedOutside: unlinkedOutside, codeScale: codeScale
+            )
             layout = new
             self.entries = entries
             self.radius = radius
             self.unlinkedOutside = unlinkedOutside
+            self.codeScale = codeScale
             computeCount += 1
             return new
         }

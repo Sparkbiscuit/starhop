@@ -21,6 +21,10 @@ struct NetworkLayer: View {
     let onShowInTree: (String) -> Void
     var onPathTo: ((String, String) -> Void)?
 
+    /// The names' size, read here as well as by the canvas, so the sky knows it before it's first placed and
+    /// framed (the camera opens closer for bigger names; docs/design/map-larger-text.md).
+    @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
+
     init(
         model: NetworkModel, arrangement: Binding<NetworkArrangement>? = nil,
         route: [String]? = nil, onShowInTree: @escaping (String) -> Void, onPathTo: ((String, String) -> Void)? = nil
@@ -58,6 +62,9 @@ struct NetworkLayer: View {
         }
         .onChange(of: route, initial: true) { _, route in
             model.setRoute(route)
+        }
+        .onChange(of: NetworkLabels.fontSize(scaled: labelSize), initial: true) { _, size in
+            model.setLabelFontSize(size)
         }
         .onAppear {
             model.onShowInTree = onShowInTree
@@ -249,7 +256,8 @@ struct StarMapCanvas: View {
         .onChange(of: playingID, initial: true) { _, id in
             model.setPlaying(id)
         }
-        .onChange(of: min(labelSize, 15), initial: true) { _, size in
+        // Names grow with Dynamic Type to twice their default size, then stop (docs/design/map-larger-text.md).
+        .onChange(of: NetworkLabels.fontSize(scaled: labelSize), initial: true) { _, size in
             model.setLabelFontSize(size)
         }
         .onChange(of: highContrast, initial: true) { _, value in
@@ -379,7 +387,6 @@ struct StarMapChart: View {
     var outputScale: CGFloat = 1
 
     @Environment(\.colorSchemeContrast) private var contrast
-    @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
 
     private var highContrast: Bool { contrast == .increased }
 
@@ -422,7 +429,7 @@ struct StarMapChart: View {
                         .foregroundStyle(Color.ink2)
                         .lineLimit(1)
                         .fixedSize()
-                        .shadow(color: .nightNavy, radius: 2)
+                        .shadow(color: .nightNavy, radius: shadowRadius)
                         .tag(StarMapSymbol.noKeyCaption)
                 }
             }
@@ -451,6 +458,14 @@ struct StarMapChart: View {
         return scene
     }
 
+    /// The names' point size (the model's, which measured them): 11 at the default size, 22 at most. The share
+    /// card's still sky keeps 11.
+    private var labelSize: CGFloat { model.labelFontSize }
+
+    /// The shadow under a name, grown with it (docs/design/map-larger-text.md): 2pt, at most 4.
+    private var shadowRadius: CGFloat { NetworkLabels.shadowRadius(fontSize: Double(labelSize)) }
+
+    @ViewBuilder
     private func labelText(_ label: StarMapScene.Label) -> some View {
         let id = label.index < model.looks.count ? model.looks[label.index].id : ""
         let emphasized = highContrast || id == model.selection || id == model.hovered || id == model.dragged
@@ -459,6 +474,31 @@ struct StarMapChart: View {
         case .center: .center
         case .trailing: .trailing
         }
+        if let text = label.spot.text {
+            // A grown name (docs/design/map-larger-text.md): set as measured, whole on one line or broken onto
+            // two, never cut; the renderer lines its edge or middle up with its spot.
+            let textAlignment: TextAlignment = switch label.spot.alignment {
+            case .leading: .leading
+            case .center: .center
+            case .trailing: .trailing
+            }
+            Text(verbatim: text)
+                .font(.system(size: labelSize, weight: .medium))
+                .foregroundStyle(emphasized ? Color.primary : Color.ink2)
+                .multilineTextAlignment(textAlignment)
+                .lineLimit(2)
+                .fixedSize()
+                .shadow(color: .nightNavy, radius: shadowRadius)
+                .shadow(color: .nightNavy, radius: shadowRadius)
+        } else {
+            oneLineLabel(label, id: id, emphasized: emphasized, alignment: alignment)
+        }
+    }
+
+    /// A name at the default size, as it has always been drawn: one line, cut at its spot's width.
+    private func oneLineLabel(
+        _ label: StarMapScene.Label, id: String, emphasized: Bool, alignment: Alignment
+    ) -> some View {
         // The sky banner draws a picture far larger than any window, where Text's pixel snapping at a fractional scale
         // runs a label a few points past its measured width and the tail truncates it ("Velvet Sta..."). It draws every
         // title in full (docs/marketing/store/visual-system.md, The sky banner); the map itself is unchanged.
@@ -468,7 +508,7 @@ struct StarMapChart: View {
         let fullTitles = false
         #endif
         return Text(verbatim: model.titles[id] ?? "")
-            .font(.system(size: min(labelSize, 15), weight: .medium))
+            .font(.system(size: labelSize, weight: .medium))
             .foregroundStyle(emphasized ? Color.primary : Color.ink2)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -483,8 +523,10 @@ struct StarMapChart: View {
         let isOuter = key.letter == .b
         // Quiet: the nebulae carry the colour (docs/design/desk/2026-11-17-nebula.md).
         let opacity = highContrast ? 1 : (isOuter ? 0.6 : 0.4)
+        // Grown with the names, to twice their default (docs/design/map-larger-text.md).
+        let size = (isOuter ? 11 : 10) * model.codeScale
         return Text(verbatim: key.code)
-            .font(.system(size: isOuter ? 11 : 10, weight: .semibold).monospacedDigit())
+            .font(.system(size: size, weight: .semibold).monospacedDigit())
             .foregroundStyle(KeyPalette.color(musical, scheme: .dark).opacity(opacity))
     }
 }
@@ -537,12 +579,23 @@ struct StarNameplateLayer: View {
     @Environment(\.starMapShowcase) private var showcase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var nameplateSize = CGSize(width: 240, height: 64)
+    /// The nameplate's width at the default size (`StarNameplate.width`), grown with the type: how much the card
+    /// has grown is this over 272.
+    @ScaledMetric(relativeTo: .subheadline) private var plateWidth: CGFloat = 272
+
+    /// How much the card has grown with the type: 1 at the default size.
+    private var growth: CGFloat { max(1, plateWidth / 272) }
+
+    /// On iPhone at accessibility sizes the nameplate docks across the bottom rather than floating by its star,
+    /// where it would cover half the sky (docs/design/map-larger-text.md, The nameplate).
+    private var docksAcross: Bool { model.device == .phone && typeSize.isAccessibilitySize }
 
     var body: some View {
         if !showcase, let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
-            let dock = bannerDock(star: point) ?? dock(star: point)
+            let docksAcross = docksAcross
+            let dock = bannerDock(star: point) ?? (docksAcross ? acrossDock(star: point) : dock(star: point))
             StarNameplate(
-                info: info, song: library.song(id), maximumWidth: dock.maximumWidth,
+                info: info, song: library.song(id), maximumWidth: dock.maximumWidth, fillsWidth: docksAcross,
                 playedKey: model.hopPlayedKey(into: id), showcase: showcase,
                 onShowSong: { app.showSong(id) },
                 onPathFromHere: { app.findPath(from: id) },
@@ -555,6 +608,10 @@ struct StarNameplateLayer: View {
                     nameplateSize = size
                     // The Wheel's Fit leaves room for it above a tall "No key yet" cluster.
                     if size.height > model.nameplateHeight { model.nameplateHeight = size.height }
+                }
+                // Docked across the sky, it keeps the names out from under it.
+                .onChange(of: docksAcross ? dockRect(dock) : nil, initial: true) { _, rect in
+                    model.setDockedNameplate(rect)
                 }
                 .position(dock.point)
                 .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
@@ -625,6 +682,32 @@ struct StarNameplateLayer: View {
         let maximumWidth: CGFloat
     }
 
+    /// The card's rect on screen at `dock`, as last measured.
+    private func dockRect(_ dock: Dock) -> CGRect {
+        CGRect(
+            x: dock.point.x - nameplateSize.width / 2, y: dock.point.y - nameplateSize.height / 2,
+            width: nameplateSize.width, height: nameplateSize.height
+        )
+    }
+
+    /// On iPhone at accessibility sizes (docs/design/map-larger-text.md, The nameplate): across the bottom of the
+    /// sky, the full width less 16pt each side, 12pt above what's under it there (the view control, and the
+    /// lines over it while they show). Over the star it names, it goes across the top instead, so the star
+    /// and its selection ring stay in sight.
+    private func acrossDock(star: CGPoint) -> Dock {
+        _ = model.frame
+        let clear = model.clearRect
+        let visible = model.visibleRect
+        let width = max(1, visible.width - 32)
+        let h = nameplateSize.height
+        let bottom = CGRect(x: visible.minX + 16, y: clear.maxY - 12 - h, width: width, height: h)
+        let top = CGRect(x: visible.minX + 16, y: clear.minY + 12, width: width, height: h)
+        // The star with its ring (core and ring, about 14pt out) clear of the card.
+        let covered = bottom.insetBy(dx: 0, dy: -14).contains(star)
+        let rect = covered && !top.insetBy(dx: 0, dy: -14).contains(star) ? top : bottom
+        return Dock(point: CGPoint(x: rect.midX, y: rect.midY), maximumWidth: width)
+    }
+
     /// The sky banner's card (Debug builds only): beside its star, clear of every label and star, inside the banner's
     /// quiet zones (the store's name and icon take the left quarter and the bottom 30%), where the app's own dock
     /// would have put it over the chart's last labels (docs/marketing/store/visual-system.md, The sky banner).
@@ -685,11 +768,16 @@ struct StarNameplateLayer: View {
     /// - Constellations (and a Wheel zoomed past its room): docked at the top or bottom edge, away from the
     ///   star, in line with it.
     /// Always inside the visible area and clear of the arrangement control and the route chip.
+    ///
+    /// Its width grows with the type from 200pt at the least (docs/design/map-larger-text.md), and on iPad and the
+    /// Mac it's at most the sky's width less 32.
     private func dock(star: CGPoint) -> Dock {
         _ = model.frame
         let clear = model.clearRect
         let visible = clear.insetBy(dx: 12, dy: 8)
-        let standard = max(200, clear.width - 24)
+        let least = 200 * growth
+        let widest = model.device == .phone ? CGFloat.infinity : max(1, model.visibleRect.width - 32)
+        let standard = min(max(least, clear.width - 24), widest)
         let w = nameplateSize.width, h = nameplateSize.height
         func clampX(_ x: Double, _ w: Double) -> Double { min(max(x, visible.minX + w / 2), max(visible.minX + w / 2, visible.maxX - w / 2)) }
         func clampY(_ y: Double) -> Double { min(max(y, visible.minY + h / 2), max(visible.minY + h / 2, visible.maxY - h / 2)) }
@@ -700,10 +788,10 @@ struct StarNameplateLayer: View {
                 let leftRoom = (c.x - clearance) - visible.minX, rightRoom = visible.maxX - (c.x + clearance)
                 let onLeft = leftRoom >= rightRoom
                 let room = onLeft ? leftRoom : rightRoom
-                if room >= 200 {
+                if room >= least {
                     let width = min(w, room)
                     let x = onLeft ? c.x - clearance - width / 2 : c.x + clearance + width / 2
-                    return Dock(point: CGPoint(x: x, y: clampY(star.y)), maximumWidth: room)
+                    return Dock(point: CGPoint(x: x, y: clampY(star.y)), maximumWidth: min(room, widest))
                 }
             }
             let gap = 10.0
@@ -719,10 +807,10 @@ struct StarNameplateLayer: View {
             let sides: [Bool] = star.x < c.x ? [false, true] : [true, false]
             for onLeft in sides {
                 let room = onLeft ? (c.x - clearance) - visible.minX : visible.maxX - (c.x + clearance)
-                if room >= 200 {
+                if room >= least {
                     let width = min(w, room)
                     let x = onLeft ? c.x - clearance - width / 2 : c.x + clearance + width / 2
-                    return Dock(point: CGPoint(x: x, y: clampY(star.y)), maximumWidth: room)
+                    return Dock(point: CGPoint(x: x, y: clampY(star.y)), maximumWidth: min(room, widest))
                 }
             }
             // Nowhere clear: the top or bottom edge, whichever covers less of the dial, never the star itself.
@@ -790,6 +878,8 @@ private struct StarNameplate: View {
     let info: StarSong
     let song: Song?
     let maximumWidth: CGFloat
+    /// Docked across the sky (iPhone at accessibility sizes): exactly `maximumWidth` wide.
+    var fillsWidth = false
     /// The key it's played in on the hop the card is about (a route step), when that differs from its own.
     var playedKey: MusicalKey?
     /// A showcase sky's card (`starMapShowcase`): the song, its key and BPM, and nothing to press.
@@ -818,7 +908,7 @@ private struct StarNameplate: View {
         .padding(.horizontal, 10)
         .padding(.top, 10)
         .padding(.bottom, showcase ? 10 : 0)
-        .frame(width: compact ? nil : min(width, maximumWidth), alignment: .leading)
+        .frame(width: compact ? nil : (fillsWidth ? maximumWidth : min(width, maximumWidth)), alignment: .leading)
         // Opaque: it's content, and the dial mustn't show through it.
         .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {

@@ -115,6 +115,9 @@ struct StarMapScene: Sendable {
     var labels: [Label] = []
     /// The Wheel's radius R in layout points, while the dial shows.
     var wheelRadius: Double?
+    /// How far outside the rim the B codes' middles sit, on screen: `WheelLayout.outerCodeOffset`, grown with the
+    /// codes at larger text sizes (docs/design/map-larger-text.md).
+    var codeOffset: Double = WheelLayout.outerCodeOffset
     var dialTrim: Double = 0
     var dialFade: Double = 0
     var cellAlpha: [Double] = []
@@ -282,7 +285,7 @@ enum StarMapRenderer {
                 guard let symbol = context.resolveSymbol(id: StarMapSymbol.code(k)) else { continue }
                 let a = WheelLayout.angle(of: key.number)
                 let d = key.letter == .b
-                    ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
+                    ? r * WheelLayout.rimRadius + s.codeOffset
                     : r * NetworkModel.innerCodeRadius
                 let p = point(c, angle: a, radius: d)
                 var ctx = context

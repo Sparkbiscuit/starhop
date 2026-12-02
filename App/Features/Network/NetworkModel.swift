@@ -63,6 +63,17 @@ struct LabelSpot: Equatable, Sendable {
     var offset: CGPoint
     var size: CGSize
     var alignment: NetworkLabels.Alignment
+    /// A grown name as it's set, broken onto two lines where it needs them (docs/design/map-larger-text.md);
+    /// nil at the default size, where the title is drawn on one line as always.
+    var text: String? = nil
+}
+
+/// A star's name as the map sets it: its size on screen, and its lines when it's grown past the default size.
+struct LabelText: Equatable {
+    let size: CGSize
+    /// The title broken onto two lines (joined by a newline), or whole; nil at the default size.
+    let text: String?
+    let isTwoLines: Bool
 }
 
 /// The camera: the zoom and the layout point (zoom 1) in the middle of the visible area.
@@ -416,9 +427,17 @@ final class NetworkModel {
     @ObservationIgnored private var computeSerial = 0
     @ObservationIgnored private var isActive = false
     @ObservationIgnored private var readingRank: [String: Int] = [:]
-    @ObservationIgnored private var labelFontSize: CGFloat = 11
-    @ObservationIgnored private var labelSizes: [String: CGSize] = [:]
-    @ObservationIgnored private var codeSize = CGSize(width: 28, height: 16)
+    /// The names' point size, from the canvas's Dynamic Type (`setLabelFontSize`): 11 at the default size, 22
+    /// at most. A still sky (the share card) keeps 11.
+    private(set) var labelFontSize: CGFloat = 11
+    /// Each title as set at the widest a name may be drawn (which differs by arrangement and size); nil for one
+    /// too long for two lines, which isn't drawn.
+    @ObservationIgnored private var labelTexts: [LabelTextKey: LabelText?] = [:]
+
+    private struct LabelTextKey: Hashable {
+        let title: String
+        let maximum: Double
+    }
 
     init(device: MapDevice, isStill: Bool = false) {
         self.device = device
@@ -542,7 +561,10 @@ final class NetworkModel {
         self.keyDates = keyDates
         self.titles = titles
         self.graph = graph
-        labelSizes = [:]
+        // A title's set name depends on the title alone (and the size and width it was set at, in its key), so
+        // it outlives a library change: at accessibility sizes setting 2,000 long titles again took about 100ms.
+        // Old titles go once there are far more than songs.
+        if labelTexts.count > 4 * max(songs.count, 500) { labelTexts = [:] }
         // A re-keyed song keeps its place (the Apple Music backfill). Other windows' new pins wait until this
         // sky shows again, so a library change never rearranges the sky on its own.
         refreshPins(takingOthers: false)
@@ -1065,7 +1087,8 @@ final class NetworkModel {
     private var wheelRadius: Double {
         guard !viewport.isEmpty else { return 160 }
         let half = Double(min(viewport.safeSize.width, viewport.safeSize.height)) / 2 - device.margin
-        return max(60, (half - WheelLayout.outerCodeOffset - 10) / WheelLayout.rimRadius)
+        // The codes' room grows with them (docs/design/map-larger-text.md).
+        return max(60, (half - (WheelLayout.outerCodeOffset + 10) * codeScale) / WheelLayout.rimRadius)
     }
 
     /// The Wheel, laid out again only when a song's key, tempo or links (or the screen) changed.
@@ -1073,7 +1096,9 @@ final class NetworkModel {
 
     private func computeWheel() {
         guard !isStill else { return }
-        let wheel = wheelMemo.layout(wheelEntries(), radius: wheelRadius, unlinkedOutside: layout?.show == .all)
+        let wheel = wheelMemo.layout(
+            wheelEntries(), radius: wheelRadius, unlinkedOutside: layout?.show == .all, codeScale: codeScale
+        )
         self.wheel = wheel
         wheelTargets = looks.map { wheel.positions[$0.id] ?? MapPoint(x: 0, y: 0) }
         requestNebulae()
@@ -1541,9 +1566,12 @@ final class NetworkModel {
         switch arrangement {
         case .constellations:
             let bounds = Self.bounds(of: constellation)
+            // At accessibility sizes the camera opens closer, as the names have grown (docs/design/map-larger-text.md).
             let placement = NetworkCamera.fit(
                 bounds, visible: MapSize(width: safe.width, height: safe.height), margin: fitMargin,
-                factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor : 1, maximumZoom: fitMaximumZoom
+                factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor(fontSize: Double(labelFontSize)) : 1,
+                maximumZoom: accessibilitySize
+                    ? max(fitMaximumZoom, NetworkCamera.accessibilityFitMaximumZoom) : fitMaximumZoom
             )
             return StarMapCamera(zoom: placement.zoom, center: placement.center)
         case .wheel:
@@ -1710,6 +1738,8 @@ final class NetworkModel {
         let id = id.flatMap { indexByID[$0] == nil ? nil : $0 }
         guard id != selection else { return }
         selection = id
+        // A nameplate docked across the sky goes with the selection; a new one reports where it docks.
+        if id == nil { dockedNameplate = nil }
         if let id, let i = indexByID[id], looks[i].camelot != nil { hubStar = i }
         updateEmphasis()
         requestLitNebula()
@@ -1927,7 +1957,7 @@ final class NetworkModel {
         var midX = box.midX
         if !named.isEmpty {
             var extents = named.map { i -> (Double, Double) in
-                let half = Double(labelSize(titles[looks[i].id] ?? "").width) / 2
+                let half = Double(labelText(titles[looks[i].id] ?? "")?.size.width ?? 0) / 2
                 return (positions[i].x * usual - half, positions[i].x * usual + half)
             }
             // Stars framed without names (the week card's sky) hold their place in the extent too.
@@ -2228,13 +2258,29 @@ final class NetworkModel {
 
     // MARK: - Labels
 
-    /// The labels' point size, from the canvas's Dynamic Type.
+    /// The labels' point size, from the canvas's Dynamic Type: `.caption2` to twice its default
+    /// (`NetworkLabels.fontSize(scaled:)`; docs/design/map-larger-text.md). The Wheel's codes grow with them, and
+    /// the dial makes room for them.
     func setLabelFontSize(_ size: CGFloat) {
         guard size != labelFontSize else { return }
+        let codesGrow = NetworkLabels.growth(fontSize: Double(size)) != codeScale
         labelFontSize = size
-        labelSizes = [:]
-        relabel()
+        labelTexts = [:]
+        if codesGrow, isPlaced {
+            viewportChanged()
+        } else {
+            relabel()
+        }
     }
+
+    /// How much the names, and the Wheel's codes with them, have grown from the default size: 1 to 2.
+    var codeScale: Double { NetworkLabels.growth(fontSize: Double(labelFontSize)) }
+
+    /// How far outside the rim the B codes' middles sit, on screen.
+    var codeOffset: Double { WheelLayout.outerCodeOffset * codeScale }
+
+    /// A code's size on screen: 28 by 16 at the default size, grown with the codes.
+    var codeSize: CGSize { CGSize(width: 28 * codeScale, height: 16 * codeScale) }
 
     /// Places labels for the chart as it stands (docs/design/star-map.md, Labels): the selected, playing,
     /// hovered and dragged stars always, then the selection's linked stars and harmonic neighbours, then
@@ -2278,10 +2324,15 @@ final class NetworkModel {
             if looks[a].links != looks[b].links { return looks[a].links > looks[b].links }
             return ranks[a] < ranks[b]
         }
-        func size(_ i: Int) -> MapSize {
-            let size = labelSize(titles[looks[i].id] ?? "")
-            return MapSize(width: size.width, height: size.height)
+        // Each star's name as set: nil for one that won't go in two lines, which isn't drawn.
+        var texts: [Int: LabelText?] = [:]
+        func text(_ i: Int) -> LabelText? {
+            if let known = texts[i] { return known }
+            let text = labelText(titles[looks[i].id] ?? "")
+            texts[i] = .some(text)
+            return text
         }
+        let maximum = labelMaximumWidth
         var spots: [[NetworkLabels.Spot]] = []
         var obstacles: [MapRect] = []
         // Each star's lines as drawn, in Constellations (the side a label tries first, and where a route word
@@ -2292,15 +2343,19 @@ final class NetworkModel {
         if arrangement == .wheel, let wheel {
             let dial = MapPoint(x: o.x, y: o.y)
             // Unlinked stars are named once zoomed in past Fit, or selected, hovered or playing
-            // (docs/design/usability-1.md, 2).
-            let namesUnlinked = zoom >= fitCamera(for: .wheel).zoom * 1.25
+            // (docs/design/usability-1.md, 2); closer with bigger names (docs/design/map-larger-text.md).
+            let namesUnlinked = zoom >= NetworkLabels.wheelUnlinkedMinimumZoom(
+                fit: fitCamera(for: .wheel).zoom, fontSize: Double(labelFontSize)
+            )
             // Near 12 and 6 o'clock names stay inside the rim, out of the codes' row.
             let rim = wheel.radius * WheelLayout.rimRadius * zoom
             spots = (0..<n).map { i in
                 if looks[i].links == 0, !namesUnlinked, !forced.contains(i) { return [] }
+                guard let text = text(i) else { return [] }
                 return NetworkLabels.wheelSpots(
-                    center: cores[i], dialCenter: dial, coreRadius: labelRadii[i], size: size(i), rim: rim,
-                    mayCross: forced.contains(i)
+                    center: cores[i], dialCenter: dial, coreRadius: labelRadii[i],
+                    size: MapSize(width: text.size.width, height: text.size.height), rim: rim,
+                    mayCross: forced.contains(i), maximum: maximum, twoLines: text.isTwoLines
                 )
             }
             // The "No key yet" caption, while it shows.
@@ -2318,7 +2373,7 @@ final class NetworkModel {
             for key in CamelotKey.all where key.letter == .b || showsInnerCodes {
                 let a = WheelLayout.angle(of: key.number)
                 let d = key.letter == .b
-                    ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
+                    ? r * WheelLayout.rimRadius + codeOffset
                     : r * Self.innerCodeRadius
                 let p = WheelLayout.point(angle: a, radius: d)
                 obstacles.append(NetworkLabels.codeObstacle(
@@ -2336,12 +2391,21 @@ final class NetworkModel {
                 curves[line.to].append(points)
                 if hops.contains(min(line.from, line.to) * n + max(line.from, line.to)) { routeCurves.append(points) }
             }
+            // Unlinked stars (All Songs) are named from zoom 1 up, unless forced; closer with bigger names.
+            let unlinkedZoom = NetworkLabels.unlinkedMinimumZoom(fontSize: Double(labelFontSize))
             spots = (0..<n).map { i in
                 if routeOnly, !forced.contains(i) { return [] }
-                // Unlinked stars (All Songs) are named from zoom 1 up, unless forced.
-                if looks[i].links == 0, zoom < NetworkLabels.unlinkedMinimumZoom, !forced.contains(i) { return [] }
-                return NetworkLabels.constellationSpots(center: cores[i], coreRadius: labelRadii[i], size: size(i), curves: curves[i])
+                if looks[i].links == 0, zoom < unlinkedZoom, !forced.contains(i) { return [] }
+                guard let text = text(i) else { return [] }
+                return NetworkLabels.constellationSpots(
+                    center: cores[i], coreRadius: labelRadii[i],
+                    size: MapSize(width: text.size.width, height: text.size.height), curves: curves[i], maximum: maximum
+                )
             }
+        }
+        // The nameplate docked across the sky (iPhone at accessibility sizes): names keep out from under it.
+        if let card = dockedNameplate {
+            obstacles.append(MapRect(x: card.minX, y: card.minY, width: card.width, height: card.height))
         }
         let v = visibleRect.insetBy(dx: 4, dy: 4)
         let bounds = MapRect(x: v.minX, y: v.minY, width: v.width, height: v.height)
@@ -2435,7 +2499,8 @@ final class NetworkModel {
         for (i, spot) in placed {
             let s = LabelSpot(
                 offset: CGPoint(x: spot.rect.minX - cores[i].x, y: spot.rect.minY - cores[i].y),
-                size: CGSize(width: spot.rect.width, height: spot.rect.height), alignment: spot.alignment
+                size: CGSize(width: spot.rect.width, height: spot.rect.height), alignment: spot.alignment,
+                text: texts[i].flatMap { $0?.text }
             )
             if labelSpots[i] == nil { labelAlpha[i] = 0 }
             labelSpots[i] = s
@@ -2499,7 +2564,7 @@ final class NetworkModel {
         guard arrangement == .wheel, let wheel, i < looks.count, let key = looks[i].camelot else { return nil }
         guard key.letter == .b || showsInnerCodes else { return nil }
         let r = wheel.radius * zoom
-        let d = key.letter == .b ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset : r * Self.innerCodeRadius
+        let d = key.letter == .b ? r * WheelLayout.rimRadius + codeOffset : r * Self.innerCodeRadius
         let p = WheelLayout.point(angle: WheelLayout.angle(of: key.number), radius: d)
         let o = origin
         return CGRect(
@@ -2629,20 +2694,53 @@ final class NetworkModel {
         needsRest = true
     }
 
-    /// A title's label on screen: as wide as it's drawn (at most 120pt) and one line tall.
-    func labelSize(_ title: String) -> CGSize {
-        if let size = labelSizes[title] { return size }
+    /// The widest a name is drawn now: 120pt in Constellations and 96 in the Wheel at the default size, wider
+    /// for bigger names (docs/design/map-larger-text.md).
+    private var labelMaximumWidth: Double {
+        let size = Double(labelFontSize)
+        return arrangement == .wheel
+            ? NetworkLabels.wheelMaximumWidth(fontSize: size)
+            : NetworkLabels.maximumWidth(fontSize: size, mapWidth: Double(visibleRect.width))
+    }
+
+    /// A title's label on screen, at the widest a name is drawn now (`labelMaximumWidth`). At the default size:
+    /// as wide as it's drawn (at most 120pt, or 96 in the Wheel; a longer one is cut by its `Text`) and one line
+    /// tall, as always. Grown: whole on one line, or broken between words onto two, never cut; nil when it
+    /// won't go in two, and the star goes unnamed (docs/design/map-larger-text.md, Two lines before none).
+    func labelText(_ title: String) -> LabelText? {
+        let maximum = labelMaximumWidth
+        let key = LabelTextKey(title: title, maximum: maximum)
+        if let known = labelTexts[key] { return known }
         let font = StarMapFont.systemFont(ofSize: labelFontSize, weight: .medium)
-        let width = NSAttributedString(string: title, attributes: [.font: font])
-            .boundingRect(
-                with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
-                options: [.usesLineFragmentOrigin], context: nil
+        func measure(_ string: String) -> Double {
+            let width = NSAttributedString(string: string, attributes: [.font: font])
+                .boundingRect(
+                    with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin], context: nil
+                )
+                .width
+            // As drawn, with a point to spare.
+            return Double(ceil(width) + 1)
+        }
+        let lineHeight = ceil(StarMapFont.lineHeight(font))
+        let text: LabelText?
+        if Double(labelFontSize) <= NetworkLabels.defaultFontSize {
+            text = LabelText(
+                size: CGSize(width: min(measure(title), maximum), height: lineHeight), text: nil, isTwoLines: false
             )
-            .width
-        let maximum = arrangement == .wheel ? NetworkLabels.wheelMaximumWidth : NetworkLabels.maximumWidth
-        let size = CGSize(width: min(ceil(width) + 1, maximum), height: ceil(StarMapFont.lineHeight(font)))
-        labelSizes[title] = size
-        return size
+        } else if let set = NetworkLabels.lines(title, width: maximum, measure: measure) {
+            let isTwoLines = set.lines.count > 1
+            let height = isTwoLines ? ceil(2 * StarMapFont.lineHeight(font)) : lineHeight
+            text = LabelText(
+                size: CGSize(width: set.width, height: height), text: set.lines.joined(separator: "\n"),
+                isTwoLines: isTwoLines
+            )
+        } else {
+            text = nil
+        }
+        // Kept (nil too: a name too long for two lines isn't measured again).
+        labelTexts[key] = .some(text)
+        return text
     }
 
     /// A route word's size on screen (`routeWords`), in its own type: one line, as wide as it's drawn.
@@ -2655,11 +2753,6 @@ final class NetworkModel {
             )
             .width
         return CGSize(width: ceil(width) + 1, height: ceil(StarMapFont.lineHeight(font)))
-    }
-
-    /// The codes' size, as the canvas measures them.
-    func setCodeSize(_ size: CGSize) {
-        codeSize = size
     }
 
     /// The "No key yet" caption's size on screen: a point over the labels' size, as caption is over caption2.
@@ -2730,7 +2823,7 @@ final class NetworkModel {
             let o = origin
             let r = wheel.radius * zoom
             for key in CamelotKey.all where key.letter == .b || showsInnerCodes {
-                let d = key.letter == .b ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset : r * Self.innerCodeRadius
+                let d = key.letter == .b ? r * WheelLayout.rimRadius + codeOffset : r * Self.innerCodeRadius
                 let p = WheelLayout.point(angle: WheelLayout.angle(of: key.number), radius: d)
                 texts.append(AccessibleText(
                     id: "code-" + key.code, label: KeyName.accessibilityLabel(Camelot.fromCamelot(key)),
@@ -3335,6 +3428,7 @@ final class NetworkModel {
         }
         s.nebulaStrength = highContrast ? 0 : (reduceTransparency ? 0.5 : 1)
         s.showsInnerCodes = showsInnerCodes
+        s.codeOffset = codeOffset
         s.visitors = visitorIndices
         if s.wheelRadius != nil { s.noKeyCaption = captionOnScreen }
         return s
@@ -3346,7 +3440,7 @@ final class NetworkModel {
     var captionOnScreen: CGPoint? {
         guard let wheel, let cluster = wheel.cluster else { return nil }
         let o = origin
-        let codeBottom = o.y + wheel.radius * WheelLayout.rimRadius * zoom + WheelLayout.outerCodeOffset + codeSize.height / 2
+        let codeBottom = o.y + wheel.radius * WheelLayout.rimRadius * zoom + codeOffset + codeSize.height / 2
         let clusterTop = o.y + cluster.minY * zoom - StarMagnitude.first.coreDiameter / 2 * starScale
         guard clusterTop - codeBottom >= captionSize.height + 2 else { return nil }
         return CGPoint(x: o.x, y: (codeBottom + clusterTop) / 2)
@@ -3418,6 +3512,24 @@ final class NetworkModel {
     /// The height of the line that says nothing is linked yet (`SkyNoLinksLine`) at the bottom of the sky, with
     /// Show All Songs under it under Linked Songs, while it shows (with its gap).
     var noLinksLineHeight: CGFloat = 0
+
+    /// Where the selected star's nameplate sits while it's docked across the sky (iPhone at accessibility sizes;
+    /// docs/design/map-larger-text.md, The nameplate), on screen: the names keep out from under it. Nil while it
+    /// floats by its star, as at every other size.
+    @ObservationIgnored private(set) var dockedNameplate: CGRect?
+
+    /// The docked nameplate moved, came or went (`StarNameplateLayer`): the names are placed again round it.
+    func setDockedNameplate(_ rect: CGRect?) {
+        let changed: Bool = switch (rect, dockedNameplate) {
+        case (nil, nil): false
+        case let (new?, old?): abs(new.minX - old.minX) > 1 || abs(new.minY - old.minY) > 1
+            || abs(new.width - old.width) > 1 || abs(new.height - old.height) > 1
+        default: true
+        }
+        guard changed else { return }
+        dockedNameplate = rect
+        relabel()
+    }
 
     /// The iPhone's view control at the bottom of the sky with the margin under it, as measured (MapScreen's
     /// `MapOverlays`); the estimate holds until the first layout. It grows with the text size.

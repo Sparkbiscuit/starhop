@@ -8,8 +8,15 @@ public enum NetworkCamera {
     public static let zoomStep = 1.25
     /// Fit never zooms in past this, so one star or a pair sits modestly in the middle of the sky.
     public static let fitMaximumZoom = 1.5
-    /// At accessibility text sizes the Network opens at Fit × this (capped at `fitMaximumZoom`).
-    public static let accessibilityFitFactor = 1.25
+    /// At accessibility text sizes the Star Map opens closer, to make room for its bigger names
+    /// (docs/design/map-larger-text.md, The camera makes room): Fit × √(size ÷ 11) for names of `fontSize`
+    /// points, 1.41 at 22pt. Pinching out still reaches Fit.
+    public static func accessibilityFitFactor(fontSize: Double) -> Double {
+        NetworkLabels.growth(fontSize: fontSize).squareRoot()
+    }
+
+    /// The closest that opening zoom comes, in place of `fitMaximumZoom`.
+    public static let accessibilityFitMaximumZoom = 1.6
 
     /// Screen points round the stars' centres that Fit keeps in view: the biggest halo (2.2 × 24pt × 1.3,
     /// halved) at the sides and top, and below it room for a label (5pt under the core, up to 15pt tall).
@@ -30,9 +37,9 @@ public enum NetworkCamera {
     /// Fit: the whole sky in `visible` with `margin` clear round it (40pt, 24 on iPhone), its stars and
     /// labels padded in screen points, at no more than 1.5 and no less than 0.2. Unlike the tree's Fit it may
     /// go right down to 0.2, because the sky is the point: every song shows by default, and a library of 300
-    /// with 30 linked needs about 0.29 on an iPhone, 500 about 0.24. `factor` scales the zoom first (1.25 at
-    /// accessibility text sizes). `maximumZoom` raises the 1.5 for a small sky shown for its own sake
-    /// (onboarding's sample), within `zoomRange`.
+    /// with 30 linked needs about 0.29 on an iPhone, 500 about 0.24. `factor` scales the zoom first
+    /// (`accessibilityFitFactor(fontSize:)` at accessibility text sizes). `maximumZoom` raises the 1.5 for a
+    /// small sky shown for its own sake (onboarding's sample) or for bigger names, within `zoomRange`.
     public static func fit(
         _ bounds: MapRect, visible: MapSize, margin: Double, factor: Double = 1, maximumZoom: Double = fitMaximumZoom
     ) -> Placement {

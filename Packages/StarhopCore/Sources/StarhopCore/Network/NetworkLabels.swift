@@ -22,10 +22,124 @@ public enum NetworkLabels {
     public static let gap = 5.0
     /// Kept clear round a label, against the labels placed before it and the other stars' cores.
     public static let padding = 4.0
-    /// The widest a label is drawn: a longer title ends in an ellipsis.
+    /// The widest a label is drawn at the default text size: a longer title ends in an ellipsis. Bigger names
+    /// are wider (`maximumWidth(fontSize:mapWidth:)`).
     public static let maximumWidth = 120.0
-    /// Unlinked stars (All Songs) are named only from this zoom up, unless pinned.
+    /// Unlinked stars (All Songs) are named only from this zoom up, unless pinned; more with bigger names
+    /// (`unlinkedZoomFactor(fontSize:)`).
     public static let unlinkedMinimumZoom = 1.0
+
+    // MARK: - Larger Text
+
+    // docs/design/map-larger-text.md: every name the map draws grows with Dynamic Type to exactly twice its
+    // default size and stops. A bigger name is wider, darker-edged and may take two lines; it never shrinks,
+    // so fewer fit, and the placement order decides which. At the default size (and below it) every number
+    // here is what it always was.
+
+    /// A star's name at the default text size: `.caption2`, 11pt.
+    public static let defaultFontSize = 11.0
+    /// The biggest a name grows: twice its default (between AX1's 20pt and AX2's 24pt).
+    public static let maximumFontSize = 22.0
+    /// The size names stopped at before they grew to twice (1.36 times 11). Past it the unlinked stars wait
+    /// for a closer zoom.
+    public static let unlinkedFontSize = 15.0
+    /// The widest a Wheel name grows.
+    public static let wheelGrownMaximumWidth = 160.0
+    /// Between the Wheel's unlinked stars being named and not: Fit times this, at names up to
+    /// `unlinkedFontSize`.
+    public static let wheelUnlinkedFitFactor = 1.25
+
+    /// A name's point size for the text size, from `.caption2` scaled (`scaled`, 11 at Large): it follows
+    /// Dynamic Type to `maximumFontSize` and stops there.
+    public static func fontSize(scaled: Double) -> Double {
+        min(scaled, maximumFontSize)
+    }
+
+    /// How much a name of `fontSize` has grown from the default: 1 at or below it, 2 at most.
+    public static func growth(fontSize: Double) -> Double {
+        max(1, min(fontSize, maximumFontSize) / defaultFontSize)
+    }
+
+    /// The widest a Constellations name is drawn at `fontSize`: 120pt at the default size, 120 × size ÷ 11
+    /// above it and never more than half the map's width (`mapWidth`).
+    public static func maximumWidth(fontSize: Double, mapWidth: Double) -> Double {
+        guard fontSize > defaultFontSize else { return maximumWidth }
+        return min(maximumWidth * growth(fontSize: fontSize), mapWidth / 2)
+    }
+
+    /// The widest a Wheel name is drawn at `fontSize`: 96pt at the default size, 96 × size ÷ 11 above it, at
+    /// most 160.
+    public static func wheelMaximumWidth(fontSize: Double) -> Double {
+        guard fontSize > defaultFontSize else { return wheelMaximumWidth }
+        return min(wheelMaximumWidth * growth(fontSize: fontSize), wheelGrownMaximumWidth)
+    }
+
+    /// The radius of the `nightNavy` shadow drawn twice under a name: 2pt at the default size, 2 × size ÷ 11
+    /// above it, at most 4, so a big name keeps its edge on a bright cloud.
+    public static func shadowRadius(fontSize: Double) -> Double {
+        min(2 * growth(fontSize: fontSize), 4)
+    }
+
+    /// How much closer the camera must come before the unlinked stars are named: 1 for names up to 15pt,
+    /// size ÷ 15 past it (1.47 at 22pt). Fewer names, never smaller ones.
+    public static func unlinkedZoomFactor(fontSize: Double) -> Double {
+        fontSize > unlinkedFontSize ? min(fontSize, maximumFontSize) / unlinkedFontSize : 1
+    }
+
+    /// Constellations: the zoom from which the unlinked stars are named, for names of `fontSize`.
+    public static func unlinkedMinimumZoom(fontSize: Double) -> Double {
+        unlinkedMinimumZoom * unlinkedZoomFactor(fontSize: fontSize)
+    }
+
+    /// The Wheel: the zoom from which the unlinked stars are named, for names of `fontSize` and the Wheel's
+    /// Fit zoom `fit`: Fit × 1.25, × size ÷ 15 past 15pt (Fit × 1.83 at 22pt).
+    public static func wheelUnlinkedMinimumZoom(fit: Double, fontSize: Double) -> Double {
+        fit * wheelUnlinkedFitFactor * unlinkedZoomFactor(fontSize: fontSize)
+    }
+
+    /// A name set in two lines at most (docs/design/map-larger-text.md, Two lines before none).
+    public struct NameLines: Sendable, Hashable {
+        /// One line, or two broken between words.
+        public let lines: [String]
+        /// The widest line, as measured.
+        public let width: Double
+
+        public init(lines: [String], width: Double) {
+            self.lines = lines
+            self.width = width
+        }
+    }
+
+    /// `title` in at most two lines no wider than `width` each, as `measure` (a string's drawn width) has
+    /// them: whole on one line when it fits; else broken between two words, at the break that leaves the
+    /// lines most even (the narrowest block); nil when no break fits both lines, or the title is one word too
+    /// wide, so the name isn't drawn (the nameplate and VoiceOver still have it). Never a third line, never an
+    /// ellipsis. Breaks only at spaces a line may break at (not a no-break space).
+    public static func lines(_ title: String, width: Double, measure: (String) -> Double) -> NameLines? {
+        let whole = measure(title)
+        if whole <= width { return NameLines(lines: [title], width: whole) }
+        let words = title.split(whereSeparator: isBreakingSpace).map(String.init)
+        guard words.count > 1 else { return nil }
+        var best: NameLines?
+        for k in 1..<words.count {
+            let first = words[..<k].joined(separator: " ")
+            let a = measure(first)
+            // Each later break makes the first line longer: once it's too wide, so is every one after.
+            guard a <= width else { break }
+            let second = words[k...].joined(separator: " ")
+            let b = measure(second)
+            guard b <= width else { continue }
+            let widest = max(a, b)
+            if best.map({ widest < $0.width }) ?? true {
+                best = NameLines(lines: [first, second], width: widest)
+            }
+        }
+        return best
+    }
+
+    private static func isBreakingSpace(_ c: Character) -> Bool {
+        c.isWhitespace && c != "\u{00A0}" && c != "\u{202F}" && c != "\u{2007}"
+    }
 
     /// Where each named star's label goes. `sizes` are the labels' sizes on screen (the title measured in the
     /// label's font; the width is capped at `maximumWidth` here), and a star with no size isn't named.
@@ -111,9 +225,11 @@ public enum NetworkLabels {
     }
 
     /// A label's rect on screen, its star's centre at `center`: centred across the star, `gap` under the
-    /// core's rim or above it.
-    public static func rect(center: MapPoint, coreRadius: Double, size: MapSize, side: Side) -> MapRect {
-        let width = min(size.width, maximumWidth)
+    /// core's rim or above it, at most `maximum` wide (a bigger name's is wider: `maximumWidth(fontSize:mapWidth:)`).
+    public static func rect(
+        center: MapPoint, coreRadius: Double, size: MapSize, side: Side, maximum: Double = maximumWidth
+    ) -> MapRect {
+        let width = min(size.width, maximum)
         let y = side == .below ? center.y + coreRadius + gap : center.y - coreRadius - gap - size.height
         return MapRect(x: center.x - width / 2, y: y, width: width, height: size.height)
     }
@@ -177,11 +293,26 @@ public enum NetworkLabels {
     ///
     /// After those, each centred spot slid `wheelNudge` to either side, for a name that would sit too near a
     /// dial code (`codeClearance`).
+    ///
+    /// A bigger name is up to `maximum` wide (`wheelMaximumWidth(fontSize:)`). One set in two lines
+    /// (`twoLines`) goes only over or under its star, centred, never outward along the radius
+    /// (docs/design/map-larger-text.md).
     public static func wheelSpots(
         center: MapPoint, dialCenter: MapPoint, coreRadius: Double, size: MapSize, rim: Double? = nil,
-        mayCross: Bool = false
+        mayCross: Bool = false, maximum: Double = wheelMaximumWidth, twoLines: Bool = false
     ) -> [Spot] {
-        let width = min(size.width, wheelMaximumWidth)
+        let spots = allWheelSpots(
+            center: center, dialCenter: dialCenter, coreRadius: coreRadius, size: size, rim: rim, mayCross: mayCross,
+            maximum: maximum
+        )
+        return twoLines ? spots.filter { $0.alignment == .center } : spots
+    }
+
+    private static func allWheelSpots(
+        center: MapPoint, dialCenter: MapPoint, coreRadius: Double, size: MapSize, rim: Double?, mayCross: Bool,
+        maximum: Double
+    ) -> [Spot] {
+        let width = min(size.width, maximum)
         let dx = center.x - dialCenter.x, dy = center.y - dialCenter.y
         let d = max((dx * dx + dy * dy).squareRoot(), 1e-9)
         let ux = dx / d, uy = dy / d
@@ -199,11 +330,10 @@ public enum NetworkLabels {
             outward = Spot(rect: MapRect(x: anchor.x - width, y: anchor.y - size.height / 2, width: width, height: size.height), alignment: .trailing)
         }
         let narrow = MapSize(width: width, height: size.height)
-        var spots = [
-            outward,
-            Spot(rect: rect(center: center, coreRadius: coreRadius, size: narrow, side: .below), alignment: .center),
-            Spot(rect: rect(center: center, coreRadius: coreRadius, size: narrow, side: .above), alignment: .center),
-        ]
+        func centred(_ side: Side) -> Spot {
+            Spot(rect: rect(center: center, coreRadius: coreRadius, size: narrow, side: side, maximum: width), alignment: .center)
+        }
+        var spots = [outward, centred(.below), centred(.above)]
         spots += spots.filter { $0.alignment == .center }.flatMap { spot in
             [-wheelNudge, wheelNudge].map { dx in
                 let r = spot.rect
@@ -227,10 +357,13 @@ public enum NetworkLabels {
     }
 
     /// Where a Constellations label tries to go: 5pt under the core, then over it; over first when one of
-    /// the star's own lines (`curves`, polylines on screen) leaves through the bottom and not the top.
-    public static func constellationSpots(center: MapPoint, coreRadius: Double, size: MapSize, curves: [[MapPoint]]) -> [Spot] {
-        let below = rect(center: center, coreRadius: coreRadius, size: size, side: .below)
-        let above = rect(center: center, coreRadius: coreRadius, size: size, side: .above)
+    /// the star's own lines (`curves`, polylines on screen) leaves through the bottom and not the top. A bigger
+    /// name is up to `maximum` wide (`maximumWidth(fontSize:mapWidth:)`).
+    public static func constellationSpots(
+        center: MapPoint, coreRadius: Double, size: MapSize, curves: [[MapPoint]], maximum: Double = maximumWidth
+    ) -> [Spot] {
+        let below = rect(center: center, coreRadius: coreRadius, size: size, side: .below, maximum: maximum)
+        let above = rect(center: center, coreRadius: coreRadius, size: size, side: .above, maximum: maximum)
         let crossesBelow = curves.contains { crosses($0, below) }
         let crossesAbove = curves.contains { crosses($0, above) }
         let spots = [Spot(rect: below, alignment: .center), Spot(rect: above, alignment: .center)]
