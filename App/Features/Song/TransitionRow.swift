@@ -26,6 +26,7 @@ struct TransitionRow: View {
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isSampleSky) private var isSampleSky
     @ScaledMetric(relativeTo: .subheadline) private var artistSize: CGFloat = 14
 
     /// The song whose page this is: the transition's other end.
@@ -87,17 +88,20 @@ struct TransitionRow: View {
         } label: {
             Label { Text(.commandShowOnMap) } icon: { Image.symbol(AppSection.map.systemImage) }
         }
-        Button {
-            player.toggle(other)
-        } label: {
-            let playing = player.isPlaying(other.id)
-            Label {
-                Text(player.toggleLabel(for: other, playing: playing))
-            } icon: {
-                Image(systemName: playing ? "pause.fill" : "play.fill")
+        // Not drawn for a song that can't play in the sample sky (its songs have no previews).
+        if !isSampleSky || player.canPlay(other) {
+            Button {
+                player.toggle(other)
+            } label: {
+                let playing = player.isPlaying(other.id)
+                Label {
+                    Text(player.toggleLabel(for: other, playing: playing))
+                } icon: {
+                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                }
             }
+            .disabled(!player.canPlay(other))
         }
-        .disabled(!player.canPlay(other))
     }
 
     /// The names and the words, then the key, BPM and rating trailing.

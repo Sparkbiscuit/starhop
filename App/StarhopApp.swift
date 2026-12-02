@@ -23,6 +23,9 @@ struct StarhopApp: App {
     @State private var sync = SyncModel.shared
     /// Starhop Pro: the products and the entitlement, listening for transactions from launch (App/Pro).
     @State private var pro: ProStore
+    /// The sample sky (App/Sample/SampleSky.swift): a library of its own, in memory, that the windows show in place
+    /// of the person's while it's up. Everything above and below works on the person's library alone.
+    @State private var sampleSky: SampleSky
     @Environment(\.scenePhase) private var scenePhase
     /// The Try Next widget's pairs, kept in step with the library (App/Model/TryNextWriter.swift).
     @State private var tryNext: TryNextWriter
@@ -45,6 +48,7 @@ struct StarhopApp: App {
         _pro = State(initialValue: pro)
         let library = LibraryModel()
         _library = State(initialValue: library)
+        _sampleSky = State(initialValue: SampleSky(home: library))
         let appleMusic = AppleMusic()
         _appleMusic = State(initialValue: appleMusic)
         let analysis = PreviewAnalysisQueue(library: library)
@@ -91,6 +95,7 @@ struct StarhopApp: App {
         WindowGroup(id: Self.mainWindowID) {
             RootView(library: library, pro: pro)
                 .environment(library)
+                .environment(sampleSky)
                 .environment(pro)
                 .environment(player)
                 .environment(appleMusic)
@@ -150,7 +155,11 @@ struct StarhopApp: App {
         .windowResizability(.contentMinSize)
         #endif
         .commands {
-            StarhopCommands(library: library, player: player, booth: booth, fileReading: fileReading, pro: pro)
+            // The menus act on what the windows show: the sample's library and Booth while it's up.
+            StarhopCommands(
+                library: sampleSky.session?.library ?? library, player: player, booth: sampleSky.session?.booth ?? booth,
+                fileReading: fileReading, pro: pro, sampleSky: sampleSky
+            )
             NetworkCommands()
             #if os(macOS)
             // Starhop > About Starhop: the system panel with the links and the non-affiliation line (App/About).
@@ -160,12 +169,18 @@ struct StarhopApp: App {
         #if os(macOS)
         // Booth on the Mac: its own window, which can go full screen (docs/design/booth.md, Calls).
         Window(Text(.boothTitle), id: BoothWindow.id) {
-            BoothWindowRoot(library: library)
-                .environment(library)
+            // The sample's own Booth while the sample shows (its nights are kept only in memory); made again when the
+            // sample comes or goes, and closed when it goes.
+            BoothWindowRoot(library: sampleSky.session?.library ?? library)
+                .id(sampleSky.session?.id)
+                .modifier(BoothWindowClosesWithSample())
+                .environment(sampleSky.session?.library ?? library)
+                .environment(sampleSky)
+                .environment(\.isSampleSky, sampleSky.isShowing)
                 .environment(pro)
                 .environment(player)
                 .environment(appleMusic)
-                .environment(booth)
+                .environment(sampleSky.session?.booth ?? booth)
         }
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)

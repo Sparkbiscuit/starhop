@@ -28,6 +28,8 @@ struct RouteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
+    /// The sample sky: no share card (a sample is never sent anywhere as someone's own).
+    @Environment(\.isSampleSky) private var isSampleSky
 
     @State private var fromID: String?
     @State private var toID: String?
@@ -96,7 +98,7 @@ struct RouteSheet: View {
                             Button(role: .close) { dismiss() }
                         }
                         ToolbarItemGroup(placement: .primaryAction) {
-                            sharePath(share)
+                            if !isSampleSky { sharePath(share) }
                             showInStarMap
                         }
                     }
@@ -119,8 +121,10 @@ struct RouteSheet: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
-                    sharePath(share)
-                        .buttonStyle(.glass)
+                    if !isSampleSky {
+                        sharePath(share)
+                            .buttonStyle(.glass)
+                    }
                     // The system's glass button (2026-11-29; a bare glyph until then).
                     showInStarMap
                         .buttonStyle(.glass)
@@ -373,7 +377,7 @@ struct RouteSheet: View {
     }
 
     private var shareRequest: ShareCardRequest? {
-        guard let ids = shown?.route.songIDs, let card = ShareCard(path: ids.compactMap({ library.song($0) })) else { return nil }
+        guard !isSampleSky, let ids = shown?.route.songIDs, let card = ShareCard(path: ids.compactMap({ library.song($0) })) else { return nil }
         return ShareCardRequest(card: card, libraryRevision: library.revision, locale: locale)
     }
 

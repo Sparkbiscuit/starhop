@@ -164,7 +164,9 @@ struct BoothSearch: View {
     }
 
     private func searchCatalog(_ query: String, libraryHasResults: Bool) async {
-        guard query.count >= 2, !libraryHasResults else {
+        // Booth on the sample sky finds the sample's songs only: Apple Music's are real songs, theirs, and never go
+        // into the sample (docs/design/sample-sky.md).
+        guard query.count >= 2, !libraryHasResults, !library.isSample else {
             if !catalog.results.isEmpty { catalog = ("", []) }
             return
         }

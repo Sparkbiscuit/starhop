@@ -817,6 +817,39 @@ final class AppModel {
         requestMap(.showStar(id))
     }
 
+    /// The sample sky went from this window (App/Sample/SampleSky.swift): left, or their own library took its place.
+    /// Every song, page, selection and sheet the window held was the sample's, so they go with it, and the window is
+    /// on the Star Map: the empty welcome, or (`showOnMap`, after) their first song.
+    func sampleWent() {
+        backHistory = []
+        forwardHistory = []
+        focusID = nil
+        selection = []
+        fitsSongID = nil
+        showsUnreadFiles = false
+        searchText = ""
+        inspectedSongID = nil
+        inspectedTransitionID = nil
+        presentedTransition = nil
+        isInspectorPresented = false
+        skyRoute = nil
+        skySelectionID = nil
+        mapRingSongID = nil
+        routeRequest = nil
+        pickerIntent = nil
+        isGoToSongPresented = false
+        isBoothPresented = false
+        selectedSetItemID = nil
+        selectedIdeaID = nil
+        renameSetRequest = nil
+        deleteSetRequest = nil
+        deleteSongRequest = nil
+        mapPath = []
+        libraryPath = []
+        setsPath = []
+        section = .map
+    }
+
     /// Whether Find… (⌘F) has anything to find: the Library's search, or Go to Song on the map.
     var canFind: Bool {
         section == .library || section == .map

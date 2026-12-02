@@ -119,9 +119,13 @@ public actor SyncCoordinator {
     /// The last error an event hit, for the debug row.
     public private(set) var lastError: String?
 
+    /// The sample sky's database (`SampleSkyLibrary`): it never reaches iCloud.
+    private let isSampleSky: Bool
+
     public init(database: StarhopDatabase, context: SyncMergeContext) {
         self.store = database.sync
         self.context = context
+        isSampleSky = database.isSampleSky
     }
 
     /// Points the coordinator at its engine before the engine starts, so events that come at once (an
@@ -134,6 +138,7 @@ public actor SyncCoordinator {
     /// - Parameter isFresh: whether the engine started with no saved state; read from the database when
     ///   nil. A fresh engine makes the zone, and sync counts as off until an account is confirmed.
     public func attach(_ engine: any SyncEngineDriver, isFresh: Bool? = nil) throws {
+        guard !isSampleSky else { throw SampleSkyRefusal.sync }
         self.engine = engine
         if try isFresh ?? (savedEngineState() == nil) {
             signedOut = true
@@ -208,7 +213,7 @@ public actor SyncCoordinator {
 
     /// A save replaces a pending delete of the same record, and the other way round.
     private func hand(_ pending: [SyncStore.Pending]) {
-        guard let engine, !pending.isEmpty else { return }
+        guard let engine, !pending.isEmpty, !isSampleSky else { return }
         engine.remove(pending.map(\.change.opposite))
         engine.add(pending.map(\.change))
         handedOver = max(handedOver, pending.map(\.seq).max() ?? 0)

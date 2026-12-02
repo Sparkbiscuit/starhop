@@ -1,0 +1,1885 @@
+{
+ "app": "segue",
+ "version": 1,
+ "exportedAt": "2026-11-28T12:00:00.000Z",
+ "tracks": [
+  {
+   "id": "demo:tidewater",
+   "title": "Tidewater",
+   "artist": "Juno Ardell",
+   "album": "Tidewater EP",
+   "durationMs": 382000,
+   "genre": "House",
+   "releaseDate": "2025-01-10",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 124.0,
+    "bpmConfidence": 0.86,
+    "key": {
+     "tonic": 9,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.78,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1790877600000,
+   "updatedAt": 1790877600000
+  },
+  {
+   "id": "demo:glasshouse",
+   "title": "Glasshouse",
+   "artist": "Mara Lindqvoss",
+   "album": "Glasshouse",
+   "durationMs": 401000,
+   "genre": "House",
+   "releaseDate": "2026-02-11",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 124.0,
+    "bpmConfidence": 0.88,
+    "key": {
+     "tonic": 4,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.82,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1790967600000,
+   "updatedAt": 1790967600000
+  },
+  {
+   "id": "demo:low-orbit",
+   "title": "Low Orbit",
+   "artist": "Halcyon Tramway",
+   "album": "Low Orbit",
+   "durationMs": 365000,
+   "genre": "Melodic House",
+   "releaseDate": "2025-03-12",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 125.0,
+    "bpmConfidence": 0.9,
+    "key": {
+     "tonic": 11,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.86,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791057600000,
+   "updatedAt": 1791057600000
+  },
+  {
+   "id": "demo:last-tram-home",
+   "title": "Last Tram Home",
+   "artist": "Neon Vestry",
+   "album": "Last Tram Home EP",
+   "durationMs": 348000,
+   "genre": "House",
+   "releaseDate": "2026-04-13",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 126.0,
+    "bpmConfidence": 0.92,
+    "key": {
+     "tonic": 6,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.9,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791147600000,
+   "updatedAt": 1791147600000
+  },
+  {
+   "id": "demo:velvet-static",
+   "title": "Velvet Static",
+   "artist": "Ines Ofori-Lahn",
+   "album": "Velvet Static",
+   "durationMs": 392000,
+   "genre": "Tech House",
+   "releaseDate": "2026-05-14",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 127.0,
+    "bpmConfidence": 0.94,
+    "key": {
+     "tonic": 1,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.94,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791237600000,
+   "updatedAt": 1791237600000
+  },
+  {
+   "id": "demo:dovetail",
+   "title": "Dovetail",
+   "artist": "Sami Adeyolu",
+   "album": "Dovetail",
+   "durationMs": 337000,
+   "genre": "House",
+   "releaseDate": "2025-06-15",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 128.0,
+    "bpmConfidence": 0.96,
+    "key": {
+     "tonic": 4,
+     "mode": "major"
+    },
+    "keyConfidence": 0.78,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791309600000,
+   "updatedAt": 1791309600000
+  },
+  {
+   "id": "demo:saltwater-radio",
+   "title": "Saltwater Radio",
+   "artist": "Wren & Hollisby",
+   "album": "Saltwater Radio EP",
+   "durationMs": 304000,
+   "genre": "Nu Disco",
+   "releaseDate": "2024-07-16",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 126.0,
+    "bpmConfidence": 0.98,
+    "key": {
+     "tonic": 11,
+     "mode": "major"
+    },
+    "keyConfidence": 0.82,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791399600000,
+   "updatedAt": 1791399600000
+  },
+  {
+   "id": "demo:copper-sun",
+   "title": "Copper Sun",
+   "artist": "Kito Amarelo",
+   "album": "Copper Sun",
+   "durationMs": 421000,
+   "genre": "Afro House",
+   "releaseDate": "2026-08-17",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 123.0,
+    "bpmConfidence": 0.86,
+    "key": {
+     "tonic": 2,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.86,
+    "energy": 5.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791489600000,
+   "updatedAt": 1791489600000
+  },
+  {
+   "id": "demo:undertow",
+   "title": "Undertow",
+   "artist": "Kassia Molnar",
+   "album": "Undertow",
+   "durationMs": 389000,
+   "genre": "Deep House",
+   "releaseDate": "2025-09-18",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 122.0,
+    "bpmConfidence": 0.88,
+    "key": {
+     "tonic": 7,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.9,
+    "energy": 5.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791579600000,
+   "updatedAt": 1791579600000
+  },
+  {
+   "id": "demo:morning-platform",
+   "title": "Morning Platform",
+   "artist": "Tomas Wildbrook",
+   "album": "Morning Platform EP",
+   "durationMs": 356000,
+   "genre": "Deep House",
+   "releaseDate": "2024-01-10",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 121.0,
+    "bpmConfidence": 0.9,
+    "key": {
+     "tonic": 0,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.94,
+    "energy": 4.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791669600000,
+   "updatedAt": 1791669600000
+  },
+  {
+   "id": "demo:paper-lanterns",
+   "title": "Paper Lanterns",
+   "artist": "Elodie Fenwright",
+   "album": "Paper Lanterns",
+   "durationMs": 214000,
+   "genre": "Pop",
+   "releaseDate": "2026-02-11",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 122.0,
+    "bpmConfidence": 0.92,
+    "key": {
+     "tonic": 0,
+     "mode": "major"
+    },
+    "keyConfidence": 0.78,
+    "energy": 5.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791741600000,
+   "updatedAt": 1791741600000
+  },
+  {
+   "id": "demo:night-ferry",
+   "title": "Night Ferry",
+   "artist": "Oskar Brandvold",
+   "album": "Night Ferry",
+   "durationMs": 377000,
+   "genre": "House",
+   "releaseDate": "2025-03-12",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 124.0,
+    "bpmConfidence": 0.94,
+    "key": {
+     "tonic": 7,
+     "mode": "major"
+    },
+    "keyConfidence": 0.82,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791831600000,
+   "updatedAt": 1791831600000
+  },
+  {
+   "id": "demo:ferris-wheel",
+   "title": "Ferris Wheel",
+   "artist": "Dario Mendelo",
+   "album": "Ferris Wheel EP",
+   "durationMs": 331000,
+   "genre": "House",
+   "releaseDate": "2026-04-13",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 125.0,
+    "bpmConfidence": 0.96,
+    "key": {
+     "tonic": 2,
+     "mode": "major"
+    },
+    "keyConfidence": 0.86,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1791921600000,
+   "updatedAt": 1791921600000
+  },
+  {
+   "id": "demo:satellite-hearts",
+   "title": "Satellite Hearts",
+   "artist": "Lila Corvane",
+   "album": "Satellite Hearts",
+   "durationMs": 198000,
+   "genre": "Pop",
+   "releaseDate": "2026-05-14",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 126.0,
+    "bpmConfidence": 0.98,
+    "key": {
+     "tonic": 9,
+     "mode": "major"
+    },
+    "keyConfidence": 0.9,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792011600000,
+   "updatedAt": 1792011600000
+  },
+  {
+   "id": "demo:blue-hour-drive",
+   "title": "Blue Hour Drive",
+   "artist": "Celeste Ardoyne",
+   "album": "Blue Hour Drive",
+   "durationMs": 360000,
+   "genre": "Melodic House",
+   "releaseDate": "2025-06-15",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 124.0,
+    "bpmConfidence": 0.86,
+    "key": {
+     "tonic": 3,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.94,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792101600000,
+   "updatedAt": 1792101600000
+  },
+  {
+   "id": "demo:firelight",
+   "title": "Firelight",
+   "artist": "Arlo Pennick",
+   "album": "Firelight EP",
+   "durationMs": 344000,
+   "genre": "House",
+   "releaseDate": "2026-07-16",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 125.0,
+    "bpmConfidence": 0.88,
+    "key": {
+     "tonic": 10,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.78,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792173600000,
+   "updatedAt": 1792173600000
+  },
+  {
+   "id": "demo:kopf-hoch-kiez",
+   "title": "Kopf hoch, Kiez",
+   "artist": "Bolle & Matz",
+   "album": "Kopf hoch, Kiez",
+   "durationMs": 176000,
+   "genre": "Deutschrap",
+   "releaseDate": "2026-08-17",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 100.0,
+    "bpmConfidence": 0.9,
+    "key": {
+     "tonic": 5,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.82,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792263600000,
+   "updatedAt": 1792263600000
+  },
+  {
+   "id": "demo:zehn-nach-zwei",
+   "title": "Zehn nach Zwei",
+   "artist": "Lenny Kranzberg",
+   "album": "Zehn nach Zwei",
+   "durationMs": 189000,
+   "genre": "Deutschrap",
+   "releaseDate": "2025-09-18",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 102.0,
+    "bpmConfidence": 0.92,
+    "key": {
+     "tonic": 0,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.86,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792353600000,
+   "updatedAt": 1792353600000
+  },
+  {
+   "id": "demo:treppenhaus",
+   "title": "Treppenhaus",
+   "artist": "Kaya Brix",
+   "album": "Treppenhaus EP",
+   "durationMs": 168000,
+   "genre": "Deutschrap",
+   "releaseDate": "2026-01-10",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 98.0,
+    "bpmConfidence": 0.94,
+    "key": {
+     "tonic": 7,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.9,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792443600000,
+   "updatedAt": 1792443600000
+  },
+  {
+   "id": "demo:bis-die-sonne-kommt",
+   "title": "Bis die Sonne",
+   "artist": "Juri Falk & DJ Molle",
+   "album": "Bis die Sonne",
+   "durationMs": 201000,
+   "genre": "Deutschrap",
+   "releaseDate": "2026-02-11",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 104.0,
+    "bpmConfidence": 0.96,
+    "key": {
+     "tonic": 2,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.94,
+    "energy": 9.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792533600000,
+   "updatedAt": 1792533600000
+  },
+  {
+   "id": "demo:spaetkauf-romantik",
+   "title": "Späti Romantik",
+   "artist": "Nele Sander",
+   "album": "Späti Romantik",
+   "durationMs": 183000,
+   "genre": "Deutschrap",
+   "releaseDate": "2025-03-12",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 96.0,
+    "bpmConfidence": 0.98,
+    "key": {
+     "tonic": 9,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.78,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792605600000,
+   "updatedAt": 1792605600000
+  },
+  {
+   "id": "demo:gold-on-your-collar",
+   "title": "Gold Collar",
+   "artist": "Romy Hale",
+   "album": "Gold Collar EP",
+   "durationMs": 207000,
+   "genre": "Pop",
+   "releaseDate": "2026-04-13",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 118.0,
+    "bpmConfidence": 0.86,
+    "key": {
+     "tonic": 7,
+     "mode": "major"
+    },
+    "keyConfidence": 0.82,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792695600000,
+   "updatedAt": 1792695600000
+  },
+  {
+   "id": "demo:parking-lot-prom",
+   "title": "Parking Lot Prom",
+   "artist": "The Lemon Coast",
+   "album": "Parking Lot Prom",
+   "durationMs": 222000,
+   "genre": "Pop",
+   "releaseDate": "2025-05-14",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 120.0,
+    "bpmConfidence": 0.88,
+    "key": {
+     "tonic": 2,
+     "mode": "major"
+    },
+    "keyConfidence": 0.86,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792785600000,
+   "updatedAt": 1792785600000
+  },
+  {
+   "id": "demo:say-it-slower",
+   "title": "Say It Slower",
+   "artist": "Ava Merriden",
+   "album": "Say It Slower",
+   "durationMs": 236000,
+   "genre": "Pop",
+   "releaseDate": "2026-06-15",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 120.0,
+    "bpmConfidence": 0.9,
+    "key": {
+     "tonic": 8,
+     "mode": "major"
+    },
+    "keyConfidence": 0.9,
+    "energy": 5.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792875600000,
+   "updatedAt": 1792875600000
+  },
+  {
+   "id": "demo:cherry-lights",
+   "title": "Cherry Lights",
+   "artist": "Pia Novak",
+   "album": "Cherry Lights EP",
+   "durationMs": 201000,
+   "genre": "Dance Pop",
+   "releaseDate": "2026-07-16",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 124.0,
+    "bpmConfidence": 0.92,
+    "key": {
+     "tonic": 3,
+     "mode": "major"
+    },
+    "keyConfidence": 0.94,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1792965600000,
+   "updatedAt": 1792965600000
+  },
+  {
+   "id": "demo:holiday-mode",
+   "title": "Holiday Mode",
+   "artist": "Max Beauclair",
+   "album": "Holiday Mode",
+   "durationMs": 189000,
+   "genre": "Dance Pop",
+   "releaseDate": "2025-08-17",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 126.0,
+    "bpmConfidence": 0.94,
+    "key": {
+     "tonic": 10,
+     "mode": "major"
+    },
+    "keyConfidence": 0.78,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793037600000,
+   "updatedAt": 1793037600000
+  },
+  {
+   "id": "demo:iron-bloom",
+   "title": "Iron Bloom",
+   "artist": "Vossgarde",
+   "album": "Iron Bloom",
+   "durationMs": 412000,
+   "genre": "Techno",
+   "releaseDate": "2026-09-18",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 128.0,
+    "bpmConfidence": 0.96,
+    "key": {
+     "tonic": 8,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.82,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793127600000,
+   "updatedAt": 1793127600000
+  },
+  {
+   "id": "demo:overpass",
+   "title": "Overpass",
+   "artist": "Hana Kurose",
+   "album": "Overpass EP",
+   "durationMs": 398000,
+   "genre": "Tech House",
+   "releaseDate": "2025-01-10",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 129.0,
+    "bpmConfidence": 0.98,
+    "key": {
+     "tonic": 3,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.86,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793217600000,
+   "updatedAt": 1793217600000
+  },
+  {
+   "id": "demo:signal-fire",
+   "title": "Signal Fire",
+   "artist": "Rook & Lantern",
+   "album": "Signal Fire",
+   "durationMs": 371000,
+   "genre": "Tech House",
+   "releaseDate": "2026-02-11",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 130.0,
+    "bpmConfidence": 0.86,
+    "key": {
+     "tonic": 10,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.9,
+    "energy": 9.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793307600000,
+   "updatedAt": 1793307600000
+  },
+  {
+   "id": "demo:strobe-garden",
+   "title": "Strobe Garden",
+   "artist": "Mika Satoyama",
+   "album": "Strobe Garden",
+   "durationMs": 405000,
+   "genre": "Techno",
+   "releaseDate": "2026-03-12",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 128.0,
+    "bpmConfidence": 0.88,
+    "key": {
+     "tonic": 5,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.94,
+    "energy": 9.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793397600000,
+   "updatedAt": 1793397600000
+  },
+  {
+   "id": "demo:lemonade-lido",
+   "title": "Lemonade Lido",
+   "artist": "Pablo Serrat",
+   "album": "Lemonade Lido EP",
+   "durationMs": 312000,
+   "genre": "Nu Disco",
+   "releaseDate": "2025-04-13",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 115.0,
+    "bpmConfidence": 0.9,
+    "key": {
+     "tonic": 5,
+     "mode": "major"
+    },
+    "keyConfidence": 0.78,
+    "energy": 4.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793469600000,
+   "updatedAt": 1793469600000
+  },
+  {
+   "id": "demo:sundial",
+   "title": "Sundial",
+   "artist": "Etta Moreau",
+   "album": "Sundial",
+   "durationMs": 334000,
+   "genre": "Nu Disco",
+   "releaseDate": "2026-05-14",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 116.0,
+    "bpmConfidence": 0.92,
+    "key": {
+     "tonic": 0,
+     "mode": "major"
+    },
+    "keyConfidence": 0.82,
+    "energy": 4.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793559600000,
+   "updatedAt": 1793559600000
+  },
+  {
+   "id": "demo:slow-motion-summer",
+   "title": "Slowmo Summer",
+   "artist": "Cass Delgado",
+   "album": "Slowmo Summer",
+   "durationMs": 288000,
+   "genre": "Nu Disco",
+   "releaseDate": "2024-06-15",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 114.0,
+    "bpmConfidence": 0.94,
+    "key": {
+     "tonic": 7,
+     "mode": "major"
+    },
+    "keyConfidence": 0.86,
+    "energy": 5.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793649600000,
+   "updatedAt": 1793649600000
+  },
+  {
+   "id": "demo:room-tone",
+   "title": "Room Tone",
+   "artist": "Felix Amsel",
+   "album": "Room Tone EP",
+   "durationMs": 446000,
+   "genre": "Deep House",
+   "releaseDate": "2025-07-16",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 118.0,
+    "bpmConfidence": 0.96,
+    "key": {
+     "tonic": 7,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.9,
+    "energy": 4.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793739600000,
+   "updatedAt": 1793739600000
+  },
+  {
+   "id": "demo:golden-mile",
+   "title": "Golden Mile",
+   "artist": "The Marlowe Club",
+   "album": "Golden Mile",
+   "durationMs": 319000,
+   "genre": "Disco House",
+   "releaseDate": "2026-08-17",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 120.0,
+    "bpmConfidence": 0.98,
+    "key": {
+     "tonic": 5,
+     "mode": "major"
+    },
+    "keyConfidence": 0.94,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793829600000,
+   "updatedAt": 1793829600000
+  },
+  {
+   "id": "demo:mare-alta",
+   "title": "Maré Alta",
+   "artist": "Lua Batista",
+   "album": "Maré Alta",
+   "durationMs": 397000,
+   "genre": "Afro House",
+   "releaseDate": "2026-09-18",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 122.0,
+    "bpmConfidence": 0.86,
+    "key": {
+     "tonic": 4,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.78,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793901600000,
+   "updatedAt": 1793901600000
+  },
+  {
+   "id": "demo:kalimba-rain",
+   "title": "Kalimba Rain",
+   "artist": "Tunde Akin",
+   "album": "Kalimba Rain EP",
+   "durationMs": 415000,
+   "genre": "Afro House",
+   "releaseDate": "2025-01-10",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 123.0,
+    "bpmConfidence": 0.88,
+    "key": {
+     "tonic": 11,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.82,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1793991600000,
+   "updatedAt": 1793991600000
+  },
+  {
+   "id": "demo:calor-de-abril",
+   "title": "Calor de Abril",
+   "artist": "Rafa Ortezuela",
+   "album": "Calor de Abril",
+   "durationMs": 362000,
+   "genre": "Latin House",
+   "releaseDate": "2026-02-11",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 124.0,
+    "bpmConfidence": 0.9,
+    "key": {
+     "tonic": 6,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.86,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1794081600000,
+   "updatedAt": 1794081600000
+  },
+  {
+   "id": "demo:long-way-back",
+   "title": "Long Way Back",
+   "artist": "The Pinehollow",
+   "album": "Long Way Back",
+   "durationMs": 341000,
+   "genre": "Melodic House",
+   "releaseDate": "2024-03-12",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 122.0,
+    "bpmConfidence": 0.92,
+    "key": {
+     "tonic": 11,
+     "mode": "major"
+    },
+    "keyConfidence": 0.9,
+    "energy": 5.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1794171600000,
+   "updatedAt": 1794171600000
+  },
+  {
+   "id": "demo:everything-after",
+   "title": "Everything After",
+   "artist": "June Callowell",
+   "album": "Everything After EP",
+   "durationMs": 296000,
+   "genre": "Pop",
+   "releaseDate": "2025-04-13",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 120.0,
+    "bpmConfidence": 0.94,
+    "key": {
+     "tonic": 4,
+     "mode": "major"
+    },
+    "keyConfidence": 0.94,
+    "energy": 5.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1794261600000,
+   "updatedAt": 1794261600000
+  },
+  {
+   "id": "demo:arrivals-hall",
+   "title": "Arrivals Hall",
+   "artist": "Oren Vey",
+   "album": "Arrivals Hall",
+   "durationMs": 353000,
+   "genre": "House",
+   "releaseDate": "2026-05-14",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 124.0,
+    "bpmConfidence": 0.96,
+    "key": {
+     "tonic": 6,
+     "mode": "major"
+    },
+    "keyConfidence": 0.78,
+    "energy": 6.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1794333600000,
+   "updatedAt": 1794333600000
+  },
+  {
+   "id": "demo:northern-line",
+   "title": "Northern Line",
+   "artist": "Smilla Berg",
+   "album": "Northern Line",
+   "durationMs": 337000,
+   "genre": "House",
+   "releaseDate": "2025-06-15",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 126.0,
+    "bpmConfidence": 0.98,
+    "key": {
+     "tonic": 1,
+     "mode": "major"
+    },
+    "keyConfidence": 0.82,
+    "energy": 7.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1794423600000,
+   "updatedAt": 1794423600000
+  },
+  {
+   "id": "demo:weekender",
+   "title": "Weekender",
+   "artist": "Nico Valentrei",
+   "album": "Weekender EP",
+   "durationMs": 214000,
+   "genre": "Dance Pop",
+   "releaseDate": "2026-07-16",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 128.0,
+    "bpmConfidence": 0.86,
+    "key": {
+     "tonic": 9,
+     "mode": "major"
+    },
+    "keyConfidence": 0.86,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1794513600000,
+   "updatedAt": 1794513600000
+  },
+  {
+   "id": "demo:afterparty-rules",
+   "title": "Afterparty Rules",
+   "artist": "Joni Kessler",
+   "album": "Afterparty Rules",
+   "durationMs": 368000,
+   "genre": "Tech House",
+   "releaseDate": "2026-08-17",
+   "analysis": {
+    "version": 1,
+    "duration": 30,
+    "bpm": 127.0,
+    "bpmConfidence": 0.88,
+    "key": {
+     "tonic": 1,
+     "mode": "minor"
+    },
+    "keyConfidence": 0.9,
+    "energy": 8.0
+   },
+   "tags": [],
+   "origin": {
+    "kind": "manual"
+   },
+   "addedAt": 1794603600000,
+   "updatedAt": 1794603600000
+  }
+ ],
+ "links": [
+  {
+   "id": "ln:demo0",
+   "from": "demo:tidewater",
+   "to": "demo:glasshouse",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1792623600000,
+   "updatedAt": 1792623600000,
+   "technique": "blend",
+   "notes": "Long blend, 32 bars. Bass swap on the drop.",
+   "outAt": 322,
+   "inAt": 0
+  },
+  {
+   "id": "ln:demo1",
+   "from": "demo:glasshouse",
+   "to": "demo:low-orbit",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1792710000000,
+   "updatedAt": 1792710000000,
+   "technique": "blend",
+   "notes": "Pads sit well.",
+   "outAt": 341,
+   "inAt": 16
+  },
+  {
+   "id": "ln:demo2",
+   "from": "demo:low-orbit",
+   "to": "demo:last-tram-home",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1792796400000,
+   "updatedAt": 1792796400000,
+   "technique": "filter",
+   "notes": "Low cut."
+  },
+  {
+   "id": "ln:demo3",
+   "from": "demo:last-tram-home",
+   "to": "demo:velvet-static",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1792882800000,
+   "updatedAt": 1792882800000,
+   "technique": "drop",
+   "outAt": 300,
+   "inAt": 31
+  },
+  {
+   "id": "ln:demo4",
+   "from": "demo:tidewater",
+   "to": "demo:paper-lanterns",
+   "kind": "transition",
+   "rating": 0,
+   "status": "idea",
+   "createdAt": 1792969200000,
+   "updatedAt": 1792969200000,
+   "notes": "Try the acapella over the outro."
+  },
+  {
+   "id": "ln:demo5",
+   "from": "demo:paper-lanterns",
+   "to": "demo:night-ferry",
+   "kind": "transition",
+   "rating": 3,
+   "status": "played",
+   "createdAt": 1793055600000,
+   "updatedAt": 1793055600000,
+   "technique": "echo"
+  },
+  {
+   "id": "ln:demo6",
+   "from": "demo:night-ferry",
+   "to": "demo:ferris-wheel",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793142000000,
+   "updatedAt": 1793142000000,
+   "technique": "blend",
+   "outAt": 318,
+   "inAt": 0
+  },
+  {
+   "id": "ln:demo7",
+   "from": "demo:ferris-wheel",
+   "to": "demo:satellite-hearts",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1793228400000,
+   "updatedAt": 1793228400000,
+   "technique": "cut",
+   "notes": "Cut on the one, chorus first."
+  },
+  {
+   "id": "ln:demo8",
+   "from": "demo:satellite-hearts",
+   "to": "demo:dovetail",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793314800000,
+   "updatedAt": 1793314800000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo9",
+   "from": "demo:velvet-static",
+   "to": "demo:dovetail",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1793401200000,
+   "updatedAt": 1793401200000,
+   "technique": "blend",
+   "notes": "Same groove. Swap the hats first.",
+   "outAt": 338,
+   "inAt": 8
+  },
+  {
+   "id": "ln:demo10",
+   "from": "demo:copper-sun",
+   "to": "demo:tidewater",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793487600000,
+   "updatedAt": 1793487600000,
+   "technique": "blend",
+   "outAt": 360,
+   "inAt": 0
+  },
+  {
+   "id": "ln:demo11",
+   "from": "demo:undertow",
+   "to": "demo:copper-sun",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1793574000000,
+   "updatedAt": 1793574000000,
+   "technique": "loop",
+   "notes": "Loop the last 8 of Undertow."
+  },
+  {
+   "id": "ln:demo12",
+   "from": "demo:morning-platform",
+   "to": "demo:undertow",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793660400000,
+   "updatedAt": 1793660400000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo13",
+   "from": "demo:zehn-nach-zwei",
+   "to": "demo:morning-platform",
+   "kind": "transition",
+   "rating": 3,
+   "status": "played",
+   "createdAt": 1793746800000,
+   "updatedAt": 1793746800000,
+   "technique": "cut",
+   "notes": "Hard cut after the hook. Big tempo jump, let it breathe."
+  },
+  {
+   "id": "ln:demo14",
+   "from": "demo:kopf-hoch-kiez",
+   "to": "demo:zehn-nach-zwei",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1793833200000,
+   "updatedAt": 1793833200000,
+   "technique": "cut",
+   "notes": "Crowd shouts the hook. Cut on the last word."
+  },
+  {
+   "id": "ln:demo15",
+   "from": "demo:saltwater-radio",
+   "to": "demo:blue-hour-drive",
+   "kind": "transition",
+   "rating": 0,
+   "status": "idea",
+   "createdAt": 1793919600000,
+   "updatedAt": 1793919600000
+  },
+  {
+   "id": "ln:demo16",
+   "from": "demo:blue-hour-drive",
+   "to": "demo:firelight",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794006000000,
+   "updatedAt": 1794006000000,
+   "technique": "blend",
+   "outAt": 300,
+   "inAt": 0
+  },
+  {
+   "id": "ln:demo17",
+   "from": "demo:firelight",
+   "to": "demo:kopf-hoch-kiez",
+   "kind": "transition",
+   "rating": 3,
+   "status": "played",
+   "createdAt": 1794092400000,
+   "updatedAt": 1794092400000,
+   "technique": "spinback",
+   "notes": "Spinback, then straight in."
+  },
+  {
+   "id": "ln:demo18",
+   "from": "demo:dovetail",
+   "to": "demo:saltwater-radio",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794178800000,
+   "updatedAt": 1794178800000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo19",
+   "from": "demo:glasshouse",
+   "to": "demo:night-ferry",
+   "kind": "transition",
+   "rating": 4,
+   "status": "tested",
+   "createdAt": 1794265200000,
+   "updatedAt": 1794265200000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo20",
+   "from": "demo:lemonade-lido",
+   "to": "demo:sundial",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794351600000,
+   "updatedAt": 1794351600000,
+   "technique": "blend",
+   "notes": "Warm-up."
+  },
+  {
+   "id": "ln:demo21",
+   "from": "demo:sundial",
+   "to": "demo:paper-lanterns",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794438000000,
+   "updatedAt": 1794438000000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo22",
+   "from": "demo:night-ferry",
+   "to": "demo:glasshouse",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794524400000,
+   "updatedAt": 1794524400000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo23",
+   "from": "demo:dovetail",
+   "to": "demo:iron-bloom",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1794610800000,
+   "updatedAt": 1794610800000,
+   "technique": "drop",
+   "notes": "Energy jump. Wait for the breakdown."
+  },
+  {
+   "id": "ln:demo24",
+   "from": "demo:iron-bloom",
+   "to": "demo:overpass",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794697200000,
+   "updatedAt": 1794697200000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo25",
+   "from": "demo:overpass",
+   "to": "demo:signal-fire",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1794783600000,
+   "updatedAt": 1794783600000,
+   "technique": "blend",
+   "outAt": 360,
+   "inAt": 32
+  },
+  {
+   "id": "ln:demo26",
+   "from": "demo:signal-fire",
+   "to": "demo:strobe-garden",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1794870000000,
+   "updatedAt": 1794870000000,
+   "technique": "blend",
+   "notes": "Peak. Let both kicks run for 16."
+  },
+  {
+   "id": "ln:demo27",
+   "from": "demo:strobe-garden",
+   "to": "demo:kopf-hoch-kiez",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1794956400000,
+   "updatedAt": 1794956400000,
+   "technique": "cut"
+  },
+  {
+   "id": "ln:demo28",
+   "from": "demo:kopf-hoch-kiez",
+   "to": "demo:treppenhaus",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1795042800000,
+   "updatedAt": 1795042800000,
+   "technique": "cut"
+  },
+  {
+   "id": "ln:demo29",
+   "from": "demo:treppenhaus",
+   "to": "demo:bis-die-sonne-kommt",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1795129200000,
+   "updatedAt": 1795129200000,
+   "technique": "cut",
+   "notes": "Everyone knows this one."
+  },
+  {
+   "id": "ln:demo30",
+   "from": "demo:bis-die-sonne-kommt",
+   "to": "demo:spaetkauf-romantik",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1792623600000,
+   "updatedAt": 1792623600000,
+   "technique": "echo"
+  },
+  {
+   "id": "ln:demo31",
+   "from": "demo:spaetkauf-romantik",
+   "to": "demo:zehn-nach-zwei",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1792710000000,
+   "updatedAt": 1792710000000,
+   "technique": "cut"
+  },
+  {
+   "id": "ln:demo32",
+   "from": "demo:gold-on-your-collar",
+   "to": "demo:parking-lot-prom",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1792796400000,
+   "updatedAt": 1792796400000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo33",
+   "from": "demo:parking-lot-prom",
+   "to": "demo:satellite-hearts",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1792882800000,
+   "updatedAt": 1792882800000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo34",
+   "from": "demo:say-it-slower",
+   "to": "demo:cherry-lights",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1792969200000,
+   "updatedAt": 1792969200000,
+   "technique": "echo",
+   "notes": "Echo out the last line."
+  },
+  {
+   "id": "ln:demo35",
+   "from": "demo:cherry-lights",
+   "to": "demo:holiday-mode",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1793055600000,
+   "updatedAt": 1793055600000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo36",
+   "from": "demo:holiday-mode",
+   "to": "demo:weekender",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793142000000,
+   "updatedAt": 1793142000000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo37",
+   "from": "demo:weekender",
+   "to": "demo:afterparty-rules",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793228400000,
+   "updatedAt": 1793228400000,
+   "technique": "drop"
+  },
+  {
+   "id": "ln:demo38",
+   "from": "demo:afterparty-rules",
+   "to": "demo:velvet-static",
+   "kind": "transition",
+   "rating": 4,
+   "status": "tested",
+   "createdAt": 1793314800000,
+   "updatedAt": 1793314800000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo39",
+   "from": "demo:slow-motion-summer",
+   "to": "demo:gold-on-your-collar",
+   "kind": "transition",
+   "rating": 3,
+   "status": "played",
+   "createdAt": 1793401200000,
+   "updatedAt": 1793401200000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo40",
+   "from": "demo:room-tone",
+   "to": "demo:golden-mile",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793487600000,
+   "updatedAt": 1793487600000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo41",
+   "from": "demo:golden-mile",
+   "to": "demo:lemonade-lido",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1793574000000,
+   "updatedAt": 1793574000000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo42",
+   "from": "demo:golden-mile",
+   "to": "demo:sundial",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793660400000,
+   "updatedAt": 1793660400000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo43",
+   "from": "demo:mare-alta",
+   "to": "demo:kalimba-rain",
+   "kind": "transition",
+   "rating": 5,
+   "status": "played",
+   "createdAt": 1793746800000,
+   "updatedAt": 1793746800000,
+   "technique": "blend",
+   "notes": "Percussion locks. Twelve bars of both."
+  },
+  {
+   "id": "ln:demo44",
+   "from": "demo:kalimba-rain",
+   "to": "demo:calor-de-abril",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1793833200000,
+   "updatedAt": 1793833200000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo45",
+   "from": "demo:calor-de-abril",
+   "to": "demo:last-tram-home",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1793919600000,
+   "updatedAt": 1793919600000,
+   "technique": "filter"
+  },
+  {
+   "id": "ln:demo46",
+   "from": "demo:copper-sun",
+   "to": "demo:mare-alta",
+   "kind": "transition",
+   "rating": 0,
+   "status": "idea",
+   "createdAt": 1794006000000,
+   "updatedAt": 1794006000000
+  },
+  {
+   "id": "ln:demo47",
+   "from": "demo:long-way-back",
+   "to": "demo:everything-after",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794092400000,
+   "updatedAt": 1794092400000,
+   "technique": "blend",
+   "notes": "Closer pair."
+  },
+  {
+   "id": "ln:demo48",
+   "from": "demo:saltwater-radio",
+   "to": "demo:long-way-back",
+   "kind": "transition",
+   "rating": 3,
+   "status": "played",
+   "createdAt": 1794178800000,
+   "updatedAt": 1794178800000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo49",
+   "from": "demo:arrivals-hall",
+   "to": "demo:northern-line",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794265200000,
+   "updatedAt": 1794265200000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo50",
+   "from": "demo:blue-hour-drive",
+   "to": "demo:arrivals-hall",
+   "kind": "transition",
+   "rating": 3,
+   "status": "tested",
+   "createdAt": 1794351600000,
+   "updatedAt": 1794351600000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo51",
+   "from": "demo:northern-line",
+   "to": "demo:firelight",
+   "kind": "transition",
+   "rating": 4,
+   "status": "played",
+   "createdAt": 1794438000000,
+   "updatedAt": 1794438000000,
+   "technique": "blend"
+  },
+  {
+   "id": "ln:demo52",
+   "from": "demo:say-it-slower",
+   "to": "demo:room-tone",
+   "kind": "mashup",
+   "rating": 4,
+   "status": "tested",
+   "createdAt": 1794524400000,
+   "updatedAt": 1794524400000,
+   "technique": "acapella",
+   "notes": "Acapella over the Room Tone groove."
+  }
+ ],
+ "sets": [
+  {
+   "id": "set:demo-kiln",
+   "name": "Friday at Kiln",
+   "date": "2026-12-04",
+   "notes": "Warm-up into peak. Doors at 10.",
+   "items": [
+    {
+     "id": "item:demo0",
+     "trackId": "demo:lemonade-lido"
+    },
+    {
+     "id": "item:demo1",
+     "trackId": "demo:sundial"
+    },
+    {
+     "id": "item:demo2",
+     "trackId": "demo:paper-lanterns"
+    },
+    {
+     "id": "item:demo3",
+     "trackId": "demo:night-ferry"
+    },
+    {
+     "id": "item:demo4",
+     "trackId": "demo:glasshouse"
+    },
+    {
+     "id": "item:demo5",
+     "trackId": "demo:low-orbit"
+    },
+    {
+     "id": "item:demo6",
+     "trackId": "demo:last-tram-home"
+    },
+    {
+     "id": "item:demo7",
+     "trackId": "demo:velvet-static"
+    },
+    {
+     "id": "item:demo8",
+     "trackId": "demo:dovetail"
+    },
+    {
+     "id": "item:demo9",
+     "trackId": "demo:iron-bloom"
+    },
+    {
+     "id": "item:demo10",
+     "trackId": "demo:signal-fire"
+    },
+    {
+     "id": "item:demo11",
+     "trackId": "demo:strobe-garden"
+    }
+   ],
+   "createdAt": 1794340800000,
+   "updatedAt": 1794340800000
+  }
+ ],
+ "ideas": [
+  {
+   "id": "idea:demo0",
+   "text": "Ask Juno Ardell about a Tidewater dub",
+   "kind": "note",
+   "createdAt": 1794340800000
+  },
+  {
+   "id": "idea:demo1",
+   "text": "Bolle & Matz",
+   "kind": "artist",
+   "createdAt": 1794340800000
+  }
+ ]
+}

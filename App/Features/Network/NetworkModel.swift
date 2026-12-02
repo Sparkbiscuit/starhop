@@ -387,6 +387,15 @@ final class NetworkModel {
     @ObservationIgnored private var songIDs: [String] = []
     @ObservationIgnored private var allTransitions: [StarhopCore.Transition] = []
     @ObservationIgnored private var pins: [String: MapPoint] = [:]
+    /// Whether the stars dragged in Links are kept in the app's defaults, the person's pins: not on the sample
+    /// sky's map (`WindowMap(isSample:)`), whose pins stay in memory and go with it.
+    @ObservationIgnored var keepsPins = true {
+        didSet {
+            guard !keepsPins else { return }
+            pins = [:]
+            hasPins = false
+        }
+    }
     @ObservationIgnored private var computeSerial = 0
     @ObservationIgnored private var isActive = false
     @ObservationIgnored private var readingRank: [String: Int] = [:]
@@ -1964,7 +1973,7 @@ final class NetworkModel {
         guard !pins.isEmpty else { return }
         pins = [:]
         hasPins = false
-        Self.clearPins()
+        if keepsPins { Self.clearPins() }
         wantedKey = nil
         update()
     }
@@ -2008,14 +2017,16 @@ final class NetworkModel {
     @discardableResult
     private func refreshPins(takingOthers: Bool) -> Bool {
         guard !isStill else { return false }
-        var latest = takingOthers ? Self.loadPins() : pins
+        var latest = takingOthers && keepsPins ? Self.loadPins() : pins
         for (id, point) in latest where songs[id] == nil {
             let moved = aliases.resolve(id)
             guard moved != id, songs[moved] != nil, latest[moved] == nil else { continue }
             latest[moved] = point
             latest[id] = nil
-            Self.savePin(moved, point)
-            Self.savePin(id, nil)
+            if keepsPins {
+                Self.savePin(moved, point)
+                Self.savePin(id, nil)
+            }
         }
         guard latest != pins else { return false }
         pins = latest
@@ -2984,7 +2995,7 @@ final class NetworkModel {
             let pin = layout.isSwapped ? MapPoint(x: p.y, y: p.x) : p
             pins[looks[i].id] = pin
             hasPins = true
-            Self.savePin(looks[i].id, pin)
+            if keepsPins { Self.savePin(looks[i].id, pin) }
             if reduceMotion { settleSimulationNow() }
         } else if i < wheelTargets.count {
             if reduceMotion {

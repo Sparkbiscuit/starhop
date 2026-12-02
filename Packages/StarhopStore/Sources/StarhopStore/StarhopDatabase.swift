@@ -10,6 +10,10 @@ import StarhopCore
 public struct StarhopDatabase: Sendable {
     public let writer: any DatabaseWriter
 
+    /// The sample sky's own library (`SampleSkyLibrary`), marked in the database itself: nothing that works on
+    /// the person's library (sync, the whole-file reading, the backfill, the analyzer) takes it.
+    public let isSampleSky: Bool
+
     public var reader: any DatabaseReader {
         writer
     }
@@ -18,6 +22,7 @@ public struct StarhopDatabase: Sendable {
     public init(_ writer: any DatabaseWriter) throws {
         self.writer = writer
         try StarhopSchema.migrator.migrate(writer)
+        isSampleSky = try writer.read { db in db.isSampleSky }
     }
 
     /// The app's database: a WAL-mode `DatabasePool` at `url`, created with its folder if needed, then

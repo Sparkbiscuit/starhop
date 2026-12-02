@@ -99,6 +99,13 @@ targets:
           - Supporting/Info.plist
           - Supporting/*.entitlements
           - Supporting/*.storekit
+          - Resources/Sample
+      # The sample sky (docs/design/sample-sky.md): the demo library and its 44 covers, as a folder, so the bundle
+      # keeps them in Sample/ (its sample.segue.json would clash with onboarding's, and the covers stay together).
+      # Tools/storeshots/demo/make_sample.sh writes it.
+      - path: App/Resources/Sample
+        type: folder
+        buildPhase: resources
       # In the project for editing, in no build phase: XcodeGen would otherwise copy it into the app's
       # resources, and a Release build must not carry it. The Run action reads it from here (scheme, below).
       - path: App/Supporting/Starhop.storekit

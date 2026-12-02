@@ -18,6 +18,8 @@ struct SetsScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    /// The sample sky: "Sample sky" under the title, Use My Songs in the bar.
+    @Environment(\.isSampleSky) private var isSampleSky
     /// The set a swipe, a menu or ⌫ asked to delete, waiting for its dialog's answer.
     @State private var pendingDelete: PendingDelete?
     #if os(macOS)
@@ -70,12 +72,19 @@ struct SetsScreen: View {
             app.setsPath = [.set(request.setID)]
         }
         .navigationTitle(Text(.sectionSets))
-        .navigationSubtitle(Text(verbatim: subtitle(setlists)))
+        .navigationSubtitle(isSampleSky ? Text(.sampleSubtitle).foregroundStyle(Color.ink2) : Text(verbatim: subtitle(setlists)))
         #if os(iOS)
         // iPad keeps the title in the bar, inline, whatever the content, as the Library does.
         .navigationBarTitleDisplayMode(app.isCompact ? .large : .inline)
         #endif
         .toolbar {
+            // In the sample sky, its one gold word, trailing, before the other glyphs.
+            if isSampleSky {
+                ToolbarItem(placement: .primaryAction) {
+                    SampleUseMineButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             if app.isCompact {
                 ToolbarItem(placement: .primaryAction) {
                     newMenu

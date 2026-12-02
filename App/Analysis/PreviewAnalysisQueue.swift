@@ -131,7 +131,8 @@ final class PreviewAnalysisQueue {
 
     /// Starts watching once the library is open, after `launchDelay`. Later calls do nothing.
     func start() {
-        guard watcher == nil else { return }
+        // Never the sample sky's library (App/Sample/SampleSky.swift): only the person's is ever given here.
+        guard watcher == nil, !library.isSample else { return }
         watcher = Task(priority: .utility) { [weak self] in
             await self?.watch()
         }

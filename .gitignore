@@ -33,3 +33,5 @@ xcuserdata/
 __pycache__/
 # Onboarding's sample sky: fictional songs, bundled with the app (docs/design/onboarding.md)
 !App/Resources/Onboarding/sample.segue.json
+# The sample sky: the whole demo library, bundled with the app (docs/design/sample-sky.md)
+!App/Resources/Sample/sample.segue.json

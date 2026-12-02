@@ -82,6 +82,8 @@ struct SongComparator: SortComparator, Hashable, Sendable {
 /// About Starhop at its foot; the Mac's is Sort, with Tempo Range and About in Settings.
 struct LibrarySortMenu: View {
     @Environment(AppModel.self) private var app
+    /// The sample sky: no Back Up Library (nothing shares from it), and Leave the Sample last.
+    @Environment(\.isSampleSky) private var isSampleSky
     #if os(iOS)
     @Environment(LibraryModel.self) private var library
     /// Settings' tempo range, for the submenu at the foot (iPhone and iPad have no Settings screen).
@@ -112,7 +114,7 @@ struct LibrarySortMenu: View {
             }
             .accessibilityIdentifier("library.sort")
             Section {
-                BackupShareLink()
+                if !isSampleSky { BackupShareLink() }
                 TempoRangeMenu(range: $tempoRange)
             }
             // Starhop Pro… after Tempo Range (docs/design/plans-screen.md, Ways in), and Redeem Code…: the
@@ -155,6 +157,11 @@ struct LibrarySortMenu: View {
                 }
                 .accessibilityIdentifier("library.showWelcome")
             }
+            if isSampleSky {
+                Section {
+                    SampleLeaveButton()
+                }
+            }
         } label: {
             Label {
                 Text(.mapMenuMore)
@@ -172,9 +179,11 @@ struct LibrarySortMenu: View {
         Menu {
             sortPickers
             // Its own section, outside the pickers: inside a Picker's content it was one more choice (a
-            // `ShareLink` there never acted as a button), so Back Up Library didn't back up.
-            Section {
-                BackupShareLink()
+            // `ShareLink` there never acted as a button), so Back Up Library didn't back up. Not in the sample sky.
+            if !isSampleSky {
+                Section {
+                    BackupShareLink()
+                }
             }
         } label: {
             Label {

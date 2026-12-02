@@ -45,6 +45,9 @@ struct PreviewButton: View {
     /// A finger works this window (iPhone, iPad, a touchscreen MacBook): the glyph always shows and the art
     /// takes a 44pt touch.
     @Environment(\.isTouchScreen) private var isTouchScreen
+    /// The sample sky: its songs have no previews, so their play buttons aren't drawn (a play button that can't
+    /// play is a dead control): the art alone, or nothing (docs/design/sample-sky.md, Nothing plays).
+    @Environment(\.isSampleSky) private var isSampleSky
     @State private var isHovering = false
 
     /// A preview, or the whole song for an Apple Music subscriber.
@@ -60,6 +63,17 @@ struct PreviewButton: View {
     }
 
     var body: some View {
+        if isSampleSky, !canPlay {
+            if style == .artwork {
+                ArtworkView(template: song.artworkURL, size: artSize, key: song.effectiveKey, cornerRadius: artCornerRadius, showsCode: false)
+                    .accessibilityHidden(true)
+            }
+        } else {
+            button
+        }
+    }
+
+    private var button: some View {
         Button {
             player.toggle(song)
         } label: {

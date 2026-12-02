@@ -119,6 +119,14 @@ struct WayInRow: View {
                 ProgressView()
                     .controlSize(.small)
                     .transition(.opacity)
+            } else if way.glyph == Image.hopSymbolName {
+                // The hop is an image, not a symbol: sized to sit as the symbols' glyphs do.
+                Image.symbol(way.glyph)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: glyphSize * 1.15, height: glyphSize * 1.15)
+                    .foregroundStyle(Color.goldText)
+                    .transition(.opacity)
             } else {
                 Image(systemName: way.glyph)
                     .font(.system(size: glyphSize, weight: .medium))

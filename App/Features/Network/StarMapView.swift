@@ -967,18 +967,22 @@ private struct StarMenu: View {
     @Environment(PreviewPlayer.self) private var player
     @Environment(LibraryActions.self) private var actions
     @Environment(\.openURL) private var openURL
+    @Environment(\.isSampleSky) private var isSampleSky
 
     var body: some View {
-        Button {
-            player.toggle(song)
-        } label: {
-            Label {
-                Text(player.toggleLabel(for: song, playing: player.isPlaying(song.id)))
-            } icon: {
-                Image(systemName: player.isPlaying(song.id) ? "pause.fill" : "play.fill")
+        // Not drawn for a song that can't play in the sample sky (its songs have no previews).
+        if !isSampleSky || player.canPlay(song) {
+            Button {
+                player.toggle(song)
+            } label: {
+                Label {
+                    Text(player.toggleLabel(for: song, playing: player.isPlaying(song.id)))
+                } icon: {
+                    Image(systemName: player.isPlaying(song.id) ? "pause.fill" : "play.fill")
+                }
             }
+            .disabled(!player.canPlay(song))
         }
-        .disabled(!player.canPlay(song))
         Button {
             onShowInTree(song.id)
         } label: {
