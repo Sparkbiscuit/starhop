@@ -120,6 +120,33 @@ final class FileImportTests: StarhopUITestCase {
         XCTAssertFalse(byID(app, "fileImport.import").exists, "no review opens after Cancel")
     }
 
+    /// Read Screenshots (docs/design/screenshot-import.md) on djay's history list, one of the reader's fixtures, for
+    /// the art director's shots. `-StarhopReadScreenshots <png> -StarhopPasteNotesScroll transitions` opens the
+    /// review scrolled to its Transitions: with the switch off it's the list's last row, so it comes up at the foot
+    /// (fourteen songs push it below the screen until the review scrolls). `-StarhopLinkInOrder YES` opens it with the
+    /// switch on, and the review rests on it with the chain it makes below.
+    @MainActor
+    func testReadScreenshotsOpensAtLinkThemInOrder() throws {
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Packages/StarhopSources/Tests/StarhopSourcesTests/Screenshots/Fixtures/djay-ipad-dark.png")
+        guard FileManager.default.fileExists(atPath: fixture.path) else { throw XCTSkip("no fixture at \(fixture.path)") }
+        for linked in [false, true] {
+            let app = try launch(.empty, arguments: ["-StarhopReadScreenshots", fixture.path, "-StarhopPasteNotesScroll", "transitions"]
+                + (linked ? ["-StarhopLinkInOrder", "YES"] : []))
+            let link = byID(app, "pasteNotes.linkInOrder")
+            waitFor(link, "Link Them in Order, scrolled to", settle: 2.5, timeout: 40)
+            XCTAssertTrue(link.isHittable, "Link Them in Order on screen (\(linked ? "on" : "off"))")
+            let window = app.windows.firstMatch.frame
+            XCTAssertLessThanOrEqual(link.frame.maxY, window.maxY, "Link Them in Order whole on screen: \(link.frame)")
+            XCTAssertEqual(link.value as? String, linked ? "1" : "0", "Link Them in Order \(linked ? "on" : "off")")
+            if linked {
+                XCTAssertLessThan(link.frame.midY, window.midY, "the review rests on Link Them in Order: \(link.frame)")
+            }
+            attachShot("screenshots-link-in-order-\(linked ? "on" : "off")", settle: 0.3)
+            app.terminate()
+        }
+    }
+
     /// A folder of `count` copies of analyzer step 1's MP3 fixture, each with its own title and artist tag in
     /// front (the Nick pass's crate), written under this checkout's `build/` and removed after the test.
     private func makeCrate(count: Int) throws -> URL {

@@ -115,6 +115,10 @@ struct PasteNotesSheet: View {
         // Screenshots read, with songs: on to the review, as Read Notes goes.
         .onChange(of: screenshotsReadWithSongs) { _, ready in
             guard ready, pages.isEmpty else { return }
+            #if DEBUG
+            // `-StarhopLinkInOrder YES` (the art director's shots): the review opens with Link Them in Order on.
+            if DebugFlags.bool("StarhopLinkInOrder"), (model.parsed?.refs.count ?? 0) > 1 { model.linkInOrder = true }
+            #endif
             withAnimation(Motion.standard.current) { pages = [.review] }
         }
         .screenshotPicker(isPresented: $isPickingScreenshots) { images in

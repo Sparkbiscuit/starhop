@@ -541,6 +541,12 @@ struct MapScreen: View {
     /// nothing rather than a cut one (docs/design/m1-network.md, the title and subtitle): "Ne…" in iPad
     /// portrait read as a mistake.
     private var shownTitle: (title: Bool, subtitle: String?) {
+        #if os(iOS)
+        // iPad in the sample sky: the title and "Sample sky" always, since they're what marks the sample. Upright
+        // beside the sidebar the estimate left them out (art director's gate, 2026-12-02) though the bar had room;
+        // where it hasn't, Go to Song and then the view control give way first (`givesWay`).
+        if isSampleSky, !app.isCompact { return (true, subtitle) }
+        #endif
         guard !app.isCompact, !viewport.isEmpty else { return (true, subtitle) }
         let room = MapToolbarRoom.starMapTitleRoom(
             barWidth: toolbarWidth, hasHistory: mode == .tree,
@@ -701,6 +707,7 @@ struct MapScreen: View {
                 StarMapViewControl(view: viewBinding, inToolbar: true)
             }
             .sharedBackgroundVisibility(.hidden)
+            .givesWay(isSampleSky ? .second : .automatic)
             // In the sample sky, its one gold word before the glyphs.
             if isSampleSky {
                 ToolbarItem(placement: .primaryAction) {
@@ -715,18 +722,51 @@ struct MapScreen: View {
                     .goldToolbarTint()
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItemGroup(placement: .primaryAction) {
-                Group {
+            #if os(iOS)
+            if isSampleSky {
+                // In the sample sky the bar keeps its title, which says "Sample sky" (`shownTitle`), so here Go to Song
+                // is an item of its own, the first to give way to the bar's overflow menu (iOS 27), then the view
+                // control; the three still share one capsule (art director's gate, 2026-12-02).
+                ToolbarItem(placement: .primaryAction) {
                     AddButton()
-                    goToSongButton
-                        .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
-                            GoToSongView(style: .popover, onPick: goTo)
-                        }
-                    InspectorToolbarButton()
+                        .goldToolbarTint()
                 }
-                .goldToolbarTint()
+                ToolbarItem(placement: .primaryAction) {
+                    regularGoToSongButton
+                        .goldToolbarTint()
+                }
+                .givesWay(.first)
+                ToolbarItem(placement: .primaryAction) {
+                    InspectorToolbarButton()
+                        .goldToolbarTint()
+                }
+            } else {
+                trailingGroup
             }
+            #else
+            trailingGroup
+            #endif
         }
+    }
+
+    /// Add, Search and the inspector, in one capsule.
+    private var trailingGroup: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Group {
+                AddButton()
+                regularGoToSongButton
+                InspectorToolbarButton()
+            }
+            .goldToolbarTint()
+        }
+    }
+
+    /// Go to Song on iPad and the Mac, with its popover.
+    private var regularGoToSongButton: some View {
+        goToSongButton
+            .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
+                GoToSongView(style: .popover, onPick: goTo)
+            }
     }
 
     /// Back and Forward give way first in a narrow bar (iPad upright beside the floating sidebar, ~514pt), so
@@ -932,6 +972,46 @@ extension View {
         #endif
     }
 }
+
+/// How soon a toolbar item gives way to the bar's overflow menu when the bar is full: iOS 27's
+/// `visibilityPriority`. Before iOS 27, and on the Mac, the system's own order.
+enum ToolbarGiveWay {
+    /// The system's own order.
+    case automatic
+    /// Into the overflow menu first.
+    case first
+    /// After `first`, before the rest.
+    case second
+}
+
+extension ToolbarContent {
+    @ToolbarContentBuilder
+    func givesWay(_ order: ToolbarGiveWay) -> some ToolbarContent {
+        #if os(iOS)
+        if #available(iOS 27, *) {
+            visibilityPriority(order.priority)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(iOS)
+@available(iOS 27, *)
+private extension ToolbarGiveWay {
+    var priority: ToolbarItemVisibilityPriority {
+        let second = ToolbarItemVisibilityPriority(lowerThan: .automatic)
+        switch self {
+        case .automatic: return .automatic
+        case .first: return ToolbarItemVisibilityPriority(lowerThan: second)
+        case .second: return second
+        }
+    }
+}
+#endif
 
 /// The song's artists or the Network's counts under the title on iPad and the Mac (empty where they don't
 /// fit), and the title left out of the bar where there's no room for it whole; it stays the window's name.

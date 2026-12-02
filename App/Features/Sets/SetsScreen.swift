@@ -121,8 +121,20 @@ struct SetsScreen: View {
 
     // MARK: - Toolbar
 
-    /// The plus menu: New Set and New Chain.
+    /// The plus menu, gold as ever. In the sample sky it's `ink1`, as the other glyphs there are, so Use My Songs is
+    /// the roots' one gold action (docs/design/sample-sky.md, How it's marked; art director's gate, 2026-12-01).
+    @ViewBuilder
     private var newMenu: some View {
+        if isSampleSky {
+            plusMenu
+                .tint(Color.ink1)
+        } else {
+            plusMenu
+        }
+    }
+
+    /// New Set and New Chain.
+    private var plusMenu: some View {
         Menu {
             Button {
                 app.newSet(kind: .set, using: actions)

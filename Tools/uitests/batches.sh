@@ -30,7 +30,7 @@ DynamicTypeTests            60   120
 EditingTests               190   380
 EverySongTests              30    60
 FeatureAuditTests           335   460
-FileImportTests             20    40
+FileImportTests             60   110
 FileStatesTests             60   120
 GateShotVariants           155   200
 GateShots                  210   400
@@ -51,7 +51,7 @@ PairCardTests               45    90
 PlaybackTests              100   200
 ReviewShotsTests            40     5
 ProGateTests               120   240
-SampleSkyTests              45    90
+SampleSkyTests             120   300
 SetEditRowTests              60    30
 ShareCardTests               45    90
 ShareLinkTests               50   100
