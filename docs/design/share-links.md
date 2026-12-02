@@ -119,3 +119,7 @@ The head (`noindex`, "A set on Starhop", og.png) and the association file (`/sta
 
 "r" is the builder's addition, agreed with the lead.
 
+## The sheet's gate (2026-12-01, night): passes
+
+At main b5748e6: the iPhone 17 Pro in all seven cases (set, path, mix, new, long, broken, newer) and Free over its limit, and the iPad 13" (ad-m3/build/gate-11/n/sh-*).
+- The over-limit plans sheet's Continue Free (the art director's call): it takes the close's place on every device, the Mac's Not Now included, in this flow only, and a swipe down or Escape backs out with nothing written.
