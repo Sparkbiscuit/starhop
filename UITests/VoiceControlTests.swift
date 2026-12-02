@@ -233,7 +233,8 @@ final class VoiceControlTests: StarhopUITestCase {
         XCTAssertTrue(try element(ax, label: "Done").isButton)
         XCTAssertTrue(try element(ax, label: "Restore Purchases").isButton)
         XCTAssertTrue(try element(ax, label: "Support").traits.contains("link"))
-        XCTAssertTrue(try element(ax, label: "About Starhop").traits.contains("header"))
+        // The sheet's heading (the iPad's sidebar has an About Starhop button behind it).
+        XCTAssertTrue(ax.contains { $0.label == "About Starhop" && $0.traits.contains("header") }, "About's heading")
     }
 
     // MARK: 9. Onboarding
