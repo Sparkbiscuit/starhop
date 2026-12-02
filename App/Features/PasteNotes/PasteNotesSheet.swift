@@ -288,8 +288,8 @@ struct PasteNotesSheet: View {
     }
 
     /// The thumbnails with "Reading 2 of 3" under them; then, when no screenshot had songs, the empty state:
-    /// what happened in 22 pt bold, what to try in 15 pt `ink2`, and Choose Other Screenshots… as a text
-    /// button. Screenshots with songs go straight on to the review.
+    /// what happened in 22 pt bold, what to try in 15 pt `ink2`, and Choose Other Screenshots…, the page's gold
+    /// action. Screenshots with songs go straight on to the review.
     private func screenshotsPage(_ reading: ScreenshotReading) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ScreenshotStrip(
@@ -297,23 +297,19 @@ struct PasteNotesSheet: View {
                 count: reading.readingNumber.map { Text(.screenshotsReading($0, reading.shots.count)) }
             )
             if reading.foundNothing {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(.screenshotsEmptyTitle)
-                        .font(.title2.bold())
-                        .foregroundStyle(.primary)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(.screenshotsEmptyLine)
-                        .font(.subheadline)
-                        .foregroundStyle(.ink2)
-                    Button {
-                        isPickingScreenshots = true
-                    } label: {
-                        Text(.screenshotsChooseOther)
-                            .foregroundStyle(Color.ink1)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(.screenshotsEmptyTitle)
+                            .font(.title2.bold())
+                            .foregroundStyle(.primary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(.screenshotsEmptyLine)
+                            .font(.subheadline)
+                            .foregroundStyle(.ink2)
                     }
-                    .buttonStyle(.borderless)
-                    .padding(.top, 8)
-                    .accessibilityIdentifier("pasteNotes.chooseScreenshots")
+                    ScreenshotsChooseOther {
+                        isPickingScreenshots = true
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 20)
@@ -652,6 +648,34 @@ struct NotesGoldButton: View {
             .frame(maxWidth: .infinity)
             #endif
             .padding(.horizontal, 6)
+    }
+}
+
+/// Choose Other Screenshots… under "Starhop couldn't find songs in that": the empty page's in-page action, set as
+/// Add Next… and Add Songs… are, its glyph and words in `goldText` at the body size (17pt), 24pt under the line and
+/// leading-aligned with it, on a 44pt target (docs/design/screenshot-import.md, When nothing is found).
+private struct ScreenshotsChooseOther: View {
+    let action: () -> Void
+
+    /// The words' line at the body size: the 44pt target's room above them counts toward the 24pt.
+    @ScaledMetric(relativeTo: .body) private var line: CGFloat = 22
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "photo.on.rectangle.angled")
+                    .font(.body.weight(.semibold))
+                    .accessibilityHidden(true)
+                Text(.screenshotsChooseOther)
+                    .font(.body)
+            }
+            .foregroundStyle(Color.goldText)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 24 - max(0, (44 - line) / 2))
+        .accessibilityIdentifier("pasteNotes.chooseScreenshots")
     }
 }
 

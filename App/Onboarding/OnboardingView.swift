@@ -1,5 +1,8 @@
 import StarhopCore
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// How onboarding was left from page 4 (docs/design/onboarding.md, How it ends).
 enum OnboardingExit: Equatable, Sendable {
@@ -88,6 +91,11 @@ struct OnboardingView: View {
     @State private var sky: OnboardingSkyModel
     /// Which way the words slide: forward (from trailing) or back.
     @State private var forward = true
+    /// The top of page 4's heading in `space`, once page 4 has been laid out: a stacked sky frames itself above it.
+    @State private var bringTitleTop: CGFloat?
+
+    /// The window's safe area, whose top is the status bar's foot: page 4's heading and its sky meet in it.
+    nonisolated static let space = "onboarding"
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(startPage: OnboardingPage = .map, opensSettled: Bool = false, onExit: @escaping (OnboardingExit) -> Void) {
@@ -175,11 +183,14 @@ struct OnboardingView: View {
             // 3's words, Continue and Skip stay the same views at every size, so they follow the text all the way to
             // AX5. Swapped for other views at AX1, the ones the accessibility audit had found kept AX1's size, and
             // it failed them on Dynamic Type (OnboardingTests, 2026-12-02: page 1, and page 3 on iPad).
-            switch OnboardingLayout(window: window) {
-            case .stacked: stacked(window: window, safe: safe)
-            case .sideBySide: sideBySide(window: window, safe: safe, width: proxy.size.width)
-            case .overAndUnder: overAndUnder(window: window, safe: safe, width: proxy.size.width)
+            Group {
+                switch OnboardingLayout(window: window) {
+                case .stacked: stacked(window: window, safe: safe)
+                case .sideBySide: sideBySide(window: window, safe: safe, width: proxy.size.width)
+                case .overAndUnder: overAndUnder(window: window, safe: safe, width: proxy.size.width)
+                }
             }
+            .coordinateSpace(.named(Self.space))
         }
         #endif
     }
@@ -200,13 +211,28 @@ struct OnboardingView: View {
         Rectangle().inset(by: accessible ? 0 : -10_000)
     }
 
+    /// Page 4's band over a stacked sky (docs/design/onboarding.md, Page 4 with six ways in): its six ways in
+    /// push the heading up into the sky, so the camera frames the sky between the status bar's foot and 16pt
+    /// above the heading's cap top. Nil until page 4 has been laid out.
+    private var stackedBand: OnboardingSkyBand? {
+        bringTitleTop.map { OnboardingSkyBand(top: 0, bottom: $0 + titleCapInset - 16) }
+    }
+
+    /// How far under the top of its line the heading's capitals start: `.title`'s ascender less its cap height,
+    /// at this text size.
+    private var titleCapInset: CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        let font = UIFont.preferredFont(forTextStyle: .title1, compatibleWith: traits)
+        return font.ascender - font.capHeight
+    }
+
     /// Under 600pt wide: the sky over the top 56%, the words under it in a 20pt column, the dots and Continue at
     /// the foot. At accessibility sizes, no sky, and the words scroll from 64pt down.
     private func stacked(window: CGSize, safe: EdgeInsets) -> some View {
         let skyHeight = window.height * 0.56
         return ZStack(alignment: .top) {
             if !accessible {
-                OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top + 52, leading: 0, bottom: 0, trailing: 0))
+                OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top + 52, leading: 0, bottom: 0, trailing: 0), band: stackedBand)
                     .frame(height: skyHeight)
                     .frame(maxWidth: .infinity)
                     .ignoresSafeArea(edges: .top)
@@ -526,7 +552,16 @@ struct OnboardingView: View {
 
     /// Page 4: the title and line, the ways in, then Not Now (iOS; the Mac's is at the column's foot).
     private var bring: some View {
-        OnboardingBring(onPick: { onExit(.bring($0)) }, notNow: notNowButtonIfInline)
+        OnboardingBring(onPick: { onExit(.bring($0)) }, notNow: notNowButtonIfInline, onTitleTop: titleTopChanged)
+    }
+
+    /// Where page 4's heading sits, for a stacked sky to frame itself above (iOS; the Mac's sky is beside it).
+    private var titleTopChanged: ((CGFloat) -> Void)? {
+        #if os(iOS)
+        return { bringTitleTop = $0 }
+        #else
+        return nil
+        #endif
     }
 
     @ViewBuilder
@@ -624,6 +659,8 @@ struct OnboardingBring<NotNow: View>: View {
     /// Accessibility sizes: the page scrolls as a whole in its parent's scroll view, so the rows don't scroll
     /// inside it.
     var wholePage = false
+    /// The heading's top in `OnboardingView.space`, as it moves.
+    var onTitleTop: ((CGFloat) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -633,6 +670,11 @@ struct OnboardingBring<NotNow: View>: View {
                     .foregroundStyle(Color.ink1)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("onboarding.title")
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.frame(in: .named(OnboardingView.space)).minY
+                    } action: { top in
+                        onTitleTop?(top)
+                    }
                 Text(.onboardingBringMessage)
                     .font(.body)
                     .foregroundStyle(Color.ink2)

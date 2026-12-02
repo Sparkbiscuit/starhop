@@ -147,6 +147,30 @@ final class FileImportTests: StarhopUITestCase {
         }
     }
 
+    /// Read Screenshots on a screenshot with no songs in it (Settings, one of the reader's fixtures): the empty page's
+    /// way on, Choose Other Screenshots…, is its gold in-page action (docs/design/screenshot-import.md, When nothing
+    /// is found), under the line and leading-aligned with it, on a 44pt target. Shot: `screenshots-found-nothing`.
+    @MainActor
+    func testReadScreenshotsFindingNothingOffersOthers() throws {
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Packages/StarhopSources/Tests/StarhopSourcesTests/Screenshots/Fixtures/settings-iphone-dark.png")
+        guard FileManager.default.fileExists(atPath: fixture.path) else { throw XCTSkip("no fixture at \(fixture.path)") }
+        let app = try launch(.empty, arguments: ["-StarhopReadScreenshots", fixture.path])
+        let choose = byID(app, "pasteNotes.chooseScreenshots")
+        waitFor(choose, "Choose Other Screenshots… on the empty page", settle: 1, timeout: 40)
+        XCTAssertTrue(choose.isHittable, "Choose Other Screenshots… can be tapped")
+        XCTAssertEqual(choose.label, "Choose Other Screenshots…", "the action keeps its words, and only them")
+        XCTAssertGreaterThanOrEqual(choose.frame.height, 44, "a 44pt target: \(choose.frame)")
+        let line = app.staticTexts["Try a screenshot that shows the song titles, like a playlist or a history."]
+        XCTAssertTrue(line.exists, "the empty page's line")
+        XCTAssertEqual(choose.frame.minX, line.frame.minX, accuracy: 1, "leading-aligned with the line: \(choose.frame), \(line.frame)")
+        // 24pt from the line to the words: the target's own room above the words takes some of it.
+        let gap = choose.frame.minY - line.frame.maxY
+        XCTAssertTrue((8...24).contains(gap), "the action sits under the line, about 24pt to its words: a \(gap)pt gap to its target")
+        attachShot("screenshots-found-nothing", settle: 0.3)
+        try audit(app, "Read Screenshots, nothing found", modal: true)
+    }
+
     /// Whole names in Paste Notes' review (docs/design/whole-names.md, 1.1), at the default size and AX1, on the
     /// long-names library. The song rows read their titles and artists whole; the third line's own text wraps to
     /// two lines. In Transitions, Glasshouse Summer Anthem (Club Edit) → Tidewater (Extended Night Version) won't
