@@ -135,7 +135,7 @@ Starhop plans; your DJ app plays. It works beside the app you already use and ne
 SAVE WHAT WORKS
 • Jot a Transition: type "Ritual > Saving Up" and both songs fill in. From the app, a widget, Control Center, the Action button or Siri.
 • Listen: hear a great mix out? Tap Listen for each song and Shazam names them. The pair saves as Heard.
-• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your flame ratings.
+• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your ratings.
 • Rate every transition, and add the technique, cue points and a note. Mashups get their own kind.
 
 SEE WHERE IT LEADS
@@ -231,6 +231,18 @@ Thanks to the DJs who tested it. Tell us what you'd want next at christoforakis.
 ```
 
 **435 of 4,000.** Drop "Thanks to the DJs who tested it" if external TestFlight doesn't happen before submission.
+
+**1.0.1** (entered by the lead, Dec 1):
+
+```text
+• Share any path or set as a picture of your Star Map, sized for Stories and TikTok. It's free.
+• Ratings are a single star now, lit a point at a time.
+• Booth is redesigned: a cue sheet with times, your notes as you wrote them, and a crossfader to mark each mix.
+• The new Starhop wordmark in About.
+• Fixes for iPhone and iPad.
+```
+
+The description's Paste Notes line says "your ratings" from 1.0.1 (rating-mark.md).
 
 ### URLs
 
@@ -353,7 +365,7 @@ YOUR LIBRARY, READ FOR YOU
 
 SAVE WHAT WORKS
 • Jot a Transition with ⌘N: type "Ritual > Saving Up" and both songs fill in.
-• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your flame ratings.
+• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your ratings.
 • Listen: click Listen for each song and Shazam names them. The pair saves as Heard.
 • Rate with 1 to 5, add the technique, cue points and a note. Mashups get their own kind.
 
@@ -417,6 +429,8 @@ Thanks to the DJs who tested it. Tell us what you'd want next at christoforakis.
 ```
 
 **437 of 4,000.**
+
+**1.0.1:** the same as iOS, with the last line "Fixes for the Mac."
 
 ### URLs and App Review notes
 
