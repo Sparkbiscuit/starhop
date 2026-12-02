@@ -8,6 +8,8 @@
 
 The mocks are the app's own Star Map, rendered from the demo store by SkyBanner with the path lit, and the type set over it by `Tools/promo/share-card/main.swift`. They are the picture the build matches. One difference: the mock darkens the whole render over the type, sky included; the build fades the chart only, so the nebula carries on behind the words.
 
+**Revised 2026-12-01, night** (the new art director, before the gate): the lane draws at three times the Star Map's strength, as the mocks do; no line of type is `ink3`; and everything the chart draws scales with the card's zoom. Art director's call; Nick may overrule.
+
 ## Why it looks like this
 
 - **It is the Star Map, not a poster of it.** The card draws with the app's own views, so it's as good as the sky is, and it changes when the sky does. Nothing is drawn for the card that the app doesn't already draw.
@@ -27,7 +29,7 @@ The mocks are the app's own Star Map, rendered from the demo store by SkyBanner 
 
 1. **The night:** `Color.nightNavy`.
 2. **The sky:** `StarMapSky`, the nebula and the dust, as the Star Map draws them. Not masked.
-3. **The lane:** Find a Path's cloud along the lit path (nebula-moments.md, 2; `routeNebulaRecipe`), at its full strength, so the card is drawn after the lane's 0.6 s fade-in, or with that fade at 1.
+3. **The lane:** Find a Path's cloud along the lit path (nebula-moments.md, 2; `routeNebulaRecipe`), at **three times the Star Map's strength**, on the card only. The mocks were made at 3 (`"lane": 3` in their card JSON); at the Star Map's own strength the rainbow reads dim at a share's size. Draw it after the lane's 0.6 s fade-in, or with that fade at 1.
 4. **The chart:** `StarMapChart` with the path lit, in the **constellations** arrangement whatever the person's sky is on. Masked top to bottom, so the stars fall back behind the type:
    - **40%** over the title and subtitle,
    - rising to **100%** over 20 pt from the top of the map band,
@@ -37,6 +39,8 @@ The mocks are the app's own Star Map, rendered from the demo store by SkyBanner 
 6. **The type.**
 
 **The map band** runs from 24 pt under the subtitle's baseline to 24 pt above the list's first cap top. The camera frames the lit stars (not their names) into it with 30 pt at each side, as `setRoute` frames a path, between 0.65× and 1.2× the Star Map's usual zoom. A short path stops at 1.2× instead of filling the band; a long set zooms out as far as it needs. In the mocks the path draws at about 1.15× and the set at 0.7×.
+
+**Everything the chart draws scales with that zoom,** as SkyBanner's render does: the star discs, their halos and glints, the line widths, the nameplates and the lane. Placing the stars at the zoom while drawing them at 1× makes a zoomed-out set read as soft discs (bokeh) and a zoomed-in path look thin. The check: the same path through SkyBanner and through the card's band, at the same zoom, gives the same picture apart from the mask.
 
 **The names on the map.**
 - A path card shows the nameplates of the path's own stars and no others. The grey names of the stars around it are noise at this size.
@@ -48,16 +52,16 @@ The chart's label pass takes a filter for this; the card passes the path's songs
 
 ## The type
 
-SF Pro throughout, as the app. Margins 22 pt at both sides. Every line of type carries the captions' faint shadow: black at 55%, radius 2.5 pt, 1 pt down.
+SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `ink3`: it measures 4.3:1 on the night and fails art-bar.md rule 15, so the quiet lines are `ink2` and get their quiet from size. Only the unknown-key mark, a glyph, is `ink3`. Every line of type carries the captions' faint shadow: black at 55%, radius 2.5 pt, 1 pt down.
 
 | Line | Type | Ink | Where |
 |---|---|---|---|
 | Title | 24 pt bold | ink1 | baseline 100 pt |
 | Subtitle | 15 pt regular | ink2 | 22 pt under the title's last baseline |
 | A path's rows (up to 6 songs) | 17 pt semibold; the BPM regular, monospaced digits | key colour, ink1, ink2 | 28 pt apart; the last baseline 36 pt above the footer's |
-| A set's rows (and a path of 7 or more) | 14 pt semibold; the number and BPM monospaced digits | ink3, key colour, ink1, ink2 | 15 pt apart; the last baseline 24 pt above the footer's |
+| A set's rows (and a path of 7 or more) | 14 pt semibold; the number and BPM monospaced digits | ink2, key colour, ink1, ink2 | 15 pt apart; the last baseline 24 pt above the footer's |
 | "Made with" and the wordmark | 14 pt regular; `StarhopWordmark` at cap 11 pt | ink2; the wordmark's night ink | baseline 536 pt |
-| "Free on the App Store" | 13 pt regular | ink3 | baseline 554 pt |
+| "Free on the App Store" | 13 pt regular | ink2 | baseline 554 pt |
 
 **The title.**
 - A path is named as Find a Path names it (`route.chainName`): "Velvet Static to Tidewater".
@@ -77,9 +81,9 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. Every line of type c
 
 **The columns.**
 - **Path rows:** the key at the margin and the title 42 pt in.
-- **Set rows:** the slot number first ("01", ink3, 11.5 pt), the key 22 pt in and the title 56 pt in.
+- **Set rows:** the slot number first ("01", ink2, 11.5 pt), the key 22 pt in and the title 56 pt in.
 
-**Long sets.** A set of up to 12 songs lists them all. Past 12, the card lists the first 11, and the 12th row reads "and 9 more" in ink3, in the title's column with no number.
+**Long sets.** A set of up to 12 songs lists them all. Past 12, the card lists the first 11, and the 12th row reads "and 9 more" in ink2, in the title's column with no number.
 
 **The footer.** "Made with" and the wordmark share one baseline, with 4.5 pt between them. The wordmark is the app's own vector (`StarhopWordmark(cap: 11)`), with its comet, in its night ink.
 
