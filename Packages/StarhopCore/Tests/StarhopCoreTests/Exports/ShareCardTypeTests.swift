@@ -1,0 +1,107 @@
+import Testing
+import StarhopCore
+
+/// The share card's own type, never "…" (docs/design/share-card.md, The title and The list). Type here is a fixed
+/// width a character, as the card measures it.
+@Suite("Share card type")
+struct ShareCardTypeTests {
+    /// The title at 24 pt bold: about 13 pt a character, so a 316 pt line holds 24.
+    static func title(_ text: String) -> Double { Double(text.count) * 13 }
+
+    static let remix = "Riverbank Strobe (Tide Index Extended Remix)"
+
+    @Test func aShortTitleIsOneLine() {
+        #expect(ShareCardType.title("Copper Sun to Low Orbit", destination: "Low Orbit", width: 316, limit: 3, measure: Self.title)
+            == ["Copper Sun to Low Orbit"])
+    }
+
+    @Test func aPathBreaksAfterToSoItsEndStartsALine() throws {
+        let lines = try #require(ShareCardType.title(
+            "Lemonade Lido to Last Tram Home", destination: "Last Tram Home", width: 316, limit: 3, measure: Self.title
+        ))
+        #expect(lines == ["Lemonade Lido to", "Last Tram Home"])
+        // A long destination wraps under its own first line, whole: three lines, no "…".
+        let long = try #require(ShareCardType.title(
+            "Low Orbit to " + Self.remix, destination: Self.remix, width: 316, limit: 3, measure: Self.title
+        ))
+        #expect(long.first == "Low Orbit to")
+        #expect(long.count == 3)
+        #expect(long.dropFirst().joined(separator: " ") == Self.remix)
+        #expect(!long.joined().contains("…"))
+    }
+
+    @Test func aPathTitlePastThreeLinesBecomesFindAPath() {
+        let title = Self.remix + " to " + Self.remix
+        #expect(ShareCardType.title(title, destination: Self.remix, width: 316, limit: 3, measure: Self.title) == nil)
+    }
+
+    @Test func aSetsNameTakesTheLinesItNeeds() throws {
+        let name = "Friday at Kiln, the long warm-up into the late room, with everything we played after two"
+        let lines = try #require(ShareCardType.title(name, destination: nil, width: 316, limit: nil, measure: Self.title))
+        #expect(lines.count > 3)
+        #expect(lines.joined(separator: " ") == name)
+        #expect(lines.allSatisfy { Self.title($0) <= 316 })
+    }
+
+    @Test func aWordWiderThanItsLineBreaksBetweenCharacters() {
+        let lines = ShareCardType.wrap("Dub SUPERSTRATOSPHERICALLYLONG Mix", width: 140, measure: Self.title)
+        #expect(lines.first == "Dub")
+        #expect(lines.allSatisfy { Self.title($0) <= 140 })
+        #expect(lines.joined().filter { $0 != " " } == "DubSUPERSTRATOSPHERICALLYLONGMix")
+    }
+
+    // MARK: - The list
+
+    /// A path at 17 pt: 28 pt apart, the last row 36 pt over the footer's 536 pt baseline, the band from 146 pt.
+    private func path(_ lines: [Int], limit: Int? = nil) -> ShareCardType.List {
+        ShareCardType.list(
+            rowLines: lines, limit: limit ?? lines.count, pitch: 28, lastBaseline: 500, bandTop: 146, capHeight: 12
+        )
+    }
+
+    @Test func oneLineRowsSitAsBefore() {
+        let list = path([1, 1, 1, 1])
+        #expect(list.listed == 4)
+        #expect(list.baselines == [416, 444, 472, 500])
+        #expect(list.moreBaseline == nil)
+        #expect(list.bandBottom == 416 - 12 - 24)
+    }
+
+    @Test func aWrappedRowGrowsByItsPitchAndTheListRisesIntoTheBand() {
+        let list = path([1, 3, 1, 1])
+        #expect(list.listed == 4)
+        // The second row's three lines take 416 + 28 to 444 + 56; the rows under it follow.
+        #expect(list.baselines == [360, 388, 472, 500])
+        #expect(list.bandBottom == 360 - 12 - 24)
+        #expect(list.bandBottom - 146 >= ShareCardType.bandFloor)
+    }
+
+    @Test func pastTheBandsFloorTheListEndsWithAndNMore() {
+        // Six rows of three lines: 18 lines would leave the band far under 160 pt.
+        let list = path([3, 3, 3, 3, 3, 3])
+        #expect(list.listed < 6)
+        #expect(list.remaining == 6 - list.listed)
+        #expect(list.bandBottom - 146 >= ShareCardType.bandFloor)
+        let last = list.baselines.last! + 3 * 28
+        #expect(list.moreBaseline == last)
+        #expect(list.moreBaseline == 500)
+        // One row more, with "and N more" under it, would have taken the band under its floor.
+        let lines = 3 * (list.listed + 1) + 1
+        #expect(500 - Double(lines - 1) * 28 - 12 - 24 - 146 < ShareCardType.bandFloor)
+    }
+
+    @Test func aLongSetUnderATallNameKeepsTheListItHad() {
+        // 11 rows and "and 3 more" at 15 pt apart, under a band already 139 pt tall with every row on one line.
+        let rows = Array(repeating: 1, count: 14)
+        let list = ShareCardType.list(rowLines: rows, limit: 11, pitch: 15, lastBaseline: 512, bandTop: 174, capHeight: 10)
+        #expect(list.listed == 11)
+        #expect(list.remaining == 3)
+        #expect(list.moreBaseline == 512)
+        // A wrapped row in it takes nothing more from the band: the list ends a row sooner.
+        var wrapped = rows
+        wrapped[2] = 2
+        let shorter = ShareCardType.list(rowLines: wrapped, limit: 11, pitch: 15, lastBaseline: 512, bandTop: 174, capHeight: 10)
+        #expect(shorter.listed == 10)
+        #expect(shorter.bandBottom >= list.bandBottom - 1e-9)
+    }
+}
