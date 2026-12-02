@@ -430,8 +430,8 @@ final class NetworkModel {
     /// The names' point size, from the canvas's Dynamic Type (`setLabelFontSize`): 11 at the default size, 22
     /// at most. A still sky (the share card) keeps 11.
     private(set) var labelFontSize: CGFloat = 11
-    /// How much larger than the chart's zoom a still sky draws its names, in the chart's own units: 1, except on
-    /// a pair card zoomed out past 1x, whose names keep their 1x size (`CardCamera.frame`'s `namesKeepSize`), so
+    /// How much larger than the chart's zoom a still sky draws its names, in the chart's own units: 1, except on a pair
+    /// or week card zoomed out past 1x, whose names keep their 1x size (`CardCamera.frame`'s `namesKeepSize`), so
     /// they're measured, placed and drawn at 1 ÷ its zoom here and the picture's scale brings them back to 11pt.
     private(set) var stillNameScale: CGFloat = 1
     /// Each title as set at the widest a name may be drawn (which differs by arrangement and size); nil for one
@@ -1923,7 +1923,9 @@ final class NetworkModel {
     /// The week card's sky (docs/design/week-card.md, The map band): the whole library framed into `band` as Fit
     /// frames the sky, every star and line at 25%, the stars `lit` at full strength in their key colours, `hops`
     /// drawn whole as a lit path in their keys' colours over a lane, and the names of `named`'s stars only (the
-    /// best new mix's two, or none). A still sky only, as `setStillRoute`.
+    /// best new mix's two, or none), never smaller than at 1x: the whole library zooms out to about 0.6x, where they
+    /// measured 7 pt on the card (the art director's gate, 2026-12-02), so they keep their size as a far pair card's
+    /// do (`CardCamera.frame`'s `namesKeepSize`). A still sky only, as `setStillRoute`.
     func setStillWeek(lit: Set<String>, hops: [(from: String, to: String)], named: [String], in band: CGRect) -> CGFloat {
         guard isStill else { return 1 }
         highlight = StillHighlight(
@@ -1942,7 +1944,9 @@ final class NetworkModel {
             zoom = 1
             return 1
         }
-        let scale = frameStill(Array(positions.indices), named: routeIndices, in: band, zoomsOutFreely: true)
+        let scale = frameStill(
+            Array(positions.indices), named: routeIndices, in: band, zoomsOutFreely: true, namesKeepSize: true
+        )
         updateEmphasis(immediately: true)
         if routeIndices.count > 1 { relabel(immediately: true, routeOnly: true) }
         return scale

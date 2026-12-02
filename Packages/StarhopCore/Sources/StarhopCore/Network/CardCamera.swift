@@ -47,9 +47,9 @@ public enum CardCamera {
     /// from its top and bottom, with the `names` between the card's `margin`s and centred there: no closer than
     /// `maximumScale`, and no farther out than `minimumScale` unless the card `zoomsOutFreely`.
     ///
-    /// With `namesKeepSize` (the pair card) the names are never drawn smaller than at 1x, whatever the zoom: they're
-    /// the card's subject, and at a far pair's zoom they'd go unreadable. A card that has to zoom out past 1x
-    /// draws them at their 1x size, and zooms out until they fit between the margins at that size. At 1x and
+    /// With `namesKeepSize` (the pair card, the week card) the names are never drawn smaller than at 1x, whatever the
+    /// zoom: they're the card's subject, and at a far pair's zoom they'd go unreadable. A card that has to zoom out
+    /// past 1x draws them at their 1x size, and zooms out until they fit between the margins at that size. At 1x and
     /// closer it frames as any card does.
     public static func frame(
         box: MapRect, usual: Double, names: [Name], band: MapRect, margin: Double, zoomsOutFreely: Bool,

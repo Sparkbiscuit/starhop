@@ -470,8 +470,8 @@ struct StarMapChart: View {
         return scene
     }
 
-    /// The names' point size (the model's, which measured them): 11 at the default size, 22 at most. The share
-    /// card's still sky keeps 11; a pair card zoomed out past 1x sets it larger in the chart's own units, so the
+    /// The names' point size (the model's, which measured them): 11 at the default size, 22 at most. The share card's
+    /// still sky keeps 11; a pair or week card zoomed out past 1x sets it larger in the chart's own units, so the
     /// picture's scale brings it back to 11 (`NetworkModel.stillNameScale`).
     private var labelSize: CGFloat { model.labelFontSize * nameScale }
 
