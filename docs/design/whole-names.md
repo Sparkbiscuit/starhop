@@ -43,3 +43,11 @@ At main 6c1d23bb, from the builder's shots (whole-names worktree, build/whole-na
 Already in hand: "Mashu / p" at AX1 (the builder).
 
 **The re-gate:** I shoot it myself from main, on the phone at the default size, AX1 and AX3, and the iPad's inspector at AX1, with the long-names fixture.
+
+**The re-gate at main 5f300d1a: passes.** From the builder's UI-test shots (whole-names worktree, build/whole-names/, the long-names fixture): the phone at the default size, AX1 and AX3, and the iPad's inspector at AX1.
+- Every row reads title, artists, facts, then relation or reason, at every size.
+- The facts start at the names' edge.
+- Credits take two lines or none at every size (Velvet Static's is left out at all three).
+- Facts sit beside the title when what's drawn fits.
+- Jot's relation has its own line, the idea row has no empty line, Into has its 12 pt, and Mashup is whole.
+- No "…" in a name on the four screens. The 1.2 density pass takes the rest.
