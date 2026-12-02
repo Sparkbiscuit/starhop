@@ -787,19 +787,18 @@ struct MapScreen: View {
             // Back and Forward to the trailing side), and puts secondary actions in the middle.
             // The control brings its own glass, a capsule round a capsule (`StarMapViewControl`), so the bar's
             // shared glass stays off: around it, the two shapes didn't line up (Nick, 2026-11-29).
-            // It never leaves the bar (N15); in the sample sky, on iOS 27, everything else overflows first.
+            // It never leaves the bar (N15). In the sample sky on iOS 27, Go to Song and the inspector overflow before
+            // it (`givesWay`); a `.high` priority here and on Use My Songs left the 13-inch's app never idle on 27.2.
             ToolbarItem(placement: Self.viewControlPlacement) {
                 StarMapViewControl(view: viewBinding, inToolbar: true)
             }
             .sharedBackgroundVisibility(.hidden)
-            .givesWay(isSampleSky ? .never : .automatic)
             // In the sample sky, its one gold word before the glyphs.
             if isSampleSky {
                 ToolbarItem(placement: .primaryAction) {
                     SampleUseMineButton()
                 }
                 .sharedBackgroundVisibility(.hidden)
-                .givesWay(.never)
             }
             // More is the place's own button, alone; then Add, Search and the inspector, in the order every
             // place keeps (navigation.md, the toolbar).
@@ -1120,8 +1119,6 @@ enum ToolbarGiveWay {
     case first
     /// After `first`, before the rest.
     case second
-    /// Last of all: it stays in the bar (the sample sky's view control and Use My Songs).
-    case never
 }
 
 extension ToolbarContent {
@@ -1148,7 +1145,6 @@ private extension ToolbarGiveWay {
         case .automatic: return .automatic
         case .first: return ToolbarItemVisibilityPriority(lowerThan: second)
         case .second: return second
-        case .never: return .high
         }
     }
 }
