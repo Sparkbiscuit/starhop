@@ -47,6 +47,7 @@ Nick on the first cuts: "They could be a little bit more polished ... a little m
 - Booth's caption on the iPhone waits half a beat past Mixed In, so it never sits on Up Next's name on the band. The iPad's route caption waits until the map has framed the route. Jot's leaves a beat after Save, before the sheet closes onto the map.
 - The lockup sits in the map's clear sky under its bar, over the 45% dim.
 - The poster frame stays at 12 s: the Star Map, captioned on the iPhone.
+- **Nick said yes (2026-12-02, through the lead)**, and the cuts are filed over `video/app-preview-iphone-69.mp4` and `video/app-preview-ipad-13.mp4`. The lead uploads them to the 1.1 version as IPHONE_67 and IPAD_PRO_3GEN_129, with the poster at 00:00:12:00. Nick: re-cuts like this, which keep an approved film within Apple's rules, don't need his approval.
 
 
 ### The takes
