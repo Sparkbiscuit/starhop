@@ -232,7 +232,8 @@ struct SetSongRow: View {
             Text(verbatim: song.display.artists)
                 .font(.system(size: artistSize))
                 .setSecondaryText()
-            SongRowFacts(song: song)
+            // A line of words from the names' edge, not a column (whole-names.md, the gate).
+            SongFactsLine(song: song)
                 .padding(.top, 2)
         }
         .fixedSize(horizontal: false, vertical: true)

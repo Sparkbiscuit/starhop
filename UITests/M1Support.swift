@@ -328,6 +328,12 @@ extension StarhopUITestCase {
         static let crowd = "Pier Nine, Glass Harbor, Wren & Mica, Juno Ardell, Sable Coast, Marlowe Rey & The Harbour Lights Collective"
     }
 
+    /// The sizes the whole-names gate is shot at: the phone at the default size, AX1 and AX3, the iPad at the default
+    /// size and AX1 (docs/design/whole-names.md, the re-gate).
+    var wholeNamesSizes: [TextSize] {
+        isPad ? [.standard, .ax1] : [.standard, .ax1, .ax3]
+    }
+
     /// Each name whole on screen (docs/design/whole-names.md): an element of the app's own reads it in full, in its
     /// label or its value, and lies inside the window; and none reads it cut, a start of it followed by "…". A name
     /// the app draws cut short can still read whole to VoiceOver, so the shots are the look and this is the floor.

@@ -36,8 +36,8 @@ final class MixCheckUITests: StarhopUITestCase {
     /// names. Shots: `<device>-whole-names-song-links-<size>`, `-song-trynext-<size>`.
     @MainActor
     func testSongPageKeepsNamesWhole() throws {
-        for size in [TextSize.standard, .ax1] {
-            let name = size == .standard ? "default" : "ax1"
+        for size in wholeNamesSizes {
+            let name = size.shotName
             let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopSong", "Low Orbit", textSize: size)
             waitForSong(app)
             let into = transitionRow(app, titled: LongNames.glasshouse, artists: LongNames.glasshouseArtists)

@@ -330,12 +330,13 @@ private struct SongTryNext: View {
                     .frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     if stacked {
-                        names(other, creditLines: nil)
-                        SongRowFacts(song: other)
+                        names(other)
+                        SongFactsLine(song: other)
                     } else {
                         // The names beside the key and BPM while the title fits there in two lines and the
-                        // artists in one; else the key and BPM go under names that wrap (whole-names.md).
-                        WholeNamesFit {
+                        // artists in one, or are left out anyway; else the key and BPM go under names that wrap
+                        // (whole-names.md).
+                        WholeNamesFit(credits: [WholeCreditCheck(text: other.display.artists, font: .system(size: artistSize))]) { leftOut in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     // Two lines for the title beside the key and BPM: in the iPad's inspector one
@@ -343,10 +344,9 @@ private struct SongTryNext: View {
                                     // 2026-11-28).
                                     WholeTitle(other.display.title, weight: .semibold, idealLines: 2)
                                         .foregroundStyle(Color.primary)
-                                    Text(verbatim: other.display.artists)
-                                        .font(.system(size: artistSize))
+                                    WholeCredit(other.display.artists, font: .system(size: artistSize))
                                         .foregroundStyle(Color.ink2)
-                                        .lineLimit(1)
+                                        .wholeIdealWidth(ignored: leftOut.contains(0))
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 SongRowFacts(song: other)
@@ -354,8 +354,8 @@ private struct SongTryNext: View {
                             }
                         } stacked: {
                             VStack(alignment: .leading, spacing: 2) {
-                                names(other, creditLines: 2)
-                                SongRowFacts(song: other)
+                                names(other)
+                                SongFactsLine(song: other)
                                     .padding(.top, 2)
                             }
                         }
@@ -387,12 +387,12 @@ private struct SongTryNext: View {
         }
     }
 
-    /// The title whole over the artists: two lines of them at most below the accessibility sizes, else none.
-    private func names(_ other: Song, creditLines: Int?) -> some View {
+    /// The title whole over the artists: two lines of them at most at every size, else none.
+    private func names(_ other: Song) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             WholeTitle(other.display.title, weight: .semibold)
                 .foregroundStyle(Color.primary)
-            WholeCredit(other.display.artists, font: .system(size: artistSize), lines: creditLines)
+            WholeCredit(other.display.artists, font: .system(size: artistSize))
                 .foregroundStyle(Color.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

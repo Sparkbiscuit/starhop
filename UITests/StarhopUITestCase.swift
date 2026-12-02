@@ -34,6 +34,17 @@ enum TextSize: String {
     case standard = "UICTContentSizeCategoryL"
     /// AX1, the first accessibility size.
     case ax1 = "UICTContentSizeCategoryAccessibilityM"
+    /// AX3.
+    case ax3 = "UICTContentSizeCategoryAccessibilityXL"
+
+    /// "default", "ax1", "ax3": in a shot's name.
+    var shotName: String {
+        switch self {
+        case .standard: "default"
+        case .ax1: "ax1"
+        case .ax3: "ax3"
+        }
+    }
 }
 
 /// One element on screen, read from a single snapshot of the app.

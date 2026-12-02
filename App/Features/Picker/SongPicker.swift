@@ -497,7 +497,8 @@ private struct PickerRow: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 names(wrapping: true)
-                SongRowFacts(song: song)
+                // A line of words from the names' edge, not a column (whole-names.md, the gate).
+                SongFactsLine(song: song)
                     .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

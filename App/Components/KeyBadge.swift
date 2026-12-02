@@ -31,11 +31,15 @@ struct KeyBadge: View {
     var size: Size = .regular
     /// The song the code is for, so an empty column can say its key is being found.
     var songID: String?
+    /// In a line of words rather than a column (the facts under a row's names, the transition's header): the
+    /// code at its own width, with no room kept and nothing to line up on (docs/design/whole-names.md, the gate).
+    var inLine = false
 
-    init(_ key: MusicalKey?, size: Size = .regular, songID: String? = nil) {
+    init(_ key: MusicalKey?, size: Size = .regular, songID: String? = nil, inLine: Bool = false) {
         self.key = key
         self.size = size
         self.songID = songID
+        self.inLine = inLine
     }
 
     @Environment(\.colorScheme) private var colorScheme
@@ -68,7 +72,12 @@ struct KeyBadge: View {
 
     /// Trailing, so a column of codes lines up on its right edge; the stat strip's is centred in its column.
     private var alignment: Alignment {
-        size == .stat ? .center : .trailing
+        size == .stat ? .center : inLine ? .leading : .trailing
+    }
+
+    /// In a line, the code's own width; with no key yet, room for the spinner when a key is being found, else none.
+    private var inLineWidth: CGFloat? {
+        key == nil && songID != nil ? metrics.font : nil
     }
 
     var body: some View {
@@ -82,7 +91,7 @@ struct KeyBadge: View {
             .foregroundStyle(textStyle)
             .lineLimit(1)
             .fixedSize()
-            .frame(minWidth: metrics.width, minHeight: metrics.height, alignment: alignment)
+            .frame(minWidth: inLine ? inLineWidth : metrics.width, minHeight: metrics.height, alignment: alignment)
             .overlay(alignment: alignment) {
                 if key == nil, let songID {
                     KeyFindingSpinner(songID: songID, diameter: (metrics.font * 0.8).rounded())

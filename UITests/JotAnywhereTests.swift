@@ -161,13 +161,25 @@ final class JotAnywhereTests: StarhopUITestCase {
     func testJotKeepsNamesWhole() throws {
         let typedTitle = "Tidewater (Extended Night Version) Live at Kiln"
         let typedArtist = "Juno Ardell & Sable Coast"
-        for size in [TextSize.standard, .ax1] {
-            let name = size == .standard ? "default" : "ax1"
+        for size in wholeNamesSizes {
+            let name = size.shotName
             let chips = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "Glasshouse|Tidewater", textSize: size)
             waitFor(byID(chips, "jot.save"), "Jot's Save, with both songs in (\(name))", settle: 2)
             try assertNamesWhole(chips, [LongNames.glasshouse, LongNames.glasshouseArtists, LongNames.tidewater, LongNames.tidewaterArtists],
                                  on: "Jot's chips (\(name))")
+            // Mashup's word never breaks ("Mashu / p" at AX1): one line, as tall as Into's key beside it.
+            let mashup = byID(chips, "jot.mashup")
+            let key = byID(chips, "jot.key")
+            if mashup.exists, key.exists {
+                XCTAssertLessThanOrEqual(mashup.frame.height, key.frame.height + 1,
+                                         "Mashup on one line (\(name)): \(mashup.frame) beside the key's \(key.frame)")
+            }
             attachShot("whole-names-jot-chips-\(name)")
+            // At the larger sizes the rating, the key and Mashup sit below the fold until the fields scroll.
+            if mashup.exists, !chips.windows.firstMatch.frame.contains(mashup.frame) {
+                scrollIntoView(chips, mashup, "Mashup (\(name))")
+                attachShot("whole-names-jot-chips-\(name)-details")
+            }
             chips.terminate()
 
             let results = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "\(typedTitle) - \(typedArtist)",
@@ -190,19 +202,16 @@ final class JotAnywhereTests: StarhopUITestCase {
             let rows = into.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row.song."))
             waitFor(rows.firstMatch, "Into's list after Low Orbit (\(name))", settle: 2)
             attachShot("whole-names-jot-into-\(name)")
-            // Each long name's row, up the list as far as it takes: at AX1 two rows show above the keyboard.
-            for text in [LongNames.tidewater, LongNames.glasshouse, LongNames.crowd] {
+            // Each long name's row, in the list's order, up the list until it's whole in the window.
+            let window = into.windows.firstMatch.frame
+            for text in [LongNames.glasshouse, LongNames.tidewater, LongNames.crowd] {
                 let row = rows.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-                // Missing, or still under the keyboard.
-                func below() -> Bool {
+                for _ in 0..<14 where !(row.exists && window.contains(row.frame)) {
+                    // From inside the list: under the Into field, and above the keyboard where it's up (its bar sits
+                    // above its frame).
                     let keyboard = into.keyboards.firstMatch
-                    let bottom = keyboard.exists ? keyboard.frame.minY : into.windows.firstMatch.frame.height * 0.8
-                    return !row.exists || row.frame.minY > bottom - 20
-                }
-                for _ in 0..<14 where below() {
-                    // From inside the list, between the Into field and the keyboard (whose bar sits above its frame).
-                    let keyboard = into.keyboards.firstMatch
-                    let bottom = keyboard.exists ? keyboard.frame.minY - 50 : into.windows.firstMatch.frame.height * 0.8
+                    let keyboardUp = keyboard.exists && keyboard.frame.minY < window.maxY - 10
+                    let bottom = keyboardUp ? keyboard.frame.minY - 50 : window.maxY - 60
                     let field = byID(into, "jot.into")
                     let y = field.exists ? min(bottom, field.frame.maxY + 110) : bottom
                     let origin = into.coordinate(withNormalizedOffset: .zero)

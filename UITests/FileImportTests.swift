@@ -158,8 +158,8 @@ final class FileImportTests: StarhopUITestCase {
         let token = "Nachtschwärmerhymnenmaschinerieklub"
         let notes = "\(LongNames.glasshouse) > \(LongNames.tidewater) 🔥🔥🔥🔥|Low Orbit > Night Ferry 🔥🔥|"
             + "\(LongNames.tidewater) - \(LongNames.tidewaterArtists)|\(token)"
-        for size in [TextSize.standard, .ax1] {
-            let name = size == .standard ? "default" : "ax1"
+        for size in wholeNamesSizes {
+            let name = size.shotName
             for part in ["songs", "links"] {
                 let app = try launch(.longNames, arguments: [
                     "-StarhopSection", "library", "-StarhopPasteNotes", "YES", "-StarhopPasteNotesText", notes,

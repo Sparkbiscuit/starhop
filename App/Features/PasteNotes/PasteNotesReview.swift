@@ -189,15 +189,13 @@ private struct NoteReviewRow: View {
     private func match(_ row: NoteRow) -> some View {
         HStack(spacing: 12) {
             NoteCover(choice: row.choice, size: 44)
-            // The title whole, the artists in two lines or not at all (docs/design/whole-names.md).
+            // The title whole, the artists in two lines or not at all at every size, and with none (an idea, a
+            // song typed without one) the word right under the title (docs/design/whole-names.md).
             VStack(alignment: .leading, spacing: 2) {
                 WholeTitle(row.title)
                     .foregroundStyle(.primary)
-                if row.artists.isEmpty {
-                    Text(verbatim: " ")
-                        .font(.subheadline)
-                } else {
-                    WholeCredit(row.artists, font: .subheadline, lines: wraps ? nil : 2)
+                if !row.artists.isEmpty {
+                    WholeCredit(row.artists, font: .subheadline)
                         .foregroundStyle(.ink2)
                 }
                 status(row)
