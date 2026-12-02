@@ -23,6 +23,17 @@ public enum CardCamera {
         MapRect(x: band.minX, y: band.minY - endInset, width: band.width, height: band.height + 2 * endInset)
     }
 
+    /// A star's place for a card's share link (`SharedSelection.Song.place`): its point on the card, 0 to 1 across
+    /// and down `framed`, the band the camera framed the stars into (`namelessBand` for a set, the map band for a
+    /// path), whose height over width is the link's aspect. Taken against that band the stars sit 30 pt from its
+    /// sides and 24 pt from its ends, as every link's places do (`SharedSelection.layoutPlaces`); against a set's
+    /// map band its top and bottom stars would sit on 0 and 1, and any past them would be cut to the edge. Nil
+    /// for a band with no area.
+    public static func linkPlace(_ point: MapPoint, in framed: MapRect) -> MapPoint? {
+        guard framed.width > 0, framed.height > 0 else { return nil }
+        return MapPoint(x: (point.x - framed.minX) / framed.width, y: (point.y - framed.minY) / framed.height)
+    }
+
     /// A named star: where it is, and how wide its name is drawn at 1x. A name sits centred under or over its star.
     public struct Name: Sendable, Hashable {
         /// The star, in layout units.

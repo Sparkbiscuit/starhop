@@ -313,25 +313,83 @@ struct ScreenshotLineTests {
             ([("03 Weekender → Satellite Hearts?", 60)], 1),
             ([("4.", 60), ("Copper Sun", 145), (">", 375), ("Morning Platform", 408)], 1),
             ([("5. Low Orbit x Last Tram Home", 60)], 1),
+            ([("6. Kiosk Lights > Neon Fjord mashup", 60)], 1),
         ])
+        // " x " with no dash is Paste Notes' mashup, so line 5 stays one; an arrow into a song marked "mashup" is
+        // still an arrow.
         let expected = [
             "Overpass > Firelight", "Night Ferry -> Sundial (long blend)🔥",
             "Weekender → Satellite Hearts?", "Copper Sun > Morning Platform", "Low Orbit x Last Tram Home",
+            "Kiosk Lights > Neon Fjord mashup",
         ]
         let songs = ScreenshotSongs(pages: [ScreenshotRows.rows(in: screenshot)])
         #expect(songs.text == expected.joined(separator: "\n"))
         let parsed = songs.parsedNotes(linkInOrder: false)
         #expect(parsed.links.map { link in [parsed.ref(link.from)?.raw, parsed.ref(link.to)?.raw] } == [
             ["Overpass", "Firelight"], ["Night Ferry", "Sundial"], ["Weekender", "Satellite Hearts"],
-            ["Copper Sun", "Morning Platform"], ["Low Orbit", "Last Tram Home"],
+            ["Copper Sun", "Morning Platform"], ["Low Orbit", "Last Tram Home"], ["Kiosk Lights", "Neon Fjord"],
         ])
-        #expect(parsed.links.map(\.kind) == [.transition, .transition, .transition, .transition, .mashup])
+        #expect(parsed.links.map(\.kind) == [.transition, .transition, .transition, .transition, .mashup, .mashup])
         #expect(parsed.links[1].notes == [.text("long blend")])
         #expect(parsed.links[1].rating == 1)
         #expect(parsed.links[2].tentative)
         let linked = songs.parsedNotes(linkInOrder: true)
         #expect(Array(linked.links.prefix(parsed.links.count)) == parsed.links)
         #expect(linked.links.count == parsed.refs.count - 1)
+    }
+
+    @Test("Collaborations in a dashed list are one song by both artists, never a mashup; an arrow is still a link")
+    func collaborations() {
+        let screenshot = page([
+            "Mira Vale x Odd Harbour - Lantern Road", "Lumen Hall vs Static Orchard - Copper Skyline",
+            "Noor + Ellis - Undertow", "Kasia Wrona - Spätkauf at Six", "Overpass > Firelight",
+        ].map { ([($0, 60)], 1) })
+        let songs = ScreenshotSongs(pages: [ScreenshotRows.rows(in: screenshot)])
+        #expect(songs.songs.map(\.line) == [
+            "Mira Vale & Odd Harbour - Lantern Road", "Lumen Hall & Static Orchard - Copper Skyline",
+            "Noor & Ellis - Undertow", "Kasia Wrona - Spätkauf at Six", "Overpass > Firelight",
+        ])
+        let parsed = songs.parsedNotes(linkInOrder: false)
+        #expect(parsed.refs.map(\.raw) == [
+            "Mira Vale & Odd Harbour - Lantern Road", "Lumen Hall & Static Orchard - Copper Skyline",
+            "Noor & Ellis - Undertow", "Kasia Wrona - Spätkauf at Six", "Overpass", "Firelight",
+        ])
+        #expect(parsed.links.map(\.kind) == [.transition])
+    }
+
+    @Test("A line goes to Paste Notes whole for an arrow, or a mashup with no dash; with a dash it's a collaboration")
+    func noteLinks() {
+        let kept = [
+            ("1. Overpass > Firelight", "Overpass > Firelight"), ("Night Ferry -> Sundial (long blend)", "Night Ferry -> Sundial (long blend)"),
+            ("Weekender → Satellite Hearts?", "Weekender → Satellite Hearts?"), ("Copper Sun » Morning Platform", "Copper Sun » Morning Platform"),
+            ("Kiosk Lights > Neon Fjord mashup", "Kiosk Lights > Neon Fjord mashup"), ("Lantern Road (> Night Bus Home?)", "Lantern Road (> Night Bus Home?)"),
+            ("5. Low Orbit x Last Tram Home", "Low Orbit x Last Tram Home"), ("Night Ferry vs Glasshouse", "Night Ferry vs Glasshouse"),
+            // Kept whole too, but as a mashup with no number or length on its line it isn't a song (`aloneIsNotASong`).
+            ("Help / Support", "Help / Support"),
+        ]
+        for (raw, line) in kept {
+            #expect(ScreenshotText.noteLink(raw) == line, "\(raw)")
+        }
+        #expect(ScreenshotText.isTransition("Kiosk Lights > Neon Fjord mashup"))
+        #expect(!ScreenshotText.isTransition("Night Ferry vs Glasshouse"))
+        for text in [
+            "Mira Vale x Odd Harbour - Lantern Road", "2. Lumen Hall vs Static Orchard - Copper Skyline", "Noor + Ellis - Undertow",
+            "Armin van Buuren vs Vini Vici - Great Spirit", "Back in Black - AC/DC", "Lantern Road mashup", "Lantern Road",
+        ] {
+            #expect(ScreenshotText.noteLink(text) == nil, "\(text)")
+        }
+    }
+
+    @Test("\" vs \" with no dash stays Paste Notes' mashup; with a dash it's one song by both artists")
+    func mashupOrCollaboration() {
+        let songs = ScreenshotSongs(pages: [ScreenshotRows.rows(in: page([
+            ([("1. Night Ferry vs Glasshouse", 60)], 1),
+            ([("2. Armin van Buuren vs Vini Vici - Great Spirit", 60)], 1),
+        ]))])
+        #expect(songs.songs.map(\.line) == ["Night Ferry vs Glasshouse", "Armin van Buuren & Vini Vici - Great Spirit"])
+        let parsed = songs.parsedNotes(linkInOrder: false)
+        #expect(parsed.refs.map(\.raw) == ["Night Ferry", "Glasshouse", "Armin van Buuren & Vini Vici - Great Spirit"])
+        #expect(parsed.links.map(\.kind) == [.mashup])
     }
 
     @Test("A complete link is its own signal on a short page, while plain words still need one")
@@ -367,12 +425,73 @@ struct ScreenshotLineTests {
         #expect(lines(page(Array(tracks.prefix(2)), step: 56)) == ["Kalimba Rain - Tunde Akin"])
     }
 
+    @Test("A row's length grouped onto its artist's line leaves the artist with its title, number read or missed")
+    func lengthOnTheArtistLine() {
+        let tracks: [(cells: [(String, CGFloat)], contrast: Double)] = [
+            ([("1", 60), ("Kalimba Rain", 130), ("3:41", 940)], 1),
+            ([("Tunde Akin", 130)], 0.6),
+            // The number read, the length grouped with the artist.
+            ([("2", 60), ("Night Bus Home", 130)], 1),
+            ([("Odd Harbour", 130), ("5:48", 940)], 0.6),
+            // No number read, the length on the title's line: the missed-number rule.
+            ([("Copper Skyline", 130), ("4:05", 940)], 1),
+            ([("Lumen Hall", 130)], 0.6),
+            // No number read and the length grouped with the artist.
+            ([("Neon Fjord", 130)], 1),
+            ([("Pelle Kvist", 130), ("5:59", 940)], 0.6),
+            // No number read before a title that starts with one.
+            ([("7 Rings", 130), ("2:58", 940)], 1),
+            ([("Tide Index", 130)], 0.6),
+            ([("6", 60), ("Saltwater Radio", 130), ("4:31", 940)], 1),
+            ([("Ama Quaye", 130)], 0.6),
+        ]
+        #expect(lines(page(tracks, step: 56)) == [
+            "Kalimba Rain - Tunde Akin", "Night Bus Home - Odd Harbour", "Copper Skyline - Lumen Hall",
+            "Neon Fjord - Pelle Kvist", "7 Rings - Tide Index", "Saltwater Radio - Ama Quaye",
+        ])
+        // A numbered list whose numbers Vision read with their titles keeps them: "12 Lantern Road" is row 12.
+        let merged: [(cells: [(String, CGFloat)], contrast: Double)] = [
+            ([("11 Kalimba Rain", 60), ("3:41", 940)], 1), ([("Tunde Akin", 130)], 0.6),
+            ([("12 Lantern Road", 60), ("6:12", 940)], 1), ([("Mira Vale", 130)], 0.6),
+            ([("13", 60), ("Night Bus Home", 130), ("5:48", 940)], 1), ([("Odd Harbour", 130)], 0.6),
+        ]
+        #expect(lines(page(merged, step: 56)) == [
+            "Kalimba Rain - Tunde Akin", "Lantern Road - Mira Vale", "Night Bus Home - Odd Harbour",
+        ])
+    }
+
+    @Test("Vision's boxes: a length a little under the row's middle joins the artist's line, and still reads with its row")
+    func lengthGroupedWithTheArtist() {
+        // Points at 3x: 16 pt boxes, the artist 56 px under its title, rows 150 px apart. Each row's length sits
+        // 6 px under the row's middle, 34 px from the title's middle and 22 from the artist's.
+        func text(_ text: String, _ x: CGFloat, _ y: CGFloat, contrast: Double = 1) -> ScreenText {
+            ScreenText(text: text, confidence: 1, frame: CGRect(x: x, y: y, width: CGFloat(text.count) * 22, height: 48), contrast: contrast)
+        }
+        let texts = [
+            text("1", 60, 300), text("Kalimba Rain", 130, 300), text("3:41", 940, 300), text("Tunde Akin", 130, 356, contrast: 0.6),
+            text("2", 60, 450), text("Night Bus Home", 130, 450), text("5:48", 940, 484), text("Odd Harbour", 130, 506, contrast: 0.6),
+            text("Copper Skyline", 130, 600), text("4:05", 940, 634), text("Lumen Hall", 130, 656, contrast: 0.6),
+            text("4", 60, 750), text("Neon Fjord", 130, 750), text("5:59", 940, 750), text("Pelle Kvist", 130, 806, contrast: 0.6),
+        ]
+        let grouped = Line.group(texts.compactMap { Cell($0) }).map { $0.cells.map(\.text) }
+        #expect(grouped.contains(["Odd Harbour", "5:48"]))
+        #expect(grouped.contains(["Lumen Hall", "4:05"]))
+        let page = ScreenTextPage(size: CGSize(width: 1179, height: 2556), texts: texts)
+        #expect(lines(page) == [
+            "Kalimba Rain - Tunde Akin", "Night Bus Home - Odd Harbour", "Copper Skyline - Lumen Hall", "Neon Fjord - Pelle Kvist",
+        ])
+    }
+
     @Test("A line with no artist is a song only when its row shows a track: a number, a length, a key or BPM")
     func aloneIsNotASong() {
         let menu = ["Give a Friend Two Weeks of Pro", "Support", "Privacy Policy", "Terms of Use", "Restore Purchases", "Redeem Code"]
         #expect(lines(page(menu.map { ([($0, 60)], 1) })).isEmpty)
         let chat = ["hey are you still playing Lumen", "yes, doors at 10 and I'm on at midnight", "Hey, Theo", "see you there"]
         #expect(lines(page(chat.map { ([($0, 60)], 1) })).isEmpty)
+        // A menu's " / ", " + " and " vs " read as a mashup, but with no number or length on the line (as a title
+        // alone needs) they're words.
+        let pairedMenu = ["Account", "Help / Support", "Terms / Privacy", "Import + Export", "Light vs Dark"]
+        #expect(lines(page(pairedMenu.map { ([($0, 60)], 1) })).isEmpty)
 
         let titles = ["Lantern Road", "Night Bus Home", "Copper Skyline", "Neon Fjord"]
         // A length after each.

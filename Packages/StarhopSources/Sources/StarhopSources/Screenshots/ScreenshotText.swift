@@ -180,10 +180,27 @@ enum ScreenshotText {
 
     // MARK: - Lines
 
-    /// Keep the OCR line as written when Paste Notes reads a link from it.
+    /// The line as written, its list number gone, when Paste Notes reads a link from it and should get it whole:
+    /// a transition, an arrow between songs ("1. Overpass > Firelight", "Night Ferry -> Sundial", "Weekender →
+    /// Satellite Hearts?"), and a mashup written as Paste Notes writes one, " x ", " vs ", " + " or " / " between
+    /// songs with no dash ("5. Low Orbit x Last Tram Home"). With a dash between artist and title, the same
+    /// separators join a collaboration's artists ("Mira Vale x Odd Harbour - Lantern Road"): that line is one song
+    /// by both (`PasteLine.song`), so nil.
     static func noteLink(_ raw: String) -> String? {
         let text = listNumber(raw)?.rest ?? raw
-        return NotesParser.parse(notes: [text]).links.isEmpty ? nil : text
+        if isTransition(text) { return text }
+        return dashSplit(text) == nil && !NotesParser.parse(notes: [text]).links.isEmpty ? text : nil
+    }
+
+    /// Whether Paste Notes reads a transition from the line: an arrow between songs, or a "(> song?)" idea. An
+    /// arrow into a song marked "mashup" ("Overpass > Firelight mashup") is still an arrow.
+    static func isTransition(_ text: String) -> Bool {
+        func hasTransition(_ text: String) -> Bool {
+            NotesParser.parse(notes: [text]).links.contains { $0.kind == .transition }
+        }
+        // The marker turns its arrow's link into a mashup; without it the arrow reads as the transition it is.
+        let unmarked = text.replacing(/\s+mash-?up\b/, with: "")
+        return hasTransition(text) || (unmarked != text && hasTransition(unmarked))
     }
 
     /// A list number at the start of a line ("1. ", "01 ", "12) ") and the rest.

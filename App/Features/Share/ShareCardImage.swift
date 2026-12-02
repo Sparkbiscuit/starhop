@@ -33,18 +33,22 @@ struct ShareCardImage: CardFile {
         let framed = card.isPath
             ? band : CGRect(x: nameless.minX, y: nameless.minY, width: nameless.width, height: nameless.height)
         var link: URL?
+        // The link's places and aspect are on the band the stars were framed into, so a set's top and bottom stars sit
+        // 24 pt in from its ends, as every link's do, not on them (`CardCamera.linkPlace`).
+        let linkBand = MapRect(x: framed.minX, y: framed.minY, width: framed.width, height: framed.height)
         let rendered = await CardRenderer.render(
             songIDs: card.songIDs, band: framed, showNames: card.isPath, zoomsOutFreely: !card.isPath,
             in: library, locale: locale, flag: "StarhopShareCard",
             onPlaced: { model, skyScale in
-                // Each star's place on the card's map band, 0 to 1, for the link: the sky drawn at the render's scale.
+                // Each star's place on that band, 0 to 1, for the link: the sky drawn at the render's scale.
                 let places = card.songIDs.map { id -> MapPoint? in
-                    guard let point = model.screenPoint(of: id), band.width > 0, band.height > 0 else { return nil }
-                    return MapPoint(
-                        x: (point.x * skyScale - band.minX) / band.width, y: (point.y * skyScale - band.minY) / band.height
-                    )
+                    model.screenPoint(of: id).flatMap {
+                        CardCamera.linkPlace(MapPoint(x: $0.x * skyScale, y: $0.y * skyScale), in: linkBand)
+                    }
                 }
-                link = card.link(places: Array(places.prefix(SharedLink.songLimit)), aspect: band.height / band.width, in: library)
+                link = card.link(
+                    places: Array(places.prefix(SharedLink.songLimit)), aspect: linkBand.height / linkBand.width, in: library
+                )
             }
         ) { model, skyScale in
             ShareCardView(card: card, layout: layout, model: model, notation: notation, skyScale: skyScale)

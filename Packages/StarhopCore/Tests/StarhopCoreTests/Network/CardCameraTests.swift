@@ -170,4 +170,32 @@ struct CardCameraTests {
         // The band's middle doesn't move: the camera centres the stars on the same line either way.
         #expect(CardCamera.namelessBand(Self.setBand).midY == Self.setBand.midY)
     }
+
+    @Test("A set's link places are on the band its stars were framed into: 24 pt in from its ends, at the card's shape")
+    func setLinkPlaces() throws {
+        let usual = 1.0
+        let framed = CardCamera.namelessBand(Self.setBand)
+        let framing = CardCamera.frame(
+            box: Self.setBox, usual: usual, names: [], band: framed, margin: Self.margin, zoomsOutFreely: true
+        )
+        // The box's top-left and bottom-right stars where the card draws them: the framing's centre in the band's
+        // middle, scale × usual points to a layout unit.
+        let k = framing.scale * usual
+        let onCard = [
+            MapPoint(x: Self.setBox.minX, y: Self.setBox.minY), MapPoint(x: Self.setBox.maxX, y: Self.setBox.maxY),
+        ].map { MapPoint(x: framed.midX + ($0.x - framing.center.x) * k, y: framed.midY + ($0.y - framing.center.y) * k) }
+        let places = try onCard.map { try #require(CardCamera.linkPlace($0, in: framed)) }
+        // The top and bottom stars sit 24 pt in from the ends, as every link's places do. Against the card's map band
+        // they'd sit on 0 and 1, the band's edges.
+        #expect(abs(places[0].y - CardCamera.endInset / framed.height) < 1e-9)
+        #expect(abs(places[1].y - (1 - CardCamera.endInset / framed.height)) < 1e-9)
+        #expect(places.allSatisfy { (0...1).contains($0.x) })
+        #expect(abs(try #require(CardCamera.linkPlace(onCard[0], in: Self.setBand)).y) < 1e-9)
+        // Drawn in a band of the link's aspect, as the shared sheet and page draw them, the places keep the card's shape.
+        let aspect = framed.height / framed.width
+        let placedSlope = (places[1].y - places[0].y) * aspect / (places[1].x - places[0].x)
+        let drawnSlope = (onCard[1].y - onCard[0].y) / (onCard[1].x - onCard[0].x)
+        #expect(abs(placedSlope - drawnSlope) < 1e-9)
+        #expect(CardCamera.linkPlace(onCard[0], in: MapRect(x: 0, y: 0, width: 0, height: 100)) == nil)
+    }
 }
