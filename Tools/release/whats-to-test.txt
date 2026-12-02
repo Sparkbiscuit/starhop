@@ -1,5 +1,6 @@
 1.0.1, the store build that goes to App Review.
 Share card: Find a Path's Share button, or a set's Share menu > Star Map (Image). It's a 1080 x 1920 picture of your path or set on the Star Map, free for everyone. Try it into Instagram Stories, Messages and AirDrop; the message carries the store link.
 Ratings are one star now, lit a point at a time. Tap a point to set it, tap it again to clear.
+Favorites are a heart now (the Star button was easy to mix up with the rating star).
 Booth v3.1: the map band, the cue sheet with times, your note as you wrote it, and Mixed In as a crossfader (drag it, or Command-Return with a keyboard).
 The new wordmark in About, and as the iPad sidebar's title.
