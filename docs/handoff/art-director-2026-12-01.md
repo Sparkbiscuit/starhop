@@ -97,6 +97,7 @@ The latest state; 3.1 onwards is the first art director's account, kept for its 
 - **The Mac's six store frames: shot** from d532254 while Nick's Mac was free (`.claude/worktrees/ad-mac/build/storeshots/raw/mac/`), not yet composed. The demo's four long titles were shortened (5de3b91) because Keys cut them; reshoot nothing on the Mac unless a frame fails composing.
 - **The share card: passed** (share-card.md, "The gate"); its fixes landed at 0004344, and 40391ef keeps paths at the 0.65x floor.
 - **The store screenshots, Frame B and the social pair: passed and with Nick** (2026-12-01, late night; sheets in `build/nick-review/1.0.1/`). Composed in `build/storeshots/out/` (iPhone 6.3 and 6.9, iPad 13, Mac); the lead uploads on his yes. Owed: the iPad's 03-set again once the favourite heart is on main (rating-mark.md, the star means the rating only).
+- **1.1 (Nick: submit Thursday, Dec 4):** the four specs are written (7fd4f24, 5d7c3de): share-links.md, sample-sky.md, pair-card.md, screenshot-import.md, in that order of urgency. Thursday also brings marketing's three custom product pages (requests, notes, beginners): their first three frames each, captions finalized with the frames. Gate each through its Debug flag as it lands; the 1.1 store frames on the final code Thursday. Booth's landscape and the fader's overshoot are in 1.1 too (art-gaps 16, 18).
 - **take.sh's throwaway wait,** 8 s to 15, once take.sh is on main (it's mine; the lead merges).
 
 ### 3.1 Tonight's state (2026-12-01, night)
