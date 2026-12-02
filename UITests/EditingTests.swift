@@ -176,11 +176,13 @@ final class EditingTests: StarhopUITestCase {
         XCTAssertEqual(ratingValue(app), "Not rated", "after tapping the current point again")
         tapRatingPoint(2, in: app)
         XCTAssertEqual(ratingValue(app), "Rated 2 of 5", "after tapping the second")
+        // Right after the rating, not after the map's checks: the preview is 30 seconds from launch, and the
+        // checks below took the run to 34 s of it, so a second's slack decided the test (2026-12-02).
+        XCTAssertTrue(app.buttons["Pause Preview"].firstMatch.exists, "the preview should still be playing")
 
         XCTAssertNil(appAnswers(app), "the app after rating beside a playing preview")
         let problems = try mapShortfalls(app, around: "Wasted", focusCard: "Wasted, Tiësto, Matthew Koma. ", minimumCards: 4)
         XCTAssertTrue(problems.isEmpty, "the map after rating in the inspector: " + problems.joined(separator: "; "))
-        XCTAssertTrue(app.buttons["Pause Preview"].firstMatch.exists, "the preview should still be playing")
     }
 
     // MARK: - iPhone: a Song page over the map
