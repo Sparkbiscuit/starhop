@@ -1816,7 +1816,24 @@ final class NetworkModel {
         // The lit stars sit 30 pt in from the sides and 24 pt from the band's top and bottom, so a name under the
         // lowest star clears the list (the art director's gate, 2026-12-01).
         let room = band.insetBy(dx: 30, dy: 24)
-        let horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
+        var horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
+        // A path's names sit centred under or over their stars and are always drawn, so the names, not only the
+        // stars, have to fit inside the card's 22 pt margins: a long name on an end star ran off the card's edge
+        // (the Nick pass, 2026-12-01). Names scale with the card, so the fit is on the names' extent too, and the
+        // camera centres that extent. In the camera's units at zoom 1: a star at x * usual, its name w wide.
+        var midX = box.midX
+        if showNames {
+            let extents = routeIndices.map { i -> (Double, Double) in
+                let half = Double(labelSize(titles[looks[i].id] ?? "").width) / 2
+                return (positions[i].x * usual - half, positions[i].x * usual + half)
+            }
+            let left = extents.map(\.0).min() ?? 0
+            let right = extents.map(\.1).max() ?? 0
+            if right > left {
+                horizontal = min(horizontal, Double(band.width - 2 * ShareCardLayout.margin) / (right - left))
+                midX = (left + right) / 2 / usual
+            }
+        }
         let vertical = box.height > 0 ? room.height / (box.height * usual) : 1.2
         let scale = min(1.2, max(zoomsOutFreely ? 0 : 0.65, min(horizontal, vertical)))
         viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))
@@ -1824,7 +1841,7 @@ final class NetworkModel {
         stillBaseZoom = usual
         zoom = 1
         center = MapPoint(
-            x: box.midX - (band.midX / scale - viewport.safeCenter.x) / usual,
+            x: midX - (band.midX / scale - viewport.safeCenter.x) / usual,
             y: box.midY - (band.midY / scale - viewport.safeCenter.y) / usual
         )
         updateEmphasis(immediately: true)
