@@ -15,8 +15,8 @@ Real names: Nick, Dec 2, "I wouldn't put real artist names in app review stuff, 
 
 - **The image:** the crate's sky from the Star Map with the famous set lit as the route (Links or Keys view, whichever reads better), 4:5 for Instagram and X, plus the set's share card when the route is the story. No logo on the sky itself; the share card already carries "Made with Starhop".
 - **The caption is the facts, plainly:** "[DJ] at [event or venue], [year], lit through [n] tracks from [m] of their [year] sets." One line of observation can follow if it's true and interesting ("Nine of the first ten stay within one step of 8A"). No pitch in the caption, no "AI", no exclamation marks.
-- **Every post's first reply or comment** (X, Instagram) or the post body (Reddit) says what it is: "Made with Starhop, the app I'm building. Keys from Beatport." plus the short link.
-- **Accuracy:** each key and BPM comes from a named source (Beatport, Tunebat or similar), noted in the CSV. Leave a song keyless rather than guess. Never claim the DJ used Starhop or endorses it. No album art (the sky has none).
+- **Every post's first reply or comment** (X, Instagram) or the post body (Reddit) says what it is: "Made with Starhop, the app I'm building. Keys and BPMs from Spotify's analysis." plus the short link.
+- **Accuracy:** each key and BPM comes from a named source, noted in the CSV. Research on Dec 2 used SongBPM (Spotify's analysis; Tunebat, Beatport, Musicstax and 1001tracklists all block automated reading), checked against AcousticBrainz where it had the song, with disagreements marked DISPUTED. Leave a song keyless rather than guess. Never claim the DJ used Starhop or endorses it. No album art (the sky has none).
 
 ## Where and how often
 
@@ -38,4 +38,12 @@ Nick approves the format once, on the first sky. After that, skies ride in the b
 
 ## The first sets
 
-Picked by research on Dec 2 (CSV paths in build/marketing/sets/). The first sky goes to Nick for his yes on the format; then one a day or every other day.
+Picked by research on Dec 2; CSVs in build/marketing/sets/ (git-ignored). The first sky goes to Nick for his yes on the format; then one a day or every other day.
+
+| Set | Crate | Songs, transitions | Route | Notes |
+|---|---|---|---|---|
+| Fred again.., Boiler Room London, 2022 | Electric Forest, Montreux, All Points East (2022) | 45, 59 | 23 stops, 7 shared with the crate | Three unidentified tracks, starred as ID, ID 2, ID 3, keyless. One track by an artist whose name is all glyphs: check it renders. |
+| Swedish House Mafia, Ultra Miami, 2013 (the One Last Tour finale) | Ultra weekend 1, the LA live album (2013) | 47, 70 | 36 stops, 33 shared | The richest web. Raise Your Hands (artist unknown) and the Silhouettes remix are keyless. |
+| Daft Punk, Alive 2007, Bercy | Coachella 2006, Lollapalooza 2007 | 29, 32 | 31 stops, 28 shared | Every tour date played nearly the same set, so the crate adds little: likely a Keys-view picture of the route round the wheel. Keys are the studio versions; the live medleys' own keys are in the CSV's notes. |
+
+Disputed keys (SongBPM vs AcousticBrainz, SongBPM kept): Greyhound, Heart Is King, Robot Rock, Together, Resurrection, Teenage Crime. Some BPMs look like detection errors (Oh Yeah 177, Superheroes 141, Human After All 136, Steam Machine 92); they don't change a sky, but don't quote them.
