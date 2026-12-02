@@ -56,7 +56,12 @@ struct SocialPost: View {
             let w = size.width, h = size.height
             let top = tall ? (h - 1350) / 2 : 0.0   // the 4:5 window inside the cover
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Ink.night))
-            if let img = loadImage("\(rawRoot)/banner/\(tall ? "social-cover-sky" : "social-still-sky").png") {
+            // The sky is rendered at 2160 x 4800 with clear night above the constellation (banners.txt), and cropped at
+            // half scale so the caption sits in that clear night, never on a star (nothing behind a caption: Nick, twice),
+            // with the lit route in the lower half. The cover adds the lockup above and keeps the route clear of a reel's
+            // own text at the bottom.
+            let crop = tall ? CGRect(x: 0, y: 260, width: 2160, height: 3840) : CGRect(x: 0, y: 640, width: 2160, height: 2700)
+            if let sky = loadImage("\(rawRoot)/banner/social-sky.png"), let img = sky.cropping(to: crop) {
                 ctx.draw(Image(decorative: img, scale: 1), in: CGRect(origin: .zero, size: size))
             } else {
                 drawFarStars(&ctx, size: size, seed: 71, boost: 2.4, density: 1.2)
