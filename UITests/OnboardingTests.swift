@@ -35,8 +35,9 @@ final class OnboardingTests: StarhopUITestCase {
                 next.tap()
             }
         }
-        // Page 4's ways in, in the house order; djay is the Mac's.
-        for way in ["jot", "appleMusic", "pasteNotes", "file"] {
+        // Page 4's ways in, in the house order; djay is the Mac's. Read Screenshots (1.1) was dropped once by a
+        // merge that rewrote the list, so every way in is checked here, then Explore a Sample Sky last.
+        for way in ["jot", "appleMusic", "pasteNotes", "screenshots", "file", "sample"] {
             XCTAssertTrue(byID(app, "onboarding.row.\(way)").exists, "page 4 offers \(way)")
         }
         XCTAssertFalse(byID(app, "onboarding.row.djay").exists, "djay is only on the Mac")
