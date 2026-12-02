@@ -48,11 +48,11 @@ Apple: nearly 65% of downloads happen right after a search. The page is the only
 
 - **Keywords** (iOS, 98 of 100): `bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,set,wheel`. Keep for now. After two weeks of data, drop any keyword with impressions and no downloads; candidates to test: `mix`, `playlist`, `camelot` (dropped over a trademark worry; revisit only if the lead judges the review risk low). Never other apps' names.
 - **Screenshot captions** for 1.0.1 carry search words ("Plan a DJ set", "Know what to play next", "BPM and key on every song", "Find the way to any request"). Whether Apple indexes caption text is unproven; it costs nothing.
-- **Custom product pages** (up to 70; keywords can be assigned per page): build three for 1.0.1: Requests (Booth first), Notes (Paste Notes first), Beginners (Try Next first). Each video series links to its page with its own campaign token.
+- **Custom product pages** (up to 70; keywords can be assigned per page): three, with 1.1 (docs/plans/1.1.md): Requests for The Route (`ct=series-route`), Notes for Notes to Night Sky (`ct=series-notes`), Beginners for Will These Mix? and Learning in Public (`ct=series-mix`). Each series links to its page with its token plus `&ppid=` once the lead has the page IDs.
 - **Product Page Optimization:** the Frame B test Nick approved starts with 1.0.1, 30 days.
 - **Promotional text** rotates (app-store/listing.md has launch, New Year's Eve and semester versions).
 - **Ratings:** the in-app prompt already waits for a good moment (research/06). Nick personally asks the first real users, his DJ friends included, to rate honestly, with nothing in return. Target: 10 ratings averaging 4.5+ in 30 days.
-- **Student offer:** a public `STUDENT` code with today's student terms, on the site and in bios, instead of emailing support.
+- **Student offer:** the public `STUDENT` code, live since Dec 1: "Two weeks free, then $14.99 for your first year" (Pro Yearly, about half price). In bios, captions and, after Nick's yes on the deploy, the site, instead of emailing support. Redeem link and terms: operations.md.
 - **Featuring:** after Dec 8 to 15, nominate the 1.0.1 update (or the January update) two or more weeks ahead, with the student-developer angle, the Star Map, iPad and Mac, and accessibility.
 
 ### 5.2 Nick's short videos (rank 2; $0; about 15 minutes of his time a week, an hour if on camera)
@@ -109,7 +109,7 @@ Free tools only (native schedulers or Buffer free, F5Bot, Google Alerts, PullPus
 
 | Phase | Dates | What happens |
 |---|---|---|
-| Set up | Dec 1 to 6 | X and YouTube profiles done; TikTok and Instagram from Nick's phone; STUDENT code; 1.0.1 captions; Nick films the first three episodes; moderator notes for launch-week subreddits in the first Sunday email |
+| Set up | Dec 1 to 6 | X and YouTube profiles done; TikTok and Instagram from Nick's phone; STUDENT code (live Dec 1); 1.0.1 captions; Nick films the first three episodes; moderator notes for launch-week subreddits in the first Sunday email |
 | Launch week | Dec 7 to 13 | An episode every other day; the share card once 1.0.1 is out; Campus Hub; launch posts where moderators said yes; review replies; featuring window Dec 8 to 15; 1.0.1 ships when it passes |
 | Finals | Dec 14 to 18 | Nick's load drops to the Sunday email; queued episodes keep posting; creator gifting |
 | Winter break | Dec 19 to Jan 10 | Nick's main filming window: key mixing, New Year's Eve, the road to his first party; press pitches once ratings exist; the Apple Ads credit test |
