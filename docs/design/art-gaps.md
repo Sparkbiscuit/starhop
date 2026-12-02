@@ -58,3 +58,16 @@ Asked for at the light and large-text gate (2026-11-17), unseen so far:
 - **Gold toolbar glyphs on iPhone and iPad, monochrome on the Mac.** Each is its platform's default with the app's tint.
 - **Flames in light mode stay `starGold`** (1.8:1 on the light page, as a shape). The count reads as gold shapes, VoiceOver reads the rating, and `goldText` would turn them brown.
 - **A transition sheet opened over the Map is night in light mode.** It follows the kept departure: while the Map shows, the whole window is night. Opened from Sets or Library, it follows the system.
+
+## The Booth gate (2026-12-02): 17 passes, 15 with one change
+
+At main 7860d984, from the builder's gate (booth-11 worktree, build/gate-booth-11/: the App Preview's booth-mix take recorded frame by frame, and the band at the default size and AX3).
+
+- **17, Mixed In: passes.** No two words overlap in any frame: 77 on the phone, 74 on the iPad. The old Now, Up Next and options fade where they stand. The sheet is empty for about 40 ms on the phone and 50 on the iPad, which reads as a cut, not a blink. Then the new Now rises from Up Next's place, the list moves up, and "Pick what's next" comes last. The App Previews keep their take; the four frames of overlap at 21 s aren't worth a re-record.
+- **15, the band's names: passes on the route and the planned hop, with one change to how a spot is chosen.** No name crosses either line at the default size or AX3. The knockout stays: the options' lines (and the gold hop) are cut 3 pt round a name, as the Wheel cuts round its codes. The stray dust under a name stays hidden too. What changes:
+  - **Choose the spot that cuts least.** Today the name takes the first spot clear of the route and the planned hop, in order. Instead, of the spots clear of the route, the planned hop, the other name and the band's bottom 12 pt, take the one that covers no option's star and cuts the least line length, with ties going in the present order. At the default size, "Golden Mile" over its star cuts nearly all of the dashed line to the far option, leaving a stub at its star.
+  - **An option's star is never hidden** while there's a spot that doesn't cover it. Only the night's own dust goes under a name freely. At AX3 with Up Next on, two options' stars (under "Lanterns" and under "Golden Mile") went undrawn, so the band showed six of the list's eight options. Covering one is the last resort, when every spot covers one.
+  - Gate: the same four band shots, plus the gold hop mid-Mixed In.
+- **Also for 1.1, the same family:**
+  - **Picking an option after a mix.** The new Up Next comes in over "Pick what's next" as it fades, and that happens on nearly every pick of the night. Use 17's order: "Pick what's next" is gone by 0.15 s, then Up Next comes in.
+  - **Stars over Now's title.** The band's stars and lines slide over the top of Now's title during the camera move, and at rest dust touches its capitals. The band's sky (stars and lines, not the names) fades to nothing over its bottom 24 pt, as the Star Map's edges fade (gap 1), so nothing of the sky touches the cue sheet's type, moving or still.
