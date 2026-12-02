@@ -319,6 +319,8 @@ struct MapLayers: View {
             .accessibilityElement(children: .ignore)
             // The ghost is hidden from VoiceOver, so its cards skip the work of their labels.
             .accessibilityLabel(Text(verbatim: isLive ? label(card, song: song, isPlaying: playing) : ""))
+            // Voice Control answers to the card's title, not its whole spoken line.
+            .accessibilityInputLabels([Text(verbatim: song.display.title)])
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { model.tap(card, app: app) }
             .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: playing))) { player.toggle(song) }
@@ -479,6 +481,7 @@ struct MapLayers: View {
                 }
             }
             .accessibilityLabel(Text(verbatim: isLive ? MapText.suggestionLabel(song, side: suggestion.side, result: result) : ""))
+            .accessibilityInputLabels([Text(verbatim: song.display.title)])
             .accessibilityHint(Text(.mapSuggestionHint))
             .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: playing))) { player.toggle(song) }
             .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }

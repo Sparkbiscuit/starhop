@@ -247,6 +247,8 @@ struct StatStrip: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityHint(Text(.statCorrectHint))
+        // Voice Control: the code the badge shows ("tap 10B"), or Key.
+        .accessibilityInputLabels((song.effectiveKey.map { [Text(verbatim: KeyName.code($0))] } ?? []) + [Text(.statKey)])
         .accessibilityIdentifier("stat.key")
     }
 
@@ -308,6 +310,8 @@ struct StatStrip: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityHint(Text(.statCorrectHint))
+        // "Energy 6 of 10" to VoiceOver; the word the column shows to Voice Control.
+        .accessibilityInputLabels([Text(.statEnergy)])
         .accessibilityIdentifier("stat.energy")
     }
 

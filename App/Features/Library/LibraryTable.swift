@@ -558,6 +558,7 @@ struct LibraryTable: View {
             cell
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
+                .accessibilityInputLabels([Text(verbatim: song.display.title)])
                 .accessibilityActions { LibraryPreviewAction(song: song, player: player) }
         } else {
             cell

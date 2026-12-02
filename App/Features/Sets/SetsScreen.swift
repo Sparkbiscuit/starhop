@@ -249,6 +249,7 @@ struct SetsScreen: View {
                 .foregroundStyle(Color.primary)
         }
         .accessibilityIdentifier("sets.row.\(setlist.id)")
+        .accessibilityInputLabels([Text(verbatim: setlist.name)])
         .setRowInsets(margin: margin, top: 8, bottom: 8)
         .listRowBackground(Color.clear)
         .listRowSeparatorTint(.hairline)

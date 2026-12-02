@@ -161,6 +161,8 @@ private struct NoteReviewRow: View {
                 .menuStyle(.button)
                 .buttonStyle(.plain)
                 .accessibilityHint(Text(.pasteNotesMenuChoose))
+                // Voice Control answers to the match's title, as the row shows it.
+                .accessibilityInputLabels([Text(verbatim: row.title)])
                 .accessibilityIdentifier("pasteNotes.row.\(reference.id)")
             } else {
                 pending

@@ -459,6 +459,8 @@ struct RouteSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
+        // Voice Control: its title, not the title and the line under it.
+        .accessibilityInputLabels([Text(.routeSaveChain)])
         .accessibilityIdentifier("route.saveChain")
         #endif
     }
@@ -696,6 +698,9 @@ private struct RouteBetweenLine: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(.routeBetween))
         .accessibilityValue(name(between))
+        // Voice Control can't swipe it up or down: "tap Songs Between" steps to the next word, as a press on
+        // the rating star steps its rating.
+        .accessibilityAction { withAnimation(Motion.standard.current) { between = (between + 1) % 5 } }
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: between = min(4, between + 1)
@@ -808,6 +813,8 @@ private struct RouteSongLine: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: spokenEnd))
+                    // Voice Control: the title the end shows, or its word (From, To).
+                    .accessibilityInputLabels([Text(verbatim: song.display.title)] + (endWord.map { [Text($0)] } ?? []))
                     .accessibilityValue(Text(verbatim: spokenFacts))
                     .accessibilityHint(Text(.routePickSong))
                     .accessibilityIdentifier(role == .from ? "route.from" : "route.to")
@@ -822,6 +829,7 @@ private struct RouteSongLine: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: spokenNames))
+                .accessibilityInputLabels([Text(verbatim: song.display.title)])
                 .accessibilityValue(Text(verbatim: spokenFacts))
                 .accessibilityHint(Text(player.toggleLabel(for: song, playing: isPlaying)))
             } else {
@@ -1119,6 +1127,8 @@ private struct RouteHopLine: View {
         HStack(spacing: 4) {
             Image(systemName: "checkmark")
                 .imageScale(.small)
+                // The word says it; the tick would read as "Selected".
+                .accessibilityHidden(true)
             Text(.routeHopJotted)
         }
         .font(.system(size: type.hop, weight: .semibold))

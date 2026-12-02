@@ -157,6 +157,8 @@ struct TransitionEditor: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(.commandBackTo(song.display.title)))
+        // Voice Control: the title it shows, or Back.
+        .accessibilityInputLabels([Text(verbatim: song.display.title), Text(.commandBackTo(song.display.title)), Text(.commandBack)])
         .help(Text(.commandBackTo(song.display.title)))
         .accessibilityIdentifier("inspector.backToSong")
     }

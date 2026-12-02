@@ -334,8 +334,10 @@ private struct SharedSongRow: View {
         switch match {
         case .inLibrary?:
             HStack(spacing: 4) {
+                // The words say it: the tick read as the row's being selected ("Selected, Low Tide…").
                 Image(systemName: "checkmark")
                     .font(.caption2.weight(.semibold))
+                    .accessibilityHidden(true)
                 Text(.sharedInLibrary)
             }
             .font(.footnote)

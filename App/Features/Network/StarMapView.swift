@@ -880,6 +880,8 @@ private struct StarAccessibilityElement: View {
                 .position(x: star.frame.midX, y: star.frame.midY)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: isPlaying ? NetworkText.playing(label) : label))
+                // Voice Control answers to the star's name, as its label on the sky shows it.
+                .accessibilityInputLabels([Text(verbatim: song.display.title)])
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityAction { model.select(star.id) }
@@ -1055,6 +1057,8 @@ private struct StarNameplate: View {
             .buttonStyle(PressableButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: spoken))
+            // Voice Control: the title it shows, or what it does.
+            .accessibilityInputLabels([Text(verbatim: info.title), Text(.mapShowSong)])
             .accessibilityHint(Text(.mapShowSong))
             .accessibilityAddTraits(.isButton)
             // The combined element's own press, which a combined element loses (BoothOptionCard has the story).

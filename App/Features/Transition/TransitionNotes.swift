@@ -48,6 +48,8 @@ struct TransitionNotes: View {
         }
         .onSubmit { commit() }
         .onDisappear { commit() }
+        // A growing field drops its label: VoiceOver and Voice Control had only the placeholder.
+        .accessibilityLabel(Text(.songSectionNotes))
         .accessibilityIdentifier("transition.notes")
     }
 

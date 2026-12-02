@@ -728,6 +728,9 @@ struct JotSheet: View {
             .lineLimit(1...4)
             .focused($focus, equals: .notes)
             .onSubmit(save)
+            // A growing field drops its label: VoiceOver and Voice Control had only the placeholder, and nothing
+            // once a note was typed.
+            .accessibilityLabel(Text(.songSectionNotes))
             .accessibilityIdentifier("jot.notes")
         }
     }
@@ -1402,8 +1405,21 @@ private struct JotRowView: View {
             .foregroundStyle(Color.primary)
         }
         .buttonStyle(.plain)
+        // Voice Control answers to the row's first line, not everything it reads.
+        .accessibilityInputLabels([inputName])
         .accessibilityAddTraits(isHighlighted ? .isSelected : [])
         .accessibilityIdentifier("jot.row.\(row.id)")
+    }
+
+    /// The row's first line, as words.
+    private var inputName: Text {
+        switch row {
+        case let .song(song): Text(verbatim: song.display.title)
+        case let .catalog(candidate): Text(verbatim: candidate.title)
+        case let .playing(pick): Text(verbatim: pick.song.display.title)
+        case let .typed(title, _): Text(.jotAddTyped(title))
+        case let .idea(text): Text(.jotKeepAsIdea(text))
+        }
     }
 
     @ViewBuilder
@@ -1597,7 +1613,8 @@ private struct JotKeyMenu: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(.jotKeyLabel))
         .accessibilityInputLabels([keyText, Text(.jotKeyLabel)])
-        .accessibilityValue(Text(verbatim: played.map(KeyName.long) ?? ""))
+        // "2B, F sharp major": sharps and flats as words, as every key VoiceOver reads.
+        .accessibilityValue(Text(verbatim: played.map(KeyName.accessibilityLabel) ?? ""))
         .accessibilityIdentifier("jot.key")
     }
 }

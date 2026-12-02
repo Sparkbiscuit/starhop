@@ -50,6 +50,8 @@ struct SongRow: View {
                 .foregroundStyle(Color.primary)
             }
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            // Voice Control: "tap Wasted", the title the row shows, not the whole spoken line.
+            .accessibilityInputLabels([Text(verbatim: song.display.title)])
             #if os(iOS)
             .accessibilityActions { LibraryPreviewAction(song: song, player: player) }
             #endif

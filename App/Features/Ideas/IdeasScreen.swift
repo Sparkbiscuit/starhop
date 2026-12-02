@@ -435,6 +435,7 @@ private struct IdeaCell: View {
                 deleteLabel
             }
         }
+        .accessibilityInputLabels([Text(verbatim: idea.text)])
         .accessibilityIdentifier("ideas.row.\(idea.id)")
         #else
         line
