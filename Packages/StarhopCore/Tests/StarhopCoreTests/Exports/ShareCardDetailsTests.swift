@@ -24,6 +24,18 @@ struct ShareCardDetailsTests {
         #expect(twenty.remainingCount == 9)
     }
 
+    @Test func songsPastTheListAreCountedWithNoArray() {
+        let link = ShareCardDetails(isPath: false, tempos: [124, 124], more: 3)
+        #expect(link.summary == .songs(5))
+        #expect(link.listedCount == 5)
+        let path = ShareCardDetails(isPath: true, tempos: Array(repeating: 124, count: 100), more: 10_000)
+        #expect(path.summary == .mixes(10_099))
+        #expect(path.remainingCount == 10_089)
+        // Whatever a caller hands it, a count never traps.
+        #expect(ShareCardDetails(isPath: false, tempos: [124], more: .max).summary == .songs(.max))
+        #expect(ShareCardDetails(isPath: false, tempos: [124], more: -5).summary == .setTempo(1, bpm: 124))
+    }
+
     @Test func storeLinkFallsBackToThePlainAppPage() {
         #expect(ShareCardDetails.storeLink(providerToken: "").absoluteString == "https://apps.apple.com/app/id6835251078")
         #expect(ShareCardDetails.storeLink(providerToken: "12345").absoluteString == "https://apps.apple.com/app/apple-store/id6835251078?pt=12345&ct=sharecard&mt=8")

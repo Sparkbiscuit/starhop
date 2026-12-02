@@ -261,6 +261,128 @@ struct SharedSelectionTests {
         #expect(read.more == 0)
     }
 
+    // MARK: - Bounds on what a link can hold
+
+    private static func fragment(_ json: String) -> String {
+        "v1." + SharedLink.base64URL(SharedLink.deflate(Data(json.utf8)))
+    }
+
+    private static func read(_ json: String) -> SharedSelection? {
+        guard case let .selection(read) = SharedLink.decode(fragment: fragment(json)) else { return nil }
+        return read
+    }
+
+    @Test("Up to 10,000 songs past the link's own are counted; more than that, in any form, is broken", arguments: [
+        "10001", "50000000", "9000000000000000000", "9223372036854775807", "99999999999999999999999", "1e30",
+    ])
+    func hugeMore(more: String) {
+        let json = #"{"k":"set","n":"x","s":[{"t":"a"},{"t":"b"}],"l":[[0,1,null]],"m":\#(more)}"#
+        #expect(SharedLink.decode(fragment: Self.fragment(json)) == .broken)
+    }
+
+    @Test("A count of songs left out reads up to 10,000, and one it can't read is none")
+    func moreInBounds() {
+        func more(_ value: String) -> Int? {
+            Self.read(#"{"k":"set","n":"x","s":[{"t":"a"}],"m":\#(value)}"#)?.more
+        }
+        #expect(more("10000") == 10_000)
+        #expect(more("3") == 3)
+        #expect(more("0") == 0)
+        #expect(more("-4") == 0)
+        #expect(more("2.5") == 0)
+        #expect(more(#""many""#) == 0)
+        #expect(more("null") == 0)
+    }
+
+    @Test("A long set's writer never counts more than a reader takes")
+    func writerCapsMore() throws {
+        var sent = Self.selection(100)
+        sent.more = 2_000_000
+        let read = try #require(Self.roundTrip(sent))
+        #expect(read.more == SharedLink.moreLimit)
+    }
+
+    @Test("A link given twice comes in once, the first standing, and a song linked to itself is dropped")
+    func duplicateLinks() throws {
+        let repeats = Array(repeating: "[0,1,\"echo\"]", count: 5_000).joined(separator: ",")
+        let read = try #require(Self.read(
+            #"{"k":"set","n":"x","s":[{"t":"a"},{"t":"b"},{"t":"c"}],"l":[[0,1,"blend"],\#(repeats),[1,1,null],[2,2,"cut"],[1,0,null],[1,2,null],[0,1,null]]}"#
+        ))
+        #expect(read.links == [
+            SharedSelection.Link(from: 0, to: 1, technique: .blend), SharedSelection.Link(from: 1, to: 0),
+            SharedSelection.Link(from: 1, to: 2),
+        ])
+        // The review's case: a fragment of about a kilobyte that inflates to 85,000 copies of one link.
+        let flood = Self.fragment(#"{"k":"set","n":"x","s":[{"t":"a"},{"t":"b"}],"l":["# + Array(repeating: "[0,1]", count: 85_000).joined(separator: ",") + "]}")
+        #expect(flood.utf8.count < 2_000)
+        guard case let .selection(flooded) = SharedLink.decode(fragment: flood) else {
+            Issue.record("Expected a selection")
+            return
+        }
+        #expect(flooded.links == [SharedSelection.Link(from: 0, to: 1)])
+    }
+
+    /// `count` distinct links among 100 songs, each pair one way.
+    private static func links(_ count: Int) -> String {
+        (0..<count).map { "[\($0 / 99),\(($0 / 99 + 1 + $0 % 99) % 100),null]" }.joined(separator: ",")
+    }
+
+    private static func hundredSongs() -> String {
+        (0..<100).map { #"{"t":"s\#($0)"}"# }.joined(separator: ",")
+    }
+
+    @Test("Up to 300 distinct links read; one more is broken, however small the fragment")
+    func linkLimit() throws {
+        let songs = Self.hundredSongs()
+        let read = try #require(Self.read(#"{"k":"set","n":"x","s":[\#(songs)],"l":[\#(Self.links(300))]}"#))
+        #expect(read.links.count == 300)
+        #expect(Set(read.links.map { [$0.from, $0.to] }).count == 300)
+        #expect(read.links.allSatisfy { $0.from != $0.to })
+        #expect(SharedLink.decode(fragment: Self.fragment(#"{"k":"set","n":"x","s":[\#(songs)],"l":[\#(Self.links(301))]}"#)) == .broken)
+        // Every pair of 100 songs, 9,900 links, still fits a fragment.
+        let every = Self.fragment(#"{"k":"set","n":"x","s":[\#(songs)],"l":[\#(Self.links(9_900))]}"#)
+        #expect(every.utf8.count <= SharedLink.fragmentLimit)
+        #expect(SharedLink.decode(fragment: every) == .broken)
+    }
+
+    @Test("A writer sends each pair once and no more than a reader takes")
+    func writerCapsLinks() throws {
+        var sent = Self.selection(100)
+        sent.links = (0..<9_900).map { SharedSelection.Link(from: $0 / 99, to: ($0 / 99 + 1 + $0 % 99) % 100) } + sent.links
+        let read = try #require(Self.roundTrip(sent))
+        #expect(read.links.count == SharedLink.linkLimit)
+        #expect(read.links == Array(sent.links.prefix(SharedLink.linkLimit)))
+    }
+
+    @Test("Names, titles and artists are cut to 1,024 bytes of UTF-8 at a character's end, as well as 200 characters")
+    func textBytes() throws {
+        // 200 four-byte characters: 800 bytes, all kept.
+        let emoji = String(repeating: "🔥", count: 250)
+        // A letter under 600 combining marks: one character, 1,201 bytes.
+        let stacked = "a" + String(repeating: "\u{0301}", count: 600)
+        #expect(stacked.count == 1)
+        // 150 three-byte characters then "é" stacked thick: 450 bytes, then a character that doesn't fit.
+        let mixed = String(repeating: "東", count: 150) + "e" + String(repeating: "\u{0301}", count: 400)
+        let json = #"{"k":"set","n":"\#(stacked)","s":[{"t":"\#(emoji)","a":"\#(mixed)"},{"t":"x\#(stacked)"}]}"#
+        let read = try #require(Self.read(json))
+        #expect(read.name.isEmpty)
+        #expect(read.songs[0].title == String(repeating: "🔥", count: 200))
+        #expect(read.songs[0].artist == String(repeating: "東", count: 150))
+        #expect(read.songs[1].title == "x")
+        for text in [read.name, read.songs[0].title, read.songs[0].artist, read.songs[1].title] {
+            #expect(text.utf8.count <= SharedLink.textByteLimit)
+        }
+        // A title that's nothing but the stack has no title left: broken.
+        #expect(SharedLink.decode(fragment: Self.fragment(#"{"k":"set","n":"x","s":[{"t":"\#(stacked)"}]}"#)) == .broken)
+        // The writer cuts the same way.
+        let sent = SharedSelection.running(kind: .set, name: "Late " + stacked, songs: [
+            SharedSelection.Song(title: String(repeating: "ab", count: 600), artist: "y"),
+        ])
+        let back = try #require(Self.roundTrip(sent))
+        #expect(back.name == "Late ")
+        #expect(back.songs[0].title == String(repeating: "ab", count: 100))
+    }
+
     @Test("A later version says so")
     func newer() {
         #expect(SharedLink.decode(fragment: "v2.whatever") == .newer)
