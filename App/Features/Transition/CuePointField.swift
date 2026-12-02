@@ -71,6 +71,8 @@ struct CuePointRow: View {
                 Text(label)
             }
             .labelsHidden()
+            // The field's label doesn't reach VoiceOver or Voice Control on iOS (the 1.1 walk): said again here.
+            .accessibilityLabel(Text(label))
             .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
             .monospacedDigit()
             .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : fieldWidth)

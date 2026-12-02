@@ -499,6 +499,8 @@ struct PlayedKeyRow: View {
                         Text(verbatim: camelot.code + "  " + KeyName.long(musical))
                     }
                 }
+                // "2B, F sharp major", sharps and flats as words.
+                .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(musical)))
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {

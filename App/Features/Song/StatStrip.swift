@@ -231,7 +231,10 @@ struct StatStrip: View {
             Picker(selection: keyChoice) {
                 ForEach(CamelotKey.all, id: \.self) { camelot in
                     let musical = Camelot.fromCamelot(camelot)
-                    Text(verbatim: camelot.code + "  " + KeyName.long(musical)).tag(Optional(musical))
+                    Text(verbatim: camelot.code + "  " + KeyName.long(musical))
+                        // "2B, F sharp major", sharps and flats as words.
+                        .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(musical)))
+                        .tag(Optional(musical))
                 }
             } label: {
                 Text(.statKey)

@@ -91,6 +91,11 @@ struct TransitionHeader: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: spoken(song)))
+            // One element in place of the button drops its trait and press (the 1.1 walk): both back.
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onOpenSong(song) }
+            // Voice Control: the title the tile shows.
+            .accessibilityInputLabels([Text(verbatim: song.display.title)])
             .accessibilityHint(Text(.playerOpenSongHint))
         }
     }

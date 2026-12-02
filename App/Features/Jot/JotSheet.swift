@@ -356,6 +356,8 @@ struct JotSheet: View {
                     .onKeyPress(.downArrow) { moveHighlight(1, in: field) }
                     .onKeyPress(.upArrow) { moveHighlight(-1, in: field) }
                     #endif
+                    // The field's label doesn't reach VoiceOver or Voice Control on iOS (the 1.1 walk): said again here.
+                    .accessibilityLabel(Text(field == .from ? .jotFrom : .jotInto))
                     .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
                     .frame(minHeight: 44)
                     if JotListening.isAvailable {
@@ -1595,6 +1597,8 @@ private struct JotKeyMenu: View {
                 Button { key = musical == song.effectiveKey ? nil : musical } label: {
                     Text(verbatim: camelot.code + "  " + KeyName.long(musical))
                 }
+                // "2B, F sharp major": VoiceOver read the menu's "2B  F♯ major" as drawn.
+                .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(musical)))
             }
         } label: {
             HStack(spacing: 5) {

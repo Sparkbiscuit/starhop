@@ -112,6 +112,8 @@ struct BoothSearch: View {
             .onSubmit {
                 if let first = results.first { onPick(first.id) }
             }
+            // The field's label doesn't reach VoiceOver or Voice Control on iOS (the 1.1 walk): said again here.
+            .accessibilityLabel(Text(.librarySearchPrompt))
             .accessibilityIdentifier("booth.search")
         }
         .frame(minHeight: max(64, fieldSize * 2.2))
@@ -201,6 +203,7 @@ struct BoothRequestSheet: View {
                 Text(.boothRequest)
                     .font(.booth(metrics.secondary, weight: .bold))
                     .foregroundStyle(Color.boothInk)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 BoothCloseButton { dismiss() }
             }

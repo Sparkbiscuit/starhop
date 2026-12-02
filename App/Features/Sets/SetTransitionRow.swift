@@ -102,6 +102,10 @@ struct SetTransitionRow: View {
             // The words start at the title column, under the song's title.
             .padding(.leading, SetLayout.titleColumn(positionWidth: positionWidth))
             .foregroundStyle(Color.primary)
+            // One element with no children, then hidden: hidden alone left the line's own elements (its arrow,
+            // "Light Bulb", the relation, the rating, "In G♭") for VoiceOver to read after the button had said
+            // it all (the 1.1 walk, iOS 27.2).
+            .accessibilityElement(children: .ignore)
             .accessibilityHidden(true)
     }
 
