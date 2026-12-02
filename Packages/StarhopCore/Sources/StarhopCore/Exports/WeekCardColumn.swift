@@ -20,6 +20,9 @@ public struct WeekCardColumn: Sendable, Hashable {
     public static let bestPitch = 22.0
     /// The most lines the best new mix takes before its type steps down.
     public static let bestLineLimit = 3
+    /// The most lines it takes at its smallest type; past them it's left out whole (week-card.md, Room above the
+    /// footer).
+    public static let bestMostLines = 5
     /// The room kept between the best new mix's last line and the footer's capitals.
     public static let footerClearance = 24.0
     /// The room between the map band's bottom and the count's capitals.
@@ -37,6 +40,20 @@ public struct WeekCardColumn: Sendable, Hashable {
     public let lift: Double
     /// The map band's bottom: 24 pt above the count's capitals.
     public let bandBottom: Double
+
+    /// The best new mix's type size (docs/design/week-card.md, Room above the footer), given how many lines it takes
+    /// at a size (`lines`): `largest` when that's three lines or fewer, else a point smaller at a time down to
+    /// `smallest`, where it stays and takes the lines it needs, up to five. Nil past five: the best-mix line is left
+    /// out whole, as in a week without one, never merged into a last line that's cut.
+    public static func bestSize(largest: Double, smallest: Double, lines: (Double) -> Int) -> Double? {
+        var size = largest
+        var count = lines(size)
+        while count > bestLineLimit, size > smallest {
+            size = max(smallest, size - 1)
+            count = lines(size)
+        }
+        return count <= bestMostLines ? size : nil
+    }
 
     /// - Parameters:
     ///   - hasDetails: whether what else shows.

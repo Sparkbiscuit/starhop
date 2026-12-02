@@ -4,7 +4,7 @@ import SwiftUI
 /// The week card's print layout (week-card.md, What it shows), in the share card's coordinates: the title at
 /// 100 pt, the dates 26 pt under it, the map band, the count at 420 pt, what else 26 pt under it, the best new mix
 /// 22 pt under that, and the footer. A best new mix that needs more room raises the count and the band's bottom
-/// with it, so it keeps 24 pt clear of the footer (`WeekCardColumn`).
+/// with it, so it keeps 24 pt clear of the footer (`WeekCardColumn`). One too long for five lines is left out.
 struct WeekCardLayout {
     static let datesBaseline = ShareCardLayout.titleBaseline + 26
     /// The band's top: 24 pt under the dates' baseline. It never moves.
@@ -15,7 +15,7 @@ struct WeekCardLayout {
 
     /// What else, "5 tried · 8 new songs · 1 set"; nil when every part is zero.
     let details: String?
-    /// The best new mix, broken into lines.
+    /// The best new mix, broken into lines; nil without one, or when it won't go in five lines.
     let best: BestLines?
     /// The count, what else and the best new mix on their baselines.
     let column: WeekCardColumn
@@ -24,7 +24,7 @@ struct WeekCardLayout {
 
     init(_ card: WeekCard, locale: Locale) {
         details = card.details(locale: locale)
-        let best = card.best.map { BestLines($0, locale: locale, lines: WeekCardColumn.bestLineLimit) }
+        let best = card.best.flatMap { BestLines($0, locale: locale) }
         self.best = best
         let bestFont = StarMapFont.systemFont(ofSize: best?.size ?? Self.bestSize, weight: .semibold)
         column = WeekCardColumn(
@@ -40,7 +40,8 @@ struct WeekCardLayout {
 
     /// "Best new mix: Glasshouse into Low Orbit" and the rating star, broken between words so long titles wrap
     /// under themselves, never cut with "…": the label regular, the titles semibold, and room on the last line for
-    /// the star, so it never sits on a line alone. A pair too long for the lines at 17 pt steps down to 15 pt.
+    /// the star, so it never sits on a line alone. A pair too long for three lines at 17 pt steps down to 15 pt,
+    /// and past three lines there takes up to five (`WeekCardColumn.bestSize`).
     struct BestLines {
         /// A stretch of a line: the label's words, or a title's.
         struct Run: Hashable {
@@ -53,26 +54,24 @@ struct WeekCardLayout {
         /// The room between the last word and the star: a space.
         let starGap: CGFloat
 
-        init(_ best: WeekCard.Best, locale: Locale, lines limit: Int) {
+        /// Nil for a pair that won't go in five lines even at 15 pt: the line is left out whole, as in a week without
+        /// a best new mix, and never merged into a last line that `Text` cuts (week-card.md, Room above the footer).
+        init?(_ best: WeekCard.Best, locale: Locale) {
             let parts = Self.parts(from: best.fromTitle, to: best.toTitle, locale: locale)
-            var size = WeekCardLayout.bestSize
-            var lines = Self.lines(parts, size: size)
-            while lines.count > limit, size > WeekCardLayout.bestSmallest {
-                size -= 1
-                lines = Self.lines(parts, size: size)
+            var made: [CGFloat: [[Run]]] = [:]
+            func lines(at size: CGFloat) -> [[Run]] {
+                if let known = made[size] { return known }
+                let lines = Self.lines(parts, size: size)
+                made[size] = lines
+                return lines
             }
-            // Past the lines even at 15 pt, the last line takes the rest and its Text cuts it.
-            if lines.count > limit {
-                var rest: [Run] = []
-                for line in lines.dropFirst(limit - 1) {
-                    if let last = rest.last { rest.append(Run(text: " ", isTitle: last.isTitle)) }
-                    rest += line
-                }
-                lines = Array(lines.prefix(limit - 1)) + [Self.merged(rest)]
-            }
-            self.lines = lines
-            self.size = size
-            starGap = Self.width([Run(text: " ", isTitle: false)], size: size)
+            guard let size = WeekCardColumn.bestSize(
+                largest: Double(WeekCardLayout.bestSize), smallest: Double(WeekCardLayout.bestSmallest),
+                lines: { lines(at: CGFloat($0)).count }
+            ) else { return nil }
+            self.lines = lines(at: CGFloat(size))
+            self.size = CGFloat(size)
+            starGap = Self.width([Run(text: " ", isTitle: false)], size: CGFloat(size))
         }
 
         /// `weekCard.best` as runs, cut round its two titles in whichever order the language puts them.
@@ -195,9 +194,10 @@ struct WeekCardView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            // The best new mix's two names, while its line shows.
             CardSky(
                 model: model, band: layout.band, skyScale: skyScale,
-                names: card.best.map { Set([$0.fromID, $0.toID]) }
+                names: layout.best == nil ? nil : card.best.map { Set([$0.fromID, $0.toID]) }
             )
             type
         }

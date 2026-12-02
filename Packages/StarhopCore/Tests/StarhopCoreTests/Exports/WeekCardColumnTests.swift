@@ -58,6 +58,41 @@ struct WeekCardColumnTests {
         }
     }
 
+    @Test func fourAndFiveLinesAt15PointKeepTheRoomAndTheBand() {
+        // Two 45-character titles take four lines at 15 pt (the gate, 2026-12-02); five is the most.
+        let descent15 = 15 * 0.2402
+        for lines in 4...WeekCardColumn.bestMostLines {
+            for details in [false, true] {
+                let column = WeekCardColumn(
+                    hasDetails: details, bestLines: lines, bestDescent: descent15, countCapHeight: countCap,
+                    footerBaseline: footerBaseline, footerCapHeight: footerCap
+                )
+                let room = footerBaseline - footerCap - ((column.lastBestBaseline ?? 0) + descent15)
+                #expect(abs(room - 24) < 0.001, "details \(details), \(lines) lines")
+                // The band still has most of its height: its top is 24 pt under the dates' 126 pt baseline.
+                #expect(column.bandBottom - 150 > 150, "details \(details), \(lines) lines")
+                #expect(abs(column.bestBaseline - column.countBaseline - (details ? 48 : 26)) < 0.001)
+            }
+        }
+    }
+
+    @Test func theBestMixStepsDownTo15PointThenTakesUpToFiveLines() {
+        // Three lines or fewer: 17 pt.
+        #expect(WeekCardColumn.bestSize(largest: 17, smallest: 15) { _ in 3 } == 17)
+        #expect(WeekCardColumn.bestSize(largest: 17, smallest: 15) { _ in 1 } == 17)
+        // Four at 17, three at 16: 16 pt.
+        #expect(WeekCardColumn.bestSize(largest: 17, smallest: 15) { $0 >= 17 ? 4 : 3 } == 16)
+        // Four lines even at 15 pt: it stays at 15 and takes them, and five.
+        #expect(WeekCardColumn.bestSize(largest: 17, smallest: 15) { $0 >= 16 ? 5 : 4 } == 15)
+        #expect(WeekCardColumn.bestSize(largest: 17, smallest: 15) { _ in 5 } == 15)
+        // Six at 15 pt: the line is left out whole.
+        #expect(WeekCardColumn.bestSize(largest: 17, smallest: 15) { _ in 6 } == nil)
+        // Never under 15 pt.
+        var asked: [Double] = []
+        _ = WeekCardColumn.bestSize(largest: 17, smallest: 15) { asked.append($0); return 9 }
+        #expect(asked == [17, 16, 15])
+    }
+
     @Test func withoutWhatElseTheBestMixTakesItsPlace() {
         let first = column(details: false, lines: 3)
         #expect(first.lift == 0)
