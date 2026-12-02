@@ -8,8 +8,14 @@ import StarhopCore
 /// `-StarhopSpotlight`.
 extension StarhopLink {
     /// The link a Spotlight result carries: its item's identifier, which `SpotlightIndexer` sets to the
-    /// link's URL. Nil for any other activity.
+    /// link's URL; or a universal link's page (a share link opened from Messages, Mail or Safari). Nil for any
+    /// other activity.
     init?(activity: NSUserActivity) {
+        if activity.activityType == NSUserActivityTypeBrowsingWeb {
+            guard let url = activity.webpageURL else { return nil }
+            self.init(url: url)
+            return
+        }
         guard activity.activityType == CSSearchableItemActionType,
               let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return nil }
         self.init(string: identifier)
@@ -35,7 +41,8 @@ extension AppModel {
     /// as it was left (on iPhone, the Map tab at its root); Add Songs; a song's page (pushed on iPhone, the
     /// inspector on iPad and the Mac), or a transition's editor (a sheet on iPhone, the inspector
     /// elsewhere). A song or transition waits for the library to open, and one that's gone since Spotlight
-    /// indexed it opens nothing. Listen opens Jot with From already listening. Plans puts the plans sheet up.
+    /// indexed it opens nothing. Listen opens Jot with From already listening. Plans puts the plans sheet up. A
+    /// share link opens the shared sheet over wherever the window is, never moving it (docs/design/share-links.md).
     func open(_ link: StarhopLink, library: LibraryModel) async {
         switch link {
         case .jot:
@@ -70,6 +77,10 @@ extension AppModel {
         case let .transition(id):
             guard await Self.waitForReady(library), library.transition(id) != nil else { return }
             editTransition(id)
+        case let .shared(url):
+            // The same link twice (a universal link arrives as a URL and as an activity) opens one sheet.
+            guard receivedShare?.url != url, let reading = SharedLink.read(url) else { return }
+            receivedShare = ReceivedShare(url: url, reading: reading)
         }
     }
 

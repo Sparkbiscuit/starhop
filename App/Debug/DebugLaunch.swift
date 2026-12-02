@@ -122,6 +122,8 @@ import SwiftUI
 ///   (`StarhopLink(activity:)`, `AppModel.open`). `"<from title>|<to title>"` taps that transition's.
 /// - `-StarhopSpotlightFind <title>`: asks Core Spotlight for this app's item with exactly that title, as
 ///   Home Screen search would, and opens the link it carries: proof the indexer sent the library.
+/// - `-StarhopOpenShare <share link, or set|path|mix|new|long|broken|newer>`: opens the shared sheet for that link
+///   once the library is in, as a tapped share link does; the names make one from the demo store (`SharedLinkDebug`).
 /// - `-StarhopLink <starhop:// URL>`: follows that link as a widget's tap does once its URL is in
 ///   (`AppModel.open`), a moment after launch. For the Mac, where handing the app a URL from outside would
 ///   reach the installed Starhop too.
@@ -263,7 +265,7 @@ enum DebugLaunch {
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoEmptySet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopInspector",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
-        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
+        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopOpenShare", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
         "StarhopPlans", "StarhopAbout", "StarhopTapTempo", "StarhopPicker", "StarhopIdeaLookup",
     ]
 
@@ -590,6 +592,10 @@ enum DebugLaunch {
         case "StarhopLink":
             try? await Task.sleep(for: .milliseconds(500))
             if let link = StarhopLink(string: value) { await app.open(link, library: library) }
+        case "StarhopOpenShare":
+            if let url = await SharedLinkDebug.url(for: value, library: library) {
+                await app.open(.shared(url), library: library)
+            }
         case "StarhopTryNextOpen":
             for _ in 0..<40 {
                 if let pair = TryNextStore.read()?.pair(on: .now), library.song(pair.from.id) != nil {

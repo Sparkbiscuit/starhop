@@ -1994,6 +1994,15 @@ final class NetworkModel {
         UserDefaults.standard.removeObject(forKey: pinsKey)
     }
 
+    /// A shared set's sky (the shared sheet, docs/design/share-links.md): every star held where the sender's card
+    /// put it, as pins hold a dragged star, so the forces never move one. A still sky only; call it before it's
+    /// placed.
+    func setStillPlaces(_ places: [String: MapPoint]) {
+        guard isStill else { return }
+        pins = places
+        hasPins = !places.isEmpty
+    }
+
     /// Moves a pin with its song when the song is re-keyed, and with `takingOthers`, first takes in the pins
     /// other windows saved since (a window's own are saved as it drops them). True if the pins changed.
     @discardableResult

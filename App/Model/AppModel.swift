@@ -135,6 +135,16 @@ final class AppModel {
     /// Paste Notes (`PasteNotesSheet`): rough notes in, reviewed, imported.
     var isPasteNotesPresented = false
 
+    /// A set or path opened from a share link (docs/design/share-links.md): the shared sheet, over wherever the
+    /// window is (`ReceivedShareSheet`).
+    var receivedShare: ReceivedShare?
+
+    struct ReceivedShare: Identifiable {
+        let id = UUID()
+        let url: URL
+        let reading: SharedLink.Reading
+    }
+
     /// Add from Apple Music (`PlaylistImportView`): his library playlists, into the library and a set.
     var isPlaylistImportPresented = false
 

@@ -2701,18 +2701,6 @@
         }
       }
     },
-    "export.setSheet.madeWith" : {
-      "comment" : "The last line of a shared text set sheet. The store link follows.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Made with Starhop:"
-          }
-        }
-      }
-    },
     "file.damaged" : {
       "comment" : "Song page, the line under the numbers: the song's music file couldn't be read (state 7). Read Again follows it.",
       "extractionState" : "manual",
@@ -8440,13 +8428,13 @@
       }
     },
     "shareCard.message" : {
-      "comment" : "The text sent with the image; the store link follows.",
+      "comment" : "The text sent with a shared card, and the last line of a text set sheet. The share link follows.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Made with Starhop. Free on the App Store:"
+            "value" : "Made with Starhop:"
           }
         }
       }
@@ -8645,6 +8633,168 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Free on the App Store"
+          }
+        }
+      }
+    },
+    "shared.add" : {
+      "comment" : "Shared sheet: the toolbar's one gold word, adding the shared songs, transitions and set to the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "shared.adds" : {
+      "comment" : "Shared sheet (a set or path opened from a share link), under the summary: what Add brings in. Plural on both: the new songs, then the transitions, which come in as ideas.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds %#@songs@ and %#@transitions@."
+          },
+          "substitutions" : {
+            "songs" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new song"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new songs"
+                    }
+                  }
+                }
+              }
+            },
+            "transitions" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg transition as an idea"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg transitions as ideas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shared.allHere" : {
+      "comment" : "Shared sheet, under the summary, when no song is new. Add still brings the transitions, as ideas, and the set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every song's already in your library."
+          }
+        }
+      }
+    },
+    "shared.broken.line" : {
+      "comment" : "Shared sheet, under the broken link's title: ask the sender again, or for the picture (the share card).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for it again, or for the picture."
+          }
+        }
+      }
+    },
+    "shared.broken.title" : {
+      "comment" : "Shared sheet, a share link that doesn't decode (cut short or mangled).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link didn't come through whole"
+          }
+        }
+      }
+    },
+    "shared.failed" : {
+      "comment" : "Shared sheet, under the summary: Add couldn't save.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't add these. Try again."
+          }
+        }
+      }
+    },
+    "shared.inLibrary" : {
+      "comment" : "Shared sheet, under a row's artist, with a tick: the library has this song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your library"
+          }
+        }
+      }
+    },
+    "shared.newer.title" : {
+      "comment" : "Shared sheet, a share link from a later version of Starhop. \"Update Starhop, then try again.\" follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link is from a newer Starhop"
+          }
+        }
+      }
+    },
+    "shared.notInCatalog" : {
+      "comment" : "Shared sheet, under a row's artist: Apple Music hasn't got this song, so it comes in as typed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in Apple Music"
+          }
+        }
+      }
+    },
+    "shared.overLimit" : {
+      "comment" : "Shared sheet, under the summary, for a set when the free plan holds one already: Add brings the songs and transitions but not the set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free holds one set, so this adds its songs and transitions."
           }
         }
       }
@@ -9305,6 +9455,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "From your playlist export"
+          }
+        }
+      }
+    },
+    "stat.source.shared" : {
+      "comment" : "Song stat strip source: the BPM or key came with a shared set or path, from the sender's library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From a shared set"
           }
         }
       }
@@ -10097,6 +10259,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transition"
+          }
+        }
+      }
+    },
+    "undo.addShared" : {
+      "comment" : "Undo name after adding a shared set or path from a share link (\"Undo Add Shared Songs\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Shared Songs"
           }
         }
       }
