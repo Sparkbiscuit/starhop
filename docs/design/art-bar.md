@@ -29,7 +29,7 @@ Any screen, on iPhone, iPad or Mac, at any moment, could sit in Apple's own App 
 2. **A clean edge over a squeeze.** Margins are 16pt on iPhone and 20pt on iPad and Mac. Nothing touches an edge or its neighbour. A card that runs off the map's edge fades into the night; it's never sliced (gap 1).
 3. **Siblings share a line.** Key badges and BPM sit in fixed columns. Tiles in a row share a top edge and a height. An action added to a group sits in the group's row or below it, never inside one column.
 4. **Layout never moves** when a value, the selection or a text's length changes. Reserve room for the longest string at the largest Dynamic Type the screen supports.
-5. **Gold means something.** Star gold is for the primary action, the playhead and playing ring, proven transitions, flames and the path. It isn't decoration, and it isn't the Mac's accent colour.
+5. **Gold means something.** Star gold is for the primary action, the playhead and playing ring, proven transitions and the rating star (rating-mark.md; the flames are gone from 1.0.1). It isn't decoration, and it isn't the Mac's accent colour. A lit route is drawn in its songs' key colours, as the Star Map draws it, not gold (share-card.md).
 6. **Never white on gold.** Every gold fill carries `goldInk`.
 7. **Glass is for controls over content.** Never on cards, rows, tiles or the stat strip; never glass on glass; neighbours share a `GlassEffectContainer`.
 8. **Words swap in sequence.** When a title or label changes, the old one fades out before the new one fades in. No frame shows two texts in one place.
@@ -38,9 +38,9 @@ Any screen, on iPhone, iPad or Mac, at any moment, could sit in Apple's own App 
 11. **No stand-ins.** No dashed outline on anything that isn't a button or a drop target. No tab, row or source for a feature that isn't built. No placeholder art where real art exists.
 12. **Native first.** System bars, search fields, sheets, menus, context menus, swipe actions and keyboard shortcuts. Nothing painted behind system bars. iPhone feels like iOS, the Mac like a Mac app (menus, a toolbar, dense rows, the user's accent for selection), not a web page in a frame.
 13. **No web tells.** No toasts, no hover-only affordances on touch, no accent stripe down anything's side (the exemption this rule once gave "the key rail on map cards and set rows" was withdrawn on 2026-11-28, when Nick called Booth's rails "stereotypically vibecoded"), no chains of three facts joined by " · " (the album and year line is the one approved pair).
-16. **No template furniture.** A screen is built from Starhop's own parts: stars in key colours, hop lines, type and space on the night. Not from a kit's: a bordered rounded card around every row, a coloured rail down a side, a tinted box around every small fact, a filled pill or slab as the default button. A card is allowed where a thing is a physical object you pick up or move (a map node card, the nameplate, a sheet); a list of choices is type on the night, grouped by space. A key reads as its star and its code in the key's colour, not a chip. One filled control per screen at most, and it must look like Starhop's (the hop, the mark), not a template's. (Nick, 2026-11-28 16:35, on Booth: "All of the buttons, all of the boxes, and especially the colored rail on the side.")
-14. **Every variant** is shot before it passes: each device, dark and light, AX5 and Increase Contrast where text or contrast changes, empty, one and many, and the longest names in Nick's library.
+14. **Every variant** is shot before it passes: each device, dark (a light-appearance shot only proves it matches dark, N7), AX5 and Increase Contrast where text or contrast changes, empty, one and many, and the longest names in Nick's library.
 15. **Text people read is `ink2` or brighter.** `ink3` (#6F7581) measures 4.3:1 on `nightNavy` and under 4:1 on every surface, so it fails 4.5:1 as text. It's for hairlines, outlines and inactive glyphs (3:1 is enough for those), and for disabled labels. Placeholders use the system field's own style. Booth's section labels are the one exception: on Booth's pure black, `ink3` is 4.6:1. (Ruled 2026-11-18, when the preview footnote failed the audit at `ink3`.)
+16. **No template furniture.** A screen is built from Starhop's own parts: stars in key colours, hop lines, type and space on the night. Not from a kit's: a bordered rounded card around every row, a coloured rail down a side, a tinted box around every small fact, a filled pill or slab as the default button. A card is allowed where a thing is a physical object you pick up or move (a map node card, the nameplate, a sheet); a list of choices is type on the night, grouped by space. A key reads as its star and its code in the key's colour, not a chip. One filled control per screen at most, and it must look like Starhop's (the hop, the mark), not a template's. (Nick, 2026-11-28 16:35, on Booth: "All of the buttons, all of the boxes, and especially the colored rail on the side.")
 
 ## Why the gate passed Booth, and what changed (2026-11-28)
 
@@ -57,7 +57,7 @@ Nick, 16:35, on the store's Booth frames: "it looks incredibly stereotypically v
 
 The M0 gates changed the spec in ten places, and Nick kept them all (decisions.md, 2026-11-16, M0 review). One was replaced that evening. As they stand:
 
-1. While the Map shows, the whole window is night, sidebar and inspector too. Library and Song follow the system.
+1. While the Map shows, the whole window is night, sidebar and inspector too. ~~Library and Song follow the system.~~ Replaced 2026-11-17 (build 143): the app is dark everywhere, whatever the system's setting (nick-ledger.md, N7).
 2. The iPad map's step gap is 64pt, not 80, so all four cards fit.
 3. Fit never zooms out past 0.8, so text stays readable; a busy song's outer cards run off the edge.
 4. "N more" sits in its own lane under its row.
@@ -81,7 +81,7 @@ From [docs/spec/design.md](../spec/design.md). The idea: stargazers find a faint
 - **Type:** SF Pro, system text styles, monospaced digits for BPM, times and counts, monospaced semibold for key codes. Map cards use fixed sizes that scale with zoom.
 - **Shape:** a 4pt grid, continuous corners (badge 6, node card 16, focus card 24), artwork concentric with its card.
 - **Motion:** one `Motion` enum (refocus spring 0.5s bounce 0.12, drawOn 0.35s with a 50ms stagger per step, wash 0.6s, press 0.2s to 97%, standard 0.25s).
-- **The mark:** three gold stars on an arcing hop line (`StarhopMark`); the icon follows it, gold on night navy, with Nick's eye before 1.0.
+- **The marks:** the icon is One hop, sand on a sounding plate with the hop in gold (icon.md, "Round 4 final"); the wordmark is round 5b, the comet off the r (wordmark.md), in About and as the iPad sidebar's title from 1.0.1. The three-star `StarhopMark` is retired from the app (1.0.1).
 
 The full token table, contrast measurements and key colour values are in [m0-screens.md](m0-screens.md), "Tokens".
 
@@ -119,8 +119,8 @@ As M1 screens pass, their best frames are added here by path.
 A change that alters what a user sees lands only after the art director passes its shots. The gate:
 
 - **looks at the whole screen,** not only the changed part, and at every screen the change can reach;
-- **shoots every device** that shows it: Nick's iPhone size (starhop-phone, iPhone 17 Pro, portrait), the 11-inch iPad in landscape (starhop-ipad), and the Mac in a real window (1280×800, `screencapture` of the window, so glass is real);
-- **shoots every variant** (rule 14): dark and light, AX5 and Increase Contrast where text or contrast changes, empty, one and many, the longest names;
+- **shoots every device** that shows it: Nick's iPhone size (starhop-phone or starhop-shots, iPhone 17 Pro, portrait), the 6.9" (starhop-shots-max) where width matters, the Duo (starhop-duo) closed, flat and half open where the layout changes, the 11-inch iPad in landscape (starhop-ipad, 26.5) and the 13-inch (starhop-ipad13, 27.2, the system's own sidebar button), and the Mac in a real window (1280×800, `screencapture` of the window, so glass is real); promo and gate shots that may be shown use the demo store (`Tools/promo/review/gate-shots.sh`);
+- **shoots every variant** (rule 14): dark (light only to prove it matches), AX5 and Increase Contrast where text or contrast changes, empty, one and many, the longest names;
 - **measures first:** centring, alignment and sizes as numbers (±2pt), from full-size crops, then reads reduced sheets;
 - **exercises every control** on the screen with a before and an after shot, so each one is seen doing what it says;
 - **shoots motion as frames:** a recording at least for each new hop, sheet or insertion, read as a contact sheet at 20 to 60ms a frame, checking that nothing snaps, doubles or blinks;
