@@ -78,4 +78,4 @@ The share card's set framed about 70% of its 1.0.1 size at the default size, so 
 - **The card-names gate (2026-12-02, at main 6ad4b04c): the nameplate passes on iOS 26.5.**
   - Docked, the key and BPM ride in the artwork row, so the 44-character title fits at AX5 without scrolling.
   - The 70 scrolls, its words fading over their last 24 pt at the fold, and at the top once scrolled. The system's soft edge drew nothing there on 26.5, so our own fade does it.
-  - The iOS 27.2 shots (ui-ios27/) are the last look, in case the system edge and the fade stack there.
+  - **Passes on iOS 27.2 too** (ui-ios27/, starhop-shots): the fades match 26.5 at the top and the fold, with no stacking from the system's edge. The nameplate's part of the spec closes.
