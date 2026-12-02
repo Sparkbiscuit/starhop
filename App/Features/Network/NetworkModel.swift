@@ -2064,7 +2064,8 @@ final class NetworkModel {
             band: MapRect(x: band.minX, y: band.minY, width: band.width, height: band.height),
             margin: ShareCardLayout.margin, zoomsOutFreely: zoomsOutFreely, namesKeepSize: namesKeepSize
         )
-        let scale = framing.scale
+        // Divided by below: never 0 or not a number, whatever the band (`CardCamera.smallestScale`).
+        let scale = framing.scale.isFinite && framing.scale > 0 ? framing.scale : CardCamera.smallestScale
         stillNameScale = framing.nameScale
         stillLabelRows = (band.minY - CardCamera.nameSpill) / scale...(band.maxY + CardCamera.nameSpill) / scale
         viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))

@@ -8,6 +8,9 @@ public enum CardCamera {
     public static let maximumScale = 1.2
     /// The farthest a card zooms out unless it zooms out freely (the share card's path).
     public static let minimumScale = 0.65
+    /// The farthest any card zooms out, even one that zooms out freely: never 0, which a band with no room asked for
+    /// (a set's name long enough to take the whole band, the 1.1 code review) and the still sky divides by.
+    public static let smallestScale = 0.05
     /// The lit stars sit this far in from the band's sides,
     public static let sideInset = 30.0
     /// and this far from its top and bottom, so a name above or below its star stays inside the band (the art
@@ -114,7 +117,7 @@ public enum CardCamera {
         if reach > 0 {
             vertical = min(vertical, (band.height + 2 * nameSpill) / (box.height * usual + 2 * reach))
         }
-        let floor = zoomsOutFreely ? 0 : minimumScale
+        let floor = zoomsOutFreely ? smallestScale : minimumScale
         let scale = min(maximumScale, max(floor, min(horizontal, vertical)))
         guard namesKeepSize, scale < 1, !names.isEmpty else {
             return Framing(scale: scale, center: MapPoint(x: midX, y: box.midY), nameScale: 1)
@@ -135,7 +138,7 @@ public enum CardCamera {
             let fits = (band.height - 2 * ends) / (box.height * usual)
             if fits > 0 { k = min(k, fits) }
         }
-        k = max(floor, max(0.05, k))
+        k = max(floor, max(smallestScale, k))
         let left = spans.map { k * $0.p - $0.half }.min() ?? 0
         let right = spans.map { k * $0.p + $0.half }.max() ?? 0
         return Framing(

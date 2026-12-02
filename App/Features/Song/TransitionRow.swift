@@ -148,9 +148,20 @@ struct TransitionRow: View {
                 .foregroundStyle(.primary)
             WholeCredit(other.display.artists, font: .system(size: artistSize))
                 .foregroundStyle(.ink2)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                SongFactsLine(song: other)
-                starAndRating
+            // The rating beside the key and BPM while the line holds all three, else on its own line under them: the
+            // BPM is never cut ("1…"). At AX5 in the iPad's 360 pt inspector a favourite's line has about 14 pt to
+            // spare, less with Bold Text (the 1.1 code review). Two fixed children, no ForEach (docs/lessons.md).
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    SongFactsLine(song: other)
+                        .fixedSize()
+                    starAndRating
+                }
+                VStack(alignment: .leading, spacing: accessibilitySize ? 6 : 2) {
+                    SongFactsLine(song: other)
+                        .fixedSize()
+                    starAndRating
+                }
             }
             .padding(.top, accessibilitySize ? 0 : 2)
             if accessibilitySize {

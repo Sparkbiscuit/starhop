@@ -140,6 +140,62 @@ final class EditingTests: StarhopUITestCase {
         XCTAssertEqual(app.navigationBars.firstMatch.identifier, "Late Night", "the set's title after Rename and typing")
     }
 
+    /// Above the default size an iPhone's set page has Edit only in the title's menu (`editInTitleMenu`, art-gaps
+    /// 20), so the title must stay a menu however long the set's name is (the 1.1 code review). At xLarge and AX5,
+    /// renamed to 41 and then 69 characters, the bar still has the title's button (cut short is fine: it's the
+    /// system's), its menu holds Edit, and Edit starts editing with Done in the bar. Shots:
+    /// `phone-set-title-menu-<size>-<length>`.
+    @MainActor
+    func testSetPageTitleMenuKeepsEditUnderALongName() throws {
+        try XCTSkipIf(isPad, "the iPad's bar keeps Edit; only the iPhone's moves it into the title's menu")
+        let names = ["Friday at Kiln, the warm-up into the late", "Friday at Kiln, the long warm-up into the late room, and every encore"]
+        for size in [TextSize.xLarge, .ax5] {
+            let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest", textSize: size)
+            waitFor(setRows(app).firstMatch, "the set page (\(size.shotName))", settle: 1.5)
+            var current = "Longest chain"
+            for (index, name) in names.enumerated() {
+                let title = app.navigationBars.firstMatch.buttons
+                    .matching(NSPredicate(format: "label BEGINSWITH %@", String(current.prefix(12)))).firstMatch
+                waitFor(title, "the title's menu under “\(current)” (\(size.shotName))", settle: 0.4)
+                title.tap()
+                let rename = app.buttons["Rename"].firstMatch
+                waitFor(rename, "Rename in the title's menu (\(size.shotName))", settle: 0.4, timeout: 5)
+                if index > 0 {
+                    // The menu under the long name: Edit beside Rename.
+                    attachShot("set-title-menu-\(size.shotName)-\(current.count)", settle: 0.3)
+                    XCTAssertTrue(editMenuItem(app).exists, "Edit in the title's menu under “\(current)” (\(size.shotName))")
+                }
+                rename.tap()
+                waitFor(byID(app, "set.rename"), "the rename field (\(size.shotName))", settle: 1)
+                app.typeText(name + "\n")
+                pause(1)
+                XCTAssertEqual(app.navigationBars.firstMatch.identifier, name, "the set's title after renaming (\(size.shotName))")
+                current = name
+            }
+            // The last name's menu: Edit is there, and starts editing.
+            let title = app.navigationBars.firstMatch.buttons
+                .matching(NSPredicate(format: "label BEGINSWITH %@", String(current.prefix(12)))).firstMatch
+            waitFor(title, "the title's menu under the \(current.count)-character name (\(size.shotName))", settle: 0.4)
+            attachShot("set-title-bar-\(size.shotName)-\(current.count)", settle: 0.3)
+            title.tap()
+            waitFor(app.buttons["Rename"].firstMatch, "the title's menu (\(size.shotName))", settle: 0.4, timeout: 5)
+            attachShot("set-title-menu-\(size.shotName)-\(current.count)", settle: 0.3)
+            let edit = editMenuItem(app)
+            waitFor(edit, "Edit in the title's menu under the \(current.count)-character name (\(size.shotName))", timeout: 5)
+            edit.tap()
+            pause(1.5)
+            let done = app.navigationBars.buttons["set.edit"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5) && done.label == "Done", "Done in the bar after Edit (\(size.shotName))")
+            app.terminate()
+        }
+    }
+
+    /// Edit in the set page's title menu, as AccessibilityEvidenceTests finds it.
+    @MainActor
+    private func editMenuItem(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == 'set.edit.menu' OR label == 'Edit'")).firstMatch
+    }
+
     /// A tap on the line between two songs on the set page opens its transition: the sheet on iPhone, the
     /// inspector beside the page on iPad (docs/design/m1-screens.md, The set page).
     @MainActor

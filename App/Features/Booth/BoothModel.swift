@@ -27,7 +27,9 @@ final class BoothModel {
     }
 
     /// Which way the night last moved: Mixed In goes forward, Back goes back, and a pick moves Up Next alone. The
-    /// screen's motion runs the matching way.
+    /// screen's motion runs the matching way. Anything else that changes Up Next (a request's route, a song gone
+    /// from the library, a new night) puts it back to `.forward`, the motion Up Next has always had for those, so a
+    /// pick's or Back's doesn't stick to them (the 1.1 code review).
     private(set) var lastMove: Move = .forward
 
     enum Move {
@@ -171,6 +173,7 @@ final class BoothModel {
         if let night, night.hasMixedIn { archive(night, at: Date()) }
         cancelRoute()
         backPill = nil
+        lastMove = .forward
         night = new
     }
 
@@ -261,6 +264,7 @@ final class BoothModel {
         guard next != current else { return }
         cancelRoute()
         dismissBackPill()
+        if next.upNext != current.upNext { lastMove = .forward }
         night = next
     }
 
@@ -273,8 +277,9 @@ final class BoothModel {
 
     /// An option tapped: it's Up Next.
     func choose(_ songID: String, slotID: String? = nil, source: BoothNight.Source) {
-        lastMove = .pick
         guard night?.choose(songID, slotID: slotID, source: source) == true else { return }
+        // Only once Up Next has changed: a pick that changes nothing leaves the last move as it was.
+        lastMove = .pick
         Haptics.selection()
     }
 
@@ -348,7 +353,9 @@ final class BoothModel {
             let route = await Self.route(from: nowID, to: songID, songs: songs, transitions: transitions, played: played)
             guard !Task.isCancelled, let self else { return }
             self.isFindingRoute = false
+            let upNext = self.night?.upNext
             self.night?.setRoute(route?.songIDs, to: songID, keepingUpNext: keepingUpNext)
+            if self.night?.upNext != upNext { self.lastMove = .forward }
         }
     }
 
@@ -460,6 +467,7 @@ final class BoothModel {
         }
         cancelRoute()
         dismissBackPill()
+        lastMove = .forward
         night = nil
     }
 

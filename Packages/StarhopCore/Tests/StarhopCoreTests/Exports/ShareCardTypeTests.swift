@@ -122,4 +122,65 @@ struct ShareCardTypeTests {
         #expect(shorter.listed == 10)
         #expect(shorter.bandBottom >= list.bandBottom - 1e-9)
     }
+
+    // MARK: - A long set's name
+
+    /// A list (15 pt apart, over the footer's 512) under a set's name of `lines` lines: the band's top 28 pt lower for
+    /// each line past the first, from 146 pt. A long set lists 11 rows and "and N more".
+    private func setList(nameLines lines: Int, rows: Int = 20) -> ShareCardType.List {
+        ShareCardType.list(
+            rowLines: Array(repeating: 1, count: rows), limit: rows > 12 ? 11 : rows, pitch: 15, lastBaseline: 512,
+            bandTop: 146 + Double(lines - 1) * 28, nameFloor: ShareCardType.nameBandFloor, capHeight: 10
+        )
+    }
+
+    @Test func aSetsNameOfOneOrTwoLinesKeepsTheListItHad() {
+        for lines in [1, 2] {
+            let named = setList(nameLines: lines)
+            let before = ShareCardType.list(
+                rowLines: Array(repeating: 1, count: 20), limit: 11, pitch: 15, lastBaseline: 512,
+                bandTop: 146 + Double(lines - 1) * 28, capHeight: 10
+            )
+            #expect(named == before, "\(lines) lines")
+            #expect(named.listed == 11)
+            #expect(named.keepsFloor)
+        }
+        // The card-names gate's 139 pt band under a two-line name.
+        #expect(setList(nameLines: 2).bandBottom - 174 == ShareCardType.nameBandFloor)
+    }
+
+    @Test func aLongNameNeverTakesTheBandUnder139() {
+        var listed = 11
+        for lines in 3...7 {
+            let list = setList(nameLines: lines)
+            let band = list.bandBottom - (146 + Double(lines - 1) * 28)
+            // The band keeps 139 pt; the list gives up rows, and still says how many it left out.
+            #expect(band >= ShareCardType.nameBandFloor - 1e-9, "\(lines) lines: a \(band) pt band")
+            #expect(list.keepsFloor)
+            #expect(list.listed < listed, "\(lines) lines")
+            #expect(list.remaining == 20 - list.listed)
+            #expect(list.moreBaseline == 512)
+            listed = list.listed
+        }
+        // Seven lines (about 175 characters) leave room for one row and "and 19 more".
+        #expect(listed == 1)
+        // An eighth can't keep the band over even one row: the card leaves the name out (`ShareCardLayout`).
+        let eight = setList(nameLines: 8)
+        #expect(eight.listed == 1)
+        #expect(!eight.keepsFloor)
+    }
+
+    @Test func aShortSetUnderALongNameKeepsItsRowsWhileTheBandHolds() {
+        // Four songs under six lines: a 147 pt band, every row listed, as before.
+        let six = setList(nameLines: 6, rows: 4)
+        #expect(six.listed == 4)
+        #expect(six.bandBottom - (146 + 5 * 28) == 147)
+        #expect(six == ShareCardType.list(
+            rowLines: [1, 1, 1, 1], limit: 4, pitch: 15, lastBaseline: 512, bandTop: 146 + 5 * 28, capHeight: 10
+        ))
+        // Under seven the band would be 119 pt: the list gives up rows until it has 139 again.
+        let seven = setList(nameLines: 7, rows: 4)
+        #expect(seven.listed < 4)
+        #expect(seven.bandBottom - (146 + 6 * 28) >= ShareCardType.nameBandFloor - 1e-9)
+    }
 }

@@ -7,6 +7,9 @@ public enum ShareCardType {
     public static let rowLineLimit = 3
     /// The least the map band keeps when the list grows up into it.
     public static let bandFloor = 160.0
+    /// The least a long name leaves the map band (a set's or a chain's, which takes the lines it needs): a long set's
+    /// band under a two-line name, which the card-names gate passed (2026-12-02).
+    public static let nameBandFloor = 139.0
 
     /// `text` broken at its spaces into lines no wider than `width`, as many words to a line as fit (`measure` is a
     /// string's drawn width). A word wider than a line starts a line of its own and breaks between its characters,
@@ -79,6 +82,9 @@ public enum ShareCardType {
         public let moreBaseline: Double?
         /// The map band's bottom: 24 pt above the first row's capitals.
         public let bandBottom: Double
+        /// Whether the band keeps its floor. Not when even one row leaves it less: a name too long for the card
+        /// (`ShareCardLayout` then leaves the name out), or one row's own title.
+        public let keepsFloor: Bool
     }
 
     /// The list for rows that take `rowLines` lines each (in order), `pitch` apart, a row's own lines `linePitch` apart
@@ -90,14 +96,19 @@ public enum ShareCardType {
     ///
     /// The floor is for the room wrapped rows take: a band already under it with every row on one line (a long set
     /// under a two-line name) keeps the list it had, and wrapping takes nothing more from it.
+    ///
+    /// `nameFloor` is the least a long title leaves the band (`nameBandFloor` for a set's or a chain's name; nil, no
+    /// such floor). Under it the title takes its room from the list, not the band, and the list gives up rows. Without
+    /// it a set's name of seven lines took the band to nothing (the 1.1 code review), and the camera can't frame stars
+    /// into no room.
     public static func list(
         rowLines: [Int], limit: Int, pitch: Double, linePitch: Double? = nil, lastBaseline: Double, bandTop: Double,
-        capHeight: Double, bandFloor: Double = bandFloor
+        nameFloor: Double? = nil, capHeight: Double, bandFloor: Double = bandFloor
     ) -> List {
         let lines = rowLines.map { max(1, $0) }
         let leading = linePitch ?? pitch
         let most = min(max(1, limit), lines.count)
-        func layout(_ listed: Int, lines: [Int]) -> List {
+        func layout(_ listed: Int, lines: [Int], floor: Double) -> List {
             let remaining = lines.count - listed
             // From the first baseline to the last: each row's own lines, then a pitch to the next row (or "and N more").
             let rows = listed + (remaining > 0 ? 1 : 0)
@@ -109,18 +120,19 @@ public enum ShareCardType {
                 baselines.append(y)
                 y += Double(count - 1) * leading + pitch
             }
+            let bandBottom = first - capHeight - 24
             return List(
                 listed: listed, remaining: remaining, baselines: baselines, moreBaseline: remaining > 0 ? y : nil,
-                bandBottom: first - capHeight - 24
+                bandBottom: bandBottom, keepsFloor: bandBottom - bandTop >= floor - 1e-9
             )
         }
-        let oneLine = layout(most, lines: lines.map { _ in 1 })
-        let floor = min(bandFloor, oneLine.bandBottom - bandTop)
+        let oneLine = layout(most, lines: lines.map { _ in 1 }, floor: 0)
+        let floor = max(min(bandFloor, oneLine.bandBottom - bandTop), min(nameFloor ?? 0, bandFloor))
         var listed = most
-        var list = layout(listed, lines: lines)
-        while listed > 1, list.bandBottom - bandTop < floor - 1e-9 {
+        var list = layout(listed, lines: lines, floor: floor)
+        while listed > 1, !list.keepsFloor {
             listed -= 1
-            list = layout(listed, lines: lines)
+            list = layout(listed, lines: lines, floor: floor)
         }
         return list
     }
