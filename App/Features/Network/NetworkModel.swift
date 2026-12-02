@@ -2283,6 +2283,29 @@ final class NetworkModel {
     /// A code's size on screen: 28 by 16 at the default size, grown with the codes.
     var codeSize: CGSize { CGSize(width: 28 * codeScale, height: 16 * codeScale) }
 
+    /// The hub's tempo point size (`.footnote`, from the canvas's Dynamic Type): 13 at the default size.
+    @ObservationIgnored private(set) var hubTempoFontSize: CGFloat = 13
+
+    /// The hub's tempo grew or shrank: the names are placed again round the readout.
+    func setHubTempoFontSize(_ size: CGFloat) {
+        guard size != hubTempoFontSize else { return }
+        hubTempoFontSize = size
+        relabel()
+    }
+
+    /// How far the hub's tempo sits below its usual place at accessibility sizes, so that as it grows with the
+    /// type its top stays where it was, under the key code, rather than climbing into it; 0 at other sizes.
+    var hubTempoDrop: Double { accessibilitySize ? max(0, Double(hubTempoFontSize) - 13) * 0.6 : 0 }
+
+    /// The hub's readout as drawn (`StarMapRenderer`), from the dial's centre: the key code at 28pt centred 8pt
+    /// above it, and the tempo under it, grown with the type.
+    var hubReadout: CGRect {
+        let code = CGRect(x: -32, y: -26, width: 64, height: 36)
+        let t = Double(hubTempoFontSize)
+        let middle = 16 + hubTempoDrop
+        return code.union(CGRect(x: -1.1 * t, y: middle - 0.62 * t, width: 2.2 * t, height: 1.24 * t))
+    }
+
     /// Places labels for the chart as it stands (docs/design/star-map.md, Labels): the selected, playing,
     /// hovered and dragged stars always, then the selection's linked stars and harmonic neighbours, then
     /// the most linked; each only where it fits, inside the visible area. In Constellations a label goes
@@ -2367,9 +2390,14 @@ final class NetworkModel {
                 ))
             }
             let r = wheel.radius * zoom
-            // The hub's readout, while it shows: labels keep 6pt from it (the placer's 4, plus 2 here).
+            // The hub's readout, while it shows: labels keep 6pt from it (the placer's 4, plus 2 here). At
+            // accessibility sizes it's the readout as drawn (`hubReadout`, its tempo grown) and 8pt: the box made for
+            // small names left a big selected one no room beside its star, and it ran into "124".
             if hubAlphaTarget > 0 {
-                obstacles.append(MapRect(x: dial.x - 62, y: dial.y - 34, width: 124, height: 80))
+                let r = accessibilitySize
+                    ? hubReadout.offsetBy(dx: dial.x, dy: dial.y).insetBy(dx: -4, dy: -4)
+                    : CGRect(x: dial.x - 62, y: dial.y - 34, width: 124, height: 80)
+                obstacles.append(MapRect(x: r.minX, y: r.minY, width: r.width, height: r.height))
             }
             for key in CamelotKey.all where key.letter == .b || showsInnerCodes {
                 let a = WheelLayout.angle(of: key.number)
@@ -2404,11 +2432,26 @@ final class NetworkModel {
                 )
             }
         }
+        // At accessibility sizes a forced name with none of its usual spots clear may move off them to the nearest
+        // room, up to half its width across and its height up or down, so it stays by its star
+        // (`NetworkLabels.nearbySpots`; `place` tries the usual spots first).
+        if accessibilitySize {
+            for i in forced where i < spots.count {
+                guard let first = spots[i].first else { continue }
+                spots[i] += NetworkLabels.nearbySpots(
+                    Array(spots[i].prefix(3)), across: first.rect.width / 2, down: first.rect.height
+                )
+            }
+        }
         // The nameplate docked across the sky (iPhone at accessibility sizes): names keep out from under it.
         if let card = dockedNameplate {
             obstacles.append(MapRect(x: card.minX, y: card.minY, width: card.width, height: card.height))
         }
-        let v = visibleRect.insetBy(dx: 4, dy: 4)
+        var v = visibleRect
+        // At accessibility sizes the iPhone's names keep above its floating chrome too (the view control, and the
+        // lines over it while they show): a big name had sat under Keys and Links (docs/design/map-larger-text.md).
+        if accessibilitySize, device == .phone { v.size.height = max(1, min(v.maxY, clearRect.maxY) - v.minY) }
+        v = v.insetBy(dx: 4, dy: 4)
         let bounds = MapRect(x: v.minX, y: v.minY, width: v.width, height: v.height)
         // A route's labels go first, and everything else keeps clear of them (8pt) and of the route's stars
         // (10pt), so a route never runs into its neighbours' names.
@@ -2424,7 +2467,7 @@ final class NetworkModel {
             // In route order, so where two would run together the later one takes its star's other side.
             placed = NetworkLabels.place(
                 spots: spots, cores: cores, coreRadii: radii, order: routeIndices, forced: routeSet, obstacles: obstacles,
-                bounds: bounds, clearance: labelClearance
+                bounds: bounds, clearance: labelClearance, forcedKeepsClear: accessibilitySize
             )
             // The route's words (onboarding's Now and Request), each on the far side of its star from its label.
             var taken = routeIndices.compactMap { placed[$0]?.rect }
@@ -2478,7 +2521,7 @@ final class NetworkModel {
             let rest = NetworkLabels.place(
                 spots: spots.enumerated().map { routeSet.contains($0.offset) || platedFirst.contains($0.offset) ? [] : $0.element },
                 cores: cores, coreRadii: radii, order: order.filter { !routeSet.contains($0) }, forced: forced.subtracting(routeSet),
-                obstacles: obstacles, bounds: bounds, clearance: labelClearance
+                obstacles: obstacles, bounds: bounds, clearance: labelClearance, forcedKeepsClear: accessibilitySize
             )
             placed.merge(rest) { first, _ in first }
         }
@@ -3431,6 +3474,7 @@ final class NetworkModel {
         s.nebulaStrength = highContrast ? 0 : (reduceTransparency ? 0.5 : 1)
         s.showsInnerCodes = showsInnerCodes
         s.codeOffset = codeOffset
+        s.hubTempoDrop = hubTempoDrop
         s.visitors = visitorIndices
         if s.wheelRadius != nil { s.noKeyCaption = captionOnScreen }
         return s

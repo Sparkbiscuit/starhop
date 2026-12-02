@@ -27,9 +27,14 @@ struct ShareCardImage: CardFile {
         // Only a set zooms out as far as it needs: a path (or chain) of any length keeps the 0.65x floor, so its
         // star names stay readable (the fresh review, 2026-12-01).
         let band = layout.band
+        // The camera keeps the lit stars 24 pt from the band's top and bottom, room for a path's names. A set draws
+        // no names, so it reserves none: its stars take the band's whole height (`CardCamera.namelessBand`).
+        let nameless = CardCamera.namelessBand(MapRect(x: band.minX, y: band.minY, width: band.width, height: band.height))
+        let framed = card.isPath
+            ? band : CGRect(x: nameless.minX, y: nameless.minY, width: nameless.width, height: nameless.height)
         var link: URL?
         let rendered = await CardRenderer.render(
-            songIDs: card.songIDs, band: band, showNames: card.isPath, zoomsOutFreely: !card.isPath,
+            songIDs: card.songIDs, band: framed, showNames: card.isPath, zoomsOutFreely: !card.isPath,
             in: library, locale: locale, flag: "StarhopShareCard",
             onPlaced: { model, skyScale in
                 // Each star's place on the card's map band, 0 to 1, for the link: the sky drawn at the render's scale.

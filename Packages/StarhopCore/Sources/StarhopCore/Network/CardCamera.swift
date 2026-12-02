@@ -14,6 +14,15 @@ public enum CardCamera {
     /// director's gate, 2026-12-01: with no inset a tall path's lowest name sat 3 pt above the list).
     public static let endInset = 24.0
 
+    /// The band to frame a card that draws no names into (the share card's set): `band` grown by `endInset` at
+    /// its top and bottom, so `frame` puts the stars across the band's whole height. The ends keep room for names
+    /// over and under the stars, and a card with none keeps none: the 1.1 gate (2026-12-02) found the set's
+    /// constellation at about 70% of its size at the 1.0.1 gate, 314 x 368 px against 438 x 524, since the
+    /// ends had come in for the paths' names. The shared sheet's sky keeps them: it fades over its last 24 pt.
+    public static func namelessBand(_ band: MapRect) -> MapRect {
+        MapRect(x: band.minX, y: band.minY - endInset, width: band.width, height: band.height + 2 * endInset)
+    }
+
     /// A named star: where it is, and how wide its name is drawn at 1x. A name sits centred under or over its star.
     public struct Name: Sendable, Hashable {
         /// The star, in layout units.
