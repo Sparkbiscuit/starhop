@@ -169,17 +169,16 @@ struct OnboardingView: View {
             // Tabletop: B. The iPhone Duo half open puts the sky on the upper screen and the words on the lower
             // one, split at the hinge's rect from track B's posture signal (branch duo-tabletop). Until that's on
             // main, a half-open Duo gets the layout its window's size calls for, Stacked when closed.
-            if typeSize.isAccessibilitySize {
-                // No sky at accessibility sizes, on any device: the words scroll in one column.
-                stackedAccessible
-                    .frame(maxWidth: 680)
-                    .frame(maxWidth: .infinity)
-            } else {
-                switch OnboardingLayout(window: window) {
-                case .stacked: stacked(window: window, safe: safe)
-                case .sideBySide: sideBySide(window: window, safe: safe)
-                case .overAndUnder: overAndUnder(window: window, safe: safe)
-                }
+            //
+            // At accessibility sizes every layout drops its sky and the words scroll in one column, at most 680pt
+            // wide (`accessible`). Each layout does that itself rather than handing over to another view: pages 1 to
+            // 3's words, Continue and Skip stay the same views at every size, so they follow the text all the way to
+            // AX5. Swapped for other views at AX1, the ones the accessibility audit had found kept AX1's size, and
+            // it failed them on Dynamic Type (OnboardingTests, 2026-12-02: page 1, and page 3 on iPad).
+            switch OnboardingLayout(window: window) {
+            case .stacked: stacked(window: window, safe: safe)
+            case .sideBySide: sideBySide(window: window, safe: safe, width: proxy.size.width)
+            case .overAndUnder: overAndUnder(window: window, safe: safe, width: proxy.size.width)
             }
         }
         #endif
@@ -188,84 +187,62 @@ struct OnboardingView: View {
     #if os(iOS)
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// Under 600pt wide: the sky over the top 56% (34% at accessibility sizes), the words under it in a 20pt
-    /// column, the dots and Continue at the foot.
-    @ViewBuilder
-    private func stacked(window: CGSize, safe: EdgeInsets) -> some View {
-        if typeSize.isAccessibilitySize {
-            stackedAccessible
-        } else {
-            stackedWithSky(window: window, safe: safe)
-        }
-    }
-
     /// Accessibility sizes: no sky (it only fought the words for room), each page's words in a scroll view
-    /// above the dots, and Continue pinned under them. Page 4's choices and Not Now scroll as one page.
-    private var stackedAccessible: some View {
-        ZStack(alignment: .top) {
-            VStack(spacing: 0) {
-                ScrollView {
-                    Group {
-                        if page == .bring {
-                            OnboardingBring(onPick: { onExit(.bring($0)) }, notNow: notNowButton, wholePage: true)
-                        } else {
-                            words
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, page < .bring ? 64 : 12)
-                    .padding(.bottom, 12)
-                    .id(page)
-                    .transition(wordsTransition)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                // Words scrolling up stop at the status bar's foot rather than running under its clock.
-                .clipped()
-                dots
-                controls
-                    .padding(.horizontal, 20)
-            }
-            .padding(.bottom, 8)
-            if page < .bring {
-                skipButton
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 16)
-                    .padding(.top, 4)
-            }
-        }
+    /// above the dots, and Continue pinned under them; page 4's choices and Not Now scroll as one page.
+    private var accessible: Bool { typeSize.isAccessibilitySize }
+
+    /// The accessible column's widest.
+    private static let accessibleWidth: CGFloat = 680
+
+    /// Words scrolling up stop at the status bar's foot rather than running under its clock: clipped at
+    /// accessibility sizes, and not at all otherwise (a rectangle far wider than the screen).
+    private var accessibleClip: some InsettableShape {
+        Rectangle().inset(by: accessible ? 0 : -10_000)
     }
 
-    private func stackedWithSky(window: CGSize, safe: EdgeInsets) -> some View {
+    /// Under 600pt wide: the sky over the top 56%, the words under it in a 20pt column, the dots and Continue at
+    /// the foot. At accessibility sizes, no sky, and the words scroll from 64pt down.
+    private func stacked(window: CGSize, safe: EdgeInsets) -> some View {
         let skyHeight = window.height * 0.56
         return ZStack(alignment: .top) {
-            OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top + 52, leading: 0, bottom: 0, trailing: 0))
-                .frame(height: skyHeight)
-                .frame(maxWidth: .infinity)
-                .ignoresSafeArea(edges: .top)
+            if !accessible {
+                OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top + 52, leading: 0, bottom: 0, trailing: 0))
+                    .frame(height: skyHeight)
+                    .frame(maxWidth: .infinity)
+                    .ignoresSafeArea(edges: .top)
+            }
             VStack(spacing: 0) {
                 if page == .bring {
-                    // Page 4's choices take the room the sky leaves; it stays behind them as texture.
-                    Spacer(minLength: 0)
-                    bring
-                        .padding(.horizontal, 20)
-                        .id(page)
-                        .transition(wordsTransition)
-                } else {
-                    Color.clear.frame(height: max(0, skyHeight - safe.top) + 24)
-                    ScrollView {
-                        words
+                    if accessible {
+                        accessibleBring
+                        dots
+                    } else {
+                        // Page 4's choices take the room the sky leaves; it stays behind them as texture.
+                        Spacer(minLength: 0)
+                        bring
                             .padding(.horizontal, 20)
                             .id(page)
                             .transition(wordsTransition)
                     }
+                } else {
+                    Color.clear.frame(height: accessible ? 0 : max(0, skyHeight - safe.top) + 24)
+                    ScrollView {
+                        words
+                            .padding(.horizontal, 20)
+                            .padding(.top, accessible ? 64 : 0)
+                            .padding(.bottom, accessible ? 12 : 0)
+                            .id(page)
+                            .transition(wordsTransition)
+                    }
                     .scrollBounceBehavior(.basedOnSize)
-                    .scrollDisabled(true)
+                    .scrollDisabled(!accessible)
+                    .clipShape(accessibleClip)
                     // The dots, then about 16pt, then Continue (the dots' own element is 44pt tall).
                     dots
                     controls
                         .padding(.horizontal, 20)
                 }
-                if page == .bring {
+                if page == .bring && !accessible {
                     dots
                         .padding(.bottom, -14)
                 }
@@ -280,65 +257,114 @@ struct OnboardingView: View {
         }
     }
 
-    /// 600pt or wider and wider than tall: the sky leading 58%, the words in a column on night, centred.
-    private func sideBySide(window: CGSize, safe: EdgeInsets) -> some View {
+    /// Page 4 at accessibility sizes: the title, the ways in and Not Now scroll as one page.
+    private var accessibleBring: some View {
+        ScrollView {
+            OnboardingBring(onPick: { onExit(.bring($0)) }, notNow: notNowButton, wholePage: true)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .id(page)
+                .transition(wordsTransition)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .clipped()
+    }
+
+    /// 600pt or wider and wider than tall: the sky leading 58%, the words in a column on night, centred. At
+    /// accessibility sizes, no sky, and the column is centred in the window.
+    private func sideBySide(window: CGSize, safe: EdgeInsets, width: CGFloat) -> some View {
         HStack(spacing: 0) {
-            OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top, leading: safe.leading, bottom: safe.bottom, trailing: 0))
-                .frame(width: window.width * 0.58)
-                .ignoresSafeArea()
-            column(maxWidth: 420)
-                .padding(.trailing, 40)
-                .padding(.leading, 32)
+            if !accessible {
+                OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top, leading: safe.leading, bottom: safe.bottom, trailing: 0))
+                    .frame(width: window.width * 0.58)
+                    .ignoresSafeArea()
+            }
+            column(maxWidth: accessible ? Self.accessibleWidth : 420)
+                .padding(.trailing, accessible ? 0 : 40)
+                .padding(.leading, accessible ? 0 : 32)
                 .frame(maxWidth: .infinity)
         }
         .overlay(alignment: .topTrailing) {
-            if page < .bring {
-                skipButton
-                    .padding(.trailing, 20)
-                    .padding(.top, 8)
-            }
+            skipOverColumn(width: width)
         }
     }
 
-    /// 600pt or wider and at least as tall as wide: the sky over the top 55%, the column under it.
-    private func overAndUnder(window: CGSize, safe: EdgeInsets) -> some View {
+    /// 600pt or wider and at least as tall as wide: the sky over the top 55%, the column under it. At
+    /// accessibility sizes, no sky.
+    private func overAndUnder(window: CGSize, safe: EdgeInsets, width: CGFloat) -> some View {
         VStack(spacing: 0) {
-            OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top + 52, leading: 0, bottom: 0, trailing: 0))
-                .frame(height: window.height * 0.55 - (page == .bring ? window.height * 0.2 : 0))
-                .frame(maxWidth: .infinity)
-                .ignoresSafeArea(edges: .top)
-            column(maxWidth: 520)
-                .padding(.horizontal, 40)
+            if !accessible {
+                OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top + 52, leading: 0, bottom: 0, trailing: 0))
+                    .frame(height: window.height * 0.55 - (page == .bring ? window.height * 0.2 : 0))
+                    .frame(maxWidth: .infinity)
+                    .ignoresSafeArea(edges: .top)
+            }
+            column(maxWidth: accessible ? Self.accessibleWidth : 520)
+                .padding(.horizontal, accessible ? 0 : 40)
                 .frame(maxWidth: .infinity)
         }
         .overlay(alignment: .topTrailing) {
-            if page < .bring {
-                skipButton
-                    .padding(.trailing, 20)
-                    .padding(.top, 8)
-            }
+            skipOverColumn(width: width)
+        }
+    }
+
+    /// Skip on Side by side and Over and under: 20pt in from the window's top trailing corner, or at
+    /// accessibility sizes 16pt in from the accessible column's, 4pt down.
+    @ViewBuilder
+    private func skipOverColumn(width: CGFloat) -> some View {
+        if page < .bring {
+            skipButton
+                .padding(.trailing, accessible ? max(0, (width - Self.accessibleWidth) / 2) + 16 : 20)
+                .padding(.top, accessible ? 4 : 8)
         }
     }
 
     /// Side by side's and Over and under's column: the words or Bring's choices, then the dots and Continue.
+    /// The words sit in a scroll view at every size, hugging them and still until accessibility sizes, where
+    /// it takes the column's height and scrolls.
     private func column(maxWidth: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer(minLength: 24)
-            Group {
-                if page == .bring {
-                    bring
-                } else {
-                    words
+            Spacer(minLength: accessible ? 0 : 24)
+            if page == .bring {
+                Group {
+                    if accessible {
+                        accessibleBring
+                    } else {
+                        bring
+                            .id(page)
+                            .transition(wordsTransition)
+                    }
                 }
+                .layoutPriority(accessible ? 1 : 0)
+            } else {
+                ScrollView {
+                    words
+                        .padding(.horizontal, accessible ? 20 : 0)
+                        .padding(.top, accessible ? 64 : 0)
+                        .padding(.bottom, accessible ? 12 : 0)
+                        .id(page)
+                        .transition(wordsTransition)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDisabled(!accessible)
+                .scrollClipDisabled(!accessible)
+                .clipShape(accessibleClip)
+                .fixedSize(horizontal: false, vertical: !accessible)
+                .layoutPriority(accessible ? 1 : 0)
+                // Page 3 to 4 and back: the words slide as they did on their own.
+                .transition(wordsTransition)
             }
-            .id(page)
-            .transition(wordsTransition)
-            Spacer(minLength: 24)
+            Spacer(minLength: accessible ? 0 : 24)
             VStack(spacing: 0) {
                 dots
-                if page < .bring { continueButton }
+                if page < .bring {
+                    continueButton
+                        .padding(.horizontal, accessible ? 20 : 0)
+                }
             }
-            .padding(.bottom, page < .bring ? 24 : 6)
+            // At accessibility sizes the words' scroll view takes the room first; Continue keeps its own height.
+            .fixedSize(horizontal: false, vertical: accessible)
+            .padding(.bottom, accessible ? 8 : (page < .bring ? 24 : 6))
         }
         .frame(maxWidth: maxWidth)
     }
