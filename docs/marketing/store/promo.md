@@ -277,7 +277,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 | Piece | What's owed |
 |---|---|
 | Social still and cover | Nick's yes (2026-12-01, late night): the Star Map's own render, the route lit with only its names, the caption in clear night above, no phone screen. |
-| Social cut (9:16, 24.9 s) | The final render runs on the PC tonight (video.md, The PC render); then it goes to him. |
+| Social cut (9:16, 24.9 s) | Final, over the PC's sky (video.md, The final). Nick's yes, 2026-12-01 night ("Yes, go for it"); handed to the marketing session to post, from `build/video/social/final/` in the main checkout. |
 
 **Settled**
 
