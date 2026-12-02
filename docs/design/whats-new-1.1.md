@@ -27,4 +27,9 @@ For the lead to paste at submission. Plain, no emoji, the app's own words:
 >
 > The Star Map's names now grow with Larger Text, and Booth's options run beside the fader on a sideways iPhone.
 
-Cut any line whose feature doesn't ship in 1.1. (The lead, 2026-12-02 early: the week card ships, so its line is in; Read Screenshots now reads notes' mixes as transitions; the Larger Text line joins Booth's. For the art director to pass.)
+Cut any line whose feature doesn't ship in 1.1. (The lead, 2026-12-02 early: the week card ships, so its line is in; Read Screenshots now reads notes' mixes as transitions; the Larger Text line joins Booth's. The art director passed it as written, 2026-12-02.)
+
+## The main product page's screenshots for 1.1
+
+1.0.1's set stands: ten on iPhone, seven on iPad, as Nick approved them on 2026-12-01. It's reshot on final 1.1 code (`Tools/storeshots/run.sh`) so the UI matches what ships, and the custom product pages carry the new features. One swap goes to Nick with the reshoot: iPhone frame 10, the Library sorted by BPM, becomes Read Screenshots, "Read a tracklist from a screenshot". It's the one new way songs come in. If he says no, the set stands unchanged.
+
