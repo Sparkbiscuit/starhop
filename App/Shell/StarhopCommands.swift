@@ -22,8 +22,8 @@ import UIKit
 /// - **Go:** Back ⌘[ and Forward ⌘] (One Song's songs), Go to Song… ⌘K.
 /// - **Song:** Play Preview Space, Show in Star Map ⌘L, Find a Path… ⌥⌘P, Open in Apple Music, Add Next… N,
 ///   Add Before… ⇧N, Add to Set ▸ (New Set, then every set and chain).
-/// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Delete Transition ⌘⌫, for
-///   the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
+/// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Share as Image… (the Mac),
+///   Delete Transition ⌘⌫, for the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
 /// - **Set:** Add Songs…, Move Up ⌥⌘↑, Move Down ⌥⌘↓, Remove from Set, Rename, Duplicate, Delete Set, on a
 ///   set page (`AppModel.currentSetID`); Move and Remove need a selected song.
 ///
@@ -532,6 +532,10 @@ struct StarhopCommands: Commands {
             Text(transition?.starred == true ? .commandUnstar : .commandStar)
         }
         .disabled(!canChange)
+        #if os(macOS)
+        Divider()
+        shareAsImage(transition)
+        #endif
         Divider()
         // ⌘⌫ deletes without asking (call 5); the editor's button asks. Off while a text field has focus,
         // where ⌘⌫ deletes to the start of the line.
@@ -545,6 +549,23 @@ struct StarhopCommands: Commands {
         .keyboardShortcut(.delete, modifiers: .command)
         .disabled(!canChange || !plainKeysAllowed)
     }
+
+    #if os(macOS)
+    /// Share as Image… (docs/design/pair-card.md, 3): the pair card for the transition, free. A menu can't wait
+    /// for a sky, so it renders when the share sheet asks for the file.
+    @ViewBuilder
+    private func shareAsImage(_ transition: StarhopCore.Transition?) -> some View {
+        if let transition, let card = PairCard.make(transition, in: library) {
+            let file = PairCardFile(card: card, library: library, locale: .current)
+            ShareLink(item: file, message: file.message, preview: file.preview) {
+                Text(.pairCardShareMenu)
+            }
+        } else {
+            Button {} label: { Text(.pairCardShareMenu) }
+                .disabled(true)
+        }
+    }
+    #endif
 
     // MARK: - Set
 

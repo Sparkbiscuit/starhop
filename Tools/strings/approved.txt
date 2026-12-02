@@ -924,3 +924,11 @@ shared.inLibrary
 shared.newer.title
 shared.notInCatalog
 shared.overLimit
+
+# The pair card (docs/design/pair-card.md)
+pairCard.message
+pairCard.name
+pairCard.proven
+pairCard.share
+pairCard.shareMenu
+pairCard.title

@@ -6437,6 +6437,78 @@
         }
       }
     },
+    "pairCard.message" : {
+      "comment" : "The text sent with the pair card; the link follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will these mix? Made with Starhop:"
+          }
+        }
+      }
+    },
+    "pairCard.name" : {
+      "comment" : "The pair card's file name (\"Glasshouse into Low Orbit.png\"). The first song, then the second.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ into %2$@"
+          }
+        }
+      }
+    },
+    "pairCard.proven" : {
+      "comment" : "The pair card's verdict for a transition that's been tested or played.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proven"
+          }
+        }
+      }
+    },
+    "pairCard.share" : {
+      "comment" : "Try Next row's context menu: shares the pair as a picture. The Mac's Transition menu has it with an ellipsis (pairCard.shareMenu).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share as Image"
+          }
+        }
+      }
+    },
+    "pairCard.shareMenu" : {
+      "comment" : "The Mac's Transition menu: shares the selected transition as a picture. pairCard.share with an ellipsis.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share as Image…"
+          }
+        }
+      }
+    },
+    "pairCard.title" : {
+      "comment" : "The pair card's question. The first song, then the second.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will %1$@ mix into %2$@?"
+          }
+        }
+      }
+    },
     "pasteNotes.done.ideas" : {
       "comment" : "Paste Notes: under the headline, lines saved to Ideas.",
       "extractionState" : "manual",
@@ -8758,7 +8830,7 @@
       }
     },
     "shareCard.shareHelp" : {
-      "comment" : "Help and tooltip on Find a Path's Share button; it shares the path as a picture.",
+      "comment" : "Help and tooltip on the Share buttons of Find a Path and the transition page; they share as a picture.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
