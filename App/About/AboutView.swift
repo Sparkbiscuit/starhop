@@ -1,9 +1,9 @@
 import StarhopCore
 import SwiftUI
 
-/// About Starhop (docs/spec/legal.md): the version and build, the plan line (`AboutPlanLine`), the three pages
-/// (Support, Privacy Policy, Terms of Use), the non-affiliation line, and the acknowledgements. It's reachable on
-/// every device:
+/// About Starhop (docs/spec/legal.md): the version and build, the plan line (`AboutPlanLine`), Give a Friend Two
+/// Weeks of Pro while the offer lasts (`GiftOffer`), the three pages (Support, Privacy Policy, Terms of Use), the
+/// non-affiliation line, and the acknowledgements. It's reachable on every device:
 /// - iPhone: the Library's More menu (`LibrarySortMenu`) presents `AboutSheet`.
 /// - iPad: the same menu, and a quiet row at the foot of the sidebar (`AboutSidebarFoot`).
 /// - Mac: the app menu's About panel (`AboutPanel`, with the same lines) and the About tab of Settings
@@ -24,6 +24,15 @@ struct AboutView: View {
                 AboutHeader()
             }
             .listRowBackground(Color.clear)
+
+            // Give a Friend Two Weeks of Pro, under the plan line, for everyone, until the offer ends
+            // (docs/design/gift-pro.md).
+            if GiftOffer.isAvailable() {
+                Section {
+                    AboutGiftRow()
+                }
+                .aboutRowSurface()
+            }
 
             Section {
                 AboutLinkRow(title: .aboutSupport, url: AboutLinks.support, identifier: "about.support")
@@ -234,18 +243,44 @@ private struct AboutLinkRow: View {
 
     var body: some View {
         Link(destination: url) {
-            HStack {
-                Text(title)
-                Spacer(minLength: 8)
-                Image(systemName: "arrow.up.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.ink3)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
+            AboutRowLabel(title: title, glyph: "arrow.up.right")
         }
         .foregroundStyle(.primary)
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Give a Friend Two Weeks of Pro (`GiftOffer`): in Support's type, with the gift as its glyph where Support has
+/// its arrow, opening the system's share sheet with the offer's words and link. The Mac's rows are plain, as
+/// the purchase rows are: a share link's own style there is a push button.
+private struct AboutGiftRow: View {
+    var body: some View {
+        GiftShareLink {
+            AboutRowLabel(title: .giftTitle, glyph: "gift")
+        }
+        .foregroundStyle(.primary)
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #endif
+        .accessibilityIdentifier("about.gift")
+    }
+}
+
+/// An About row's words, and the glyph at its end that says what a tap does, quiet in `ink3`.
+private struct AboutRowLabel: View {
+    let title: LocalizedStringResource
+    let glyph: String
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer(minLength: 8)
+            Image(systemName: glyph)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.ink3)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
     }
 }
 

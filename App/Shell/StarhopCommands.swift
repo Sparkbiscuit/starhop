@@ -11,6 +11,8 @@ import UIKit
 /// Each command acts on the key window's `AppModel` and edits through its `LibraryActions`, so every edit
 /// is an undo step named in the Edit menu ("Undo Delete Transition"). Undo and Redo are the system's.
 ///
+/// - **Starhop:** after About Starhop, Give a Friend Two Weeks of Pro… on the Mac while the offer lasts
+///   (`GiftOffer`), then Starhop Pro… and Redeem Code….
 /// - **File:** every way in, as the Add Songs page lists them (Jot a Transition ⌘N, Add from Apple Music…,
 ///   Paste Notes… ⇧⌘V, Import a File… ⌘O, Import from djay… on the Mac), then New Window ⌥⌘N, New Set ⇧⌘N
 ///   and New Chain ⌥⇧⌘N.
@@ -134,6 +136,16 @@ struct StarhopCommands: Commands {
         // Starhop ▸ Starhop Pro… and Redeem Code…, under About (docs/design/plans-screen.md, Ways in). The
         // plans sheet opens in the key window.
         CommandGroup(after: .appInfo) {
+            #if os(macOS)
+            // Give a Friend Two Weeks of Pro…, right after About Starhop, for everyone, free or Pro, until the
+            // offer ends (docs/design/gift-pro.md): the system's share with the offer's words and link. The Mac's
+            // menu only: iPad has About's row.
+            if GiftOffer.isAvailable() {
+                GiftShareLink {
+                    Text(verbatim: String(localized: .giftTitle) + "…")
+                }
+            }
+            #endif
             Button {
                 app?.presentPlans(.upgrade)
             } label: {

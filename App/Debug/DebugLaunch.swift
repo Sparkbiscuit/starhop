@@ -74,7 +74,9 @@ import SwiftUI
 ///   a view's own state): `-StarhopAbout YES|acknowledgments` opens About (the sheet on iOS, Settings' About tab
 ///   on the Mac) or goes straight to Acknowledgments, and with `-StarhopPro free|pro|lifetime|lapsed` (and
 ///   `-StarhopProDate`) its plan line and purchase rows show each state. `-StarhopAboutPanel YES` (Mac) opens the
-///   app menu's About panel, and the Mac's shot is of the panel. `-StarhopTapTempo YES` opens Tap Tempo for
+///   app menu's About panel, and the Mac's shot is of the panel. `-StarhopGiftEnded YES` acts as if today were past
+///   the gift offer's end date, so About, the panel and the Starhop menu leave Give a Friend Two Weeks of Pro out
+///   (read by `GiftOffer`). `-StarhopTapTempo YES` opens Tap Tempo for
 ///   `-StarhopSong`'s song (over its page), and `-StarhopTapTempoBPM <bpm>` opens it with six taps at that tempo.
 ///   `-StarhopRouteBetween <0-4>` opens Find a Path (`-StarhopRoute`) with that many songs between, and
 ///   `-StarhopRouteNoPicker YES` leaves a missing end empty instead of opening Go to Song for it.
