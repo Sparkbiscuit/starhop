@@ -44,6 +44,9 @@ public enum ValueSource: String, Codable, Sendable, Hashable, CaseIterable {
     /// before 2026-11-18 also stored a web bundle's `analysis` values as `web`; those are the web analyzer's
     /// preview estimates, now imported as such, and the store's v6 migration re-tiers the stored ones.
     case web
+    /// The sender's value, from a share link (docs/design/share-links.md): another DJ's library, its origin
+    /// unknown, so it sits with the tags in tier 3, as `web` does.
+    case shared
 
     // Tier 4: weak votes.
 
@@ -60,7 +63,7 @@ public enum ValueSource: String, Codable, Sendable, Hashable, CaseIterable {
         case .user: 0
         case .djay, .rekordbox, .mixedInKey, .traktor, .serato, .engineDJ: 1
         case .community, .fullTrackAnalysis: 2
-        case .fileTags, .musicApp, .playlistExport, .web: 3
+        case .fileTags, .musicApp, .playlistExport, .web, .shared: 3
         case .getSongBPM, .previewEstimate: 4
         }
     }
