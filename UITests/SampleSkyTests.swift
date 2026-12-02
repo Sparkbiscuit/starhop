@@ -74,6 +74,13 @@ final class SampleSkyTests: StarhopUITestCase {
         }
         attachShot("sample-song", settle: 0.3)
         expectNoPlayOrShare(app, "on Glasshouse's Song")
+        // The values' sources aren't said for a made-up song (the art director's gate, 2026-12-02): no "From your
+        // backup" on the length, no "All estimates from the preview" under the strip.
+        for words in ["From your backup", "From your files", "All estimates from the preview"] {
+            let source = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+            XCTAssertFalse(source.exists, "no \"\(words)\" on a sample song")
+        }
+        XCTAssertFalse(byID(app, "stat.allEstimates").exists, "no estimates line under the strip in the sample")
 
         // Down the page (Mixes Into, Comes From, Try Next), in Song's own column.
         let column = showOnMap.frame.midX
