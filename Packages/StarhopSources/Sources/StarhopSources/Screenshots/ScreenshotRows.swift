@@ -1,0 +1,496 @@
+import CoreGraphics
+import Foundation
+import StarhopCore
+
+/// One song row read off one screenshot.
+public struct ScreenshotRow: Sendable, Hashable {
+    /// The title, or for a one-line row ("Artist - Title" as often as "Title - Artist") the side before
+    /// the dash.
+    public var title: String
+    /// The artist, or the side after the dash. Nil when the screen showed no artist for the row (a row cut
+    /// off by the mini player, a list of titles).
+    public var artist: String?
+    /// A BPM column's value, when the screen has one.
+    public var bpm: Double?
+    /// A key column's value as shown ("8A", "F#m"), when the screen has one and it reads as a key.
+    public var key: String?
+    /// The row was one line with a dash, so title and artist may be the other way round.
+    public var mayBeReversed: Bool
+    /// The title ended in "…": the screen cut it.
+    public var isTruncated: Bool
+    /// The lowest confidence Vision gave the text the row is made of, 0 to 1.
+    public var textConfidence: Double
+    /// How sure the row is, 0 to 1 (`ScreenshotRows.confidence`).
+    public var confidence: Double
+    /// Where the row's key should be, in pixels, when the screen has a key column and nothing was read in
+    /// it: Vision passes over a key of one letter on its own ("A"), so the reader looks there again.
+    var unreadKey: PixelRect?
+
+    public init(
+        title: String, artist: String?, bpm: Double? = nil, key: String? = nil, mayBeReversed: Bool = false,
+        isTruncated: Bool = false, textConfidence: Double = 1
+    ) {
+        self.title = title
+        self.artist = artist
+        self.bpm = bpm
+        self.key = key
+        self.mayBeReversed = mayBeReversed
+        self.isTruncated = isTruncated
+        self.textConfidence = textConfidence
+        confidence = ScreenshotRows.confidence(
+            textConfidence: textConfidence, hasArtist: artist != nil, isTruncated: isTruncated, titleLength: title.count
+        )
+    }
+}
+
+/// Turns the text Vision read off one screenshot into song rows, in order from the top. It works out
+/// which of three shapes the screen is, from where the text sits and how it looks:
+///
+/// - **A table** (rekordbox, djay, Apple Music on iPad): rows of several cells in columns. With a header
+///   ("Track Title", "Artist", "BPM", "Key"), the columns are the header's; without one, they're the x
+///   positions most rows share, and the first two text columns are title and artist (an album column
+///   after them is left out). BPM and key columns are kept. Anything left of the first column (a
+///   sidebar) and above the header is chrome.
+/// - **One line a song** (a tracklist in Notes): most lines have a dash ("Title - Artist", "Artist -
+///   Title") or a list number ("1.", "01"). Numbers go; a line wrapped onto the next joins it (it's
+///   indented, or the line before reached the margin); an unnumbered line at the margin is a header.
+/// - **Two lines a song** (Apple Music and Spotify on iPhone): the title over the artist, the artist
+///   dimmer or smaller, both starting at the list's left edge (the artist may start a badge's width
+///   further in). A title with no artist under it is a row cut off at the bottom; an artist with no title
+///   over it is one cut off at the top, and is dropped.
+///
+/// Screen furniture is dropped everywhere: the status bar, times and durations (3:41), counts ("16
+/// songs, 1 hour 28 minutes"), dates, "Updated …", the app's buttons and tabs ("Play", "Shuffle",
+/// "Library"), the more button's dots, explicit badges, anything off the list's column (the playlist's
+/// name, covers with words on them, the mini player), and everything after a "Recommended" heading.
+public enum ScreenshotRows {
+    public static func rows(in page: ScreenTextPage) -> [ScreenshotRow] {
+        let cells = page.texts.compactMap { Cell($0) }
+        guard !cells.isEmpty else { return [] }
+        let lines = Line.group(cells)
+        let tolerance = max(page.size.width * 0.012, median(cells.map(\.height)) * 0.3)
+        if let rows = TableReading.rows(lines: lines, tolerance: tolerance) { return rows }
+        if let rows = OneLineReading.rows(lines: lines, tolerance: tolerance) { return rows }
+        return TwoLineReading.rows(lines: lines, tolerance: tolerance)
+    }
+
+    /// The confidence rule: Vision's lowest confidence for the row's text, less 20% for a row with no
+    /// artist (cut off, or a list of titles), 20% for a title the screen cut with "…", and 30% for a title
+    /// of one or two characters. A row under `doubtfulBelow` is one the review should flag.
+    public static func confidence(textConfidence: Double, hasArtist: Bool, isTruncated: Bool, titleLength: Int) -> Double {
+        var value = min(1, max(0, textConfidence))
+        if !hasArtist { value *= 0.8 }
+        if isTruncated { value *= 0.8 }
+        if titleLength <= 2 { value *= 0.7 }
+        return value
+    }
+
+    /// Rows below this confidence are doubtful: Vision wasn't sure of the words, or the row is missing
+    /// something (cut off with no artist and cut with "…").
+    public static let doubtfulBelow = 0.7
+}
+
+// MARK: - Cells
+
+/// A cleaned piece of text and what it looks like it is.
+struct Cell {
+    enum Kind: Equatable {
+        case text
+        case number
+        case duration
+        case bpm
+        case key
+        case chrome
+    }
+
+    var text: String
+    var frame: CGRect
+    var confidence: Double
+    var contrast: Double?
+    var kind: Kind
+    var isTruncated: Bool
+
+    var minX: CGFloat { frame.minX }
+    var maxX: CGFloat { frame.maxX }
+    var minY: CGFloat { frame.minY }
+    var maxY: CGFloat { frame.maxY }
+    var midY: CGFloat { frame.midY }
+    var height: CGFloat { frame.height }
+
+    /// Nil for text that's only marks: the more button's dots, the status bar's glyphs.
+    init?(_ screen: ScreenText) {
+        var text = ScreenshotText.clean(screen.text)
+        let truncated = ScreenshotText.removeTruncation(&text)
+        guard ScreenshotText.isMeaningful(text) else { return nil }
+        self.text = text
+        frame = screen.frame
+        confidence = screen.confidence
+        contrast = screen.contrast
+        isTruncated = truncated
+        kind = ScreenshotText.kind(of: text)
+    }
+}
+
+/// Cells on one line of the screen, left to right.
+struct Line {
+    var cells: [Cell]
+
+    var minY: CGFloat { cells.map(\.minY).min() ?? 0 }
+    var maxY: CGFloat { cells.map(\.maxY).max() ?? 0 }
+    var midY: CGFloat { (minY + maxY) / 2 }
+
+    /// Groups cells into lines: a cell joins a line when their middles are within half the smaller height.
+    static func group(_ cells: [Cell]) -> [Line] {
+        var lines: [Line] = []
+        for cell in cells.sorted(by: { $0.midY < $1.midY }) {
+            if let index = lines.indices.last(where: { abs(lines[$0].anchor - cell.midY) < min(lines[$0].anchorHeight, cell.height) * 0.5 }) {
+                lines[index].cells.append(cell)
+            } else {
+                lines.append(Line(cells: [cell]))
+            }
+        }
+        return lines.map { Line(cells: $0.cells.sorted { $0.minX < $1.minX }) }
+    }
+
+    /// The first cell's middle and height: where the line is, for grouping.
+    private var anchor: CGFloat { cells[0].midY }
+    private var anchorHeight: CGFloat { cells[0].height }
+}
+
+// MARK: - Tables
+
+enum TableReading {
+    enum Column: Equatable {
+        case title, artist, bpm, key, other
+    }
+
+    static func rows(lines: [Line], tolerance: CGFloat) -> [ScreenshotRow]? {
+        if let header = lines.firstIndex(where: { headerColumns($0) != nil }), let columns = headerColumns(lines[header]) {
+            return rows(lines: Array(lines[(header + 1)...]), columns: columns, tolerance: tolerance)
+        }
+        return headerlessRows(lines: lines, tolerance: tolerance)
+    }
+
+    /// A line of column names with a title column among them: each column's left edge and what it holds.
+    static func headerColumns(_ line: Line) -> [(x: CGFloat, column: Column)]? {
+        var columns: [(x: CGFloat, column: Column)] = []
+        var named = 0
+        for cell in line.cells {
+            guard let column = ScreenshotText.headerColumn(cell.text) else { continue }
+            named += 1
+            columns.append((cell.minX, column))
+        }
+        guard named >= 2, columns.contains(where: { $0.column == .title }) else { return nil }
+        return columns
+    }
+
+    /// Rows under a header: each cell goes to the column whose left edge is the last at or before it.
+    static func rows(lines: [Line], columns: [(x: CGFloat, column: Column)], tolerance: CGFloat) -> [ScreenshotRow] {
+        let sorted = columns.sorted { $0.x < $1.x }
+        var rows: [ScreenshotRow] = []
+        for line in lines {
+            var fields: [Column: Cell] = [:]
+            for cell in line.cells {
+                guard let index = sorted.lastIndex(where: { $0.x - tolerance * 1.5 <= cell.minX }) else { continue }
+                let column = sorted[index].column
+                guard column != .other, fields[column] == nil else { continue }
+                fields[column] = cell
+            }
+            guard let title = fields[.title], title.kind == .text || title.kind == .number else { continue }
+            if ScreenshotText.endsList(title.text) { break }
+            var row = row(title: title, artist: fields[.artist], bpm: fields[.bpm], key: fields[.key])
+            if row.key == nil, let index = sorted.firstIndex(where: { $0.column == .key }) {
+                let right = index + 1 < sorted.count ? sorted[index + 1].x - tolerance : sorted[index].x + tolerance * 4
+                row.unreadKey = PixelRect(left: sorted[index].x - tolerance, right: right, line: line)
+            }
+            rows.append(row)
+        }
+        return rows
+    }
+
+    /// Rows in columns with no header over them: the x positions at least three quarters of the
+    /// several-cell lines share are the columns; the first two text columns are title and artist, and
+    /// columns of BPMs and keys are read too. Nil when the screen isn't a table.
+    static func headerlessRows(lines: [Line], tolerance: CGFloat) -> [ScreenshotRow]? {
+        let tableLines = lines.filter { $0.cells.filter { $0.kind != .chrome }.count >= 2 }
+        guard tableLines.count >= 3 else { return nil }
+        // Columns: cells' left edges, clustered.
+        var clusters: [(x: CGFloat, cells: [Cell], lines: Set<Int>)] = []
+        for (lineIndex, line) in tableLines.enumerated() {
+            for cell in line.cells where cell.kind != .chrome {
+                if let index = clusters.firstIndex(where: { abs($0.x - cell.minX) <= tolerance }) {
+                    clusters[index].cells.append(cell)
+                    clusters[index].lines.insert(lineIndex)
+                } else {
+                    clusters.append((cell.minX, [cell], [lineIndex]))
+                }
+            }
+        }
+        let needed = max(3, Int((Double(tableLines.count) * 0.75).rounded(.up)))
+        let columns = clusters.filter { $0.lines.count >= needed }.sorted { $0.x < $1.x }
+        func share(_ cells: [Cell], _ kind: Cell.Kind) -> Double {
+            Double(cells.count { $0.kind == kind }) / Double(max(1, cells.count))
+        }
+        let textColumns = columns.filter { share($0.cells, .text) >= 0.6 }
+        // A table has a title and an artist column side by side: two text columns.
+        guard textColumns.count >= 2 else { return nil }
+        var layout: [(x: CGFloat, column: Column)] = columns.map { ($0.x, .other) }
+        func set(_ x: CGFloat, _ column: Column) {
+            if let index = layout.firstIndex(where: { $0.x == x }) { layout[index].column = column }
+        }
+        set(textColumns[0].x, .title)
+        set(textColumns[1].x, .artist)
+        if let bpm = columns.first(where: { share($0.cells, .bpm) >= 0.6 }) { set(bpm.x, .bpm) }
+        if let key = columns.first(where: { share($0.cells, .key) >= 0.6 }) { set(key.x, .key) }
+        // Only the table's own lines: a cell must sit on a column, and the line must have two.
+        let tableRows = lines.filter { line in
+            line.cells.count { cell in columns.contains { abs($0.x - cell.minX) <= tolerance } } >= 2
+        }
+        var rows: [ScreenshotRow] = []
+        for line in tableRows {
+            var fields: [Column: Cell] = [:]
+            for cell in line.cells {
+                guard let slot = layout.first(where: { abs($0.x - cell.minX) <= tolerance }), slot.column != .other,
+                      fields[slot.column] == nil else { continue }
+                fields[slot.column] = cell
+            }
+            guard let title = fields[.title], title.kind == .text || title.kind == .number else { continue }
+            var row = row(title: title, artist: fields[.artist], bpm: fields[.bpm], key: fields[.key])
+            if row.key == nil, let index = layout.firstIndex(where: { $0.column == .key }) {
+                let right = index + 1 < layout.count ? layout[index + 1].x - tolerance : layout[index].x + tolerance * 4
+                row.unreadKey = PixelRect(left: layout[index].x - tolerance, right: right, line: line)
+            }
+            rows.append(row)
+        }
+        return rows.isEmpty ? nil : rows
+    }
+
+    static func row(title: Cell, artist: Cell?, bpm: Cell?, key: Cell?) -> ScreenshotRow {
+        let artistText = artist.flatMap { $0.kind == .text ? ScreenshotText.artistOnly($0.text) : nil }
+        return ScreenshotRow(
+            title: title.text,
+            artist: artistText.flatMap { $0.isEmpty ? nil : $0 },
+            bpm: bpm.flatMap { ScreenshotText.bpm($0.text) },
+            key: key.flatMap { ScreenshotText.key($0.text) },
+            isTruncated: title.isTruncated,
+            textConfidence: [title, artist].compactMap { $0?.confidence }.min() ?? title.confidence
+        )
+    }
+}
+
+// MARK: - One line a song
+
+enum OneLineReading {
+    struct Entry {
+        var text: String
+        var cell: Cell
+        var number: Int?
+        var confidence: Double
+        var isTruncated: Bool
+        var maxX: CGFloat
+        var maxY: CGFloat
+    }
+
+    static func rows(lines: [Line], tolerance: CGFloat) -> [ScreenshotRow]? {
+        // Each line's text: its cells that are words, joined.
+        let candidates: [Cell] = lines.compactMap { line in
+            let words = line.cells.filter { $0.kind == .text || $0.kind == .number }
+            guard let first = words.first else { return nil }
+            var cell = first
+            if words.count > 1 {
+                cell.text = words.map(\.text).joined(separator: " ")
+                cell.frame = words.dropFirst().reduce(first.frame) { $0.union($1.frame) }
+                cell.confidence = words.map(\.confidence).min() ?? first.confidence
+                cell.isTruncated = words.last?.isTruncated ?? false
+            }
+            return cell
+        }
+        guard candidates.count >= 3 else { return nil }
+        let bodyHeight = median(candidates.map(\.height))
+        // Titles of the page (a note's title) are taller than its lines.
+        let body = candidates.filter { $0.height <= bodyHeight * 1.5 }
+        let numbered = body.filter { ScreenshotText.listNumber($0.text) != nil }
+        let dashed = body.filter { ScreenshotText.dashSplit(ScreenshotText.listNumber($0.text)?.rest ?? $0.text) != nil }
+        let isNumbered = Double(numbered.count) >= Double(body.count) * 0.5 && numbered.count >= 3
+            && increasingShare(numbered.compactMap { ScreenshotText.listNumber($0.text)?.number }) >= 0.6
+        let isDashed = Double(dashed.count) >= Double(body.count) * 0.5 && dashed.count >= 3
+        guard isNumbered || isDashed else { return nil }
+
+        let numberedX = median(numbered.map(\.minX))
+        let widest = body.map(\.maxX).max() ?? 0
+        var entries: [Entry] = []
+        var previous: Cell?
+        for cell in body {
+            defer { previous = cell }
+            let parts = ScreenshotText.listNumber(cell.text)
+            let gap = previous.map { cell.minY - $0.maxY } ?? .infinity
+            let follows = gap < bodyHeight * 0.6
+            if isNumbered, parts == nil {
+                // Unnumbered in a numbered list: a wrapped line (indented past the numbers, right under its
+                // line) carries on the entry; anything else is a header.
+                if follows, cell.minX > numberedX + tolerance, !entries.isEmpty {
+                    entries[entries.count - 1].append(cell)
+                }
+                continue
+            }
+            if !isNumbered, ScreenshotText.dashSplit(cell.text) == nil, follows, let last = entries.last,
+               last.maxX >= widest - tolerance * 3 || ScreenshotText.continues(last.text) {
+                // A dashless line right under one that reached the margin, or ended mid-phrase: wrapped.
+                entries[entries.count - 1].append(cell)
+                continue
+            }
+            if cell.kind == .chrome { continue }
+            entries.append(Entry(
+                text: parts?.rest ?? cell.text, cell: cell, number: parts?.number, confidence: cell.confidence,
+                isTruncated: cell.isTruncated, maxX: cell.maxX, maxY: cell.maxY
+            ))
+        }
+        var rows: [ScreenshotRow] = []
+        for (index, entry) in entries.enumerated() {
+            if ScreenshotText.endsList(entry.text) { break }
+            if let split = ScreenshotText.dashSplit(entry.text) {
+                rows.append(ScreenshotRow(
+                    title: split.0, artist: split.1, mayBeReversed: true, isTruncated: entry.isTruncated,
+                    textConfidence: entry.confidence
+                ))
+            } else {
+                // A line with no dash: a song written as its title, unless it's a header (space above it,
+                // and in an unnumbered list).
+                let gapAbove = index > 0 ? entry.cell.minY - entries[index - 1].maxY : 0
+                if !isNumbered, gapAbove > bodyHeight * 0.9 { continue }
+                if ScreenshotText.isChromeWords(entry.text) { continue }
+                rows.append(ScreenshotRow(title: entry.text, artist: nil, isTruncated: entry.isTruncated, textConfidence: entry.confidence))
+            }
+        }
+        return rows
+    }
+
+    /// The share of steps between consecutive list numbers that go up by one.
+    static func increasingShare(_ numbers: [Int]) -> Double {
+        guard numbers.count > 1 else { return 0 }
+        let steps = zip(numbers, numbers.dropFirst()).count { $1 == $0 + 1 }
+        return Double(steps) / Double(numbers.count - 1)
+    }
+}
+
+extension OneLineReading.Entry {
+    mutating func append(_ cell: Cell) {
+        text += " " + cell.text
+        confidence = min(confidence, cell.confidence)
+        isTruncated = cell.isTruncated
+        maxX = cell.maxX
+        maxY = cell.maxY
+    }
+}
+
+// MARK: - Two lines a song
+
+enum TwoLineReading {
+    static func rows(lines: [Line], tolerance: CGFloat) -> [ScreenshotRow] {
+        // One cell a line: the line's first words (a badge or button after them is a cell of its own).
+        let cells: [Cell] = lines.compactMap { line in line.cells.first { $0.kind == .text || $0.kind == .number } }
+        guard !cells.isEmpty else { return [] }
+        // The list's left edge: where the most lines start.
+        var clusters: [(x: CGFloat, count: Int)] = []
+        for cell in cells {
+            if let index = clusters.firstIndex(where: { abs($0.x - cell.minX) <= tolerance }) {
+                clusters[index].count += 1
+            } else {
+                clusters.append((cell.minX, 1))
+            }
+        }
+        guard let edge = clusters.max(by: { $0.count < $1.count })?.x else { return [] }
+        let style = Style(cells.filter { abs($0.minX - edge) <= tolerance })
+
+        var rows: [ScreenshotRow] = []
+        var index = 0
+        while index < cells.count {
+            let cell = cells[index]
+            index += 1
+            if ScreenshotText.endsList(cell.text) { break }
+            guard abs(cell.minX - edge) <= tolerance, cell.kind == .text || cell.kind == .number else { continue }
+            guard style.isPrimary(cell) else { continue }  // An artist with no title over it: cut off at the top.
+            var artist: Cell?
+            if index < cells.count {
+                let next = cells[index]
+                let below = next.minY - cell.maxY
+                if !style.isPrimary(next), below < cell.height * 1.2, below > -cell.height * 0.3,
+                   next.minX >= edge - tolerance, next.minX <= edge + cell.height * 2.6, next.kind == .text {
+                    artist = next
+                    index += 1
+                }
+            }
+            if artist == nil, ScreenshotText.isChromeWords(cell.text) { continue }
+            let artistText = artist.map { ScreenshotText.artistOnly($0.text) }
+            rows.append(ScreenshotRow(
+                title: cell.text, artist: artistText.flatMap { $0.isEmpty ? nil : $0 }, isTruncated: cell.isTruncated,
+                textConfidence: min(cell.confidence, artist?.confidence ?? 1)
+            ))
+        }
+        return rows
+    }
+
+    /// Which lines are titles: brighter than the artists (their ink is further from the background) or,
+    /// when the two look alike, taller. When neither tells them apart, every line is a title.
+    struct Style {
+        var contrastSplit: Double?
+        var heightSplit: CGFloat?
+
+        init(_ cells: [Cell]) {
+            let contrasts = cells.compactMap(\.contrast)
+            if contrasts.count == cells.count, let split = twoGroups(contrasts, minimumGap: 0.12) {
+                contrastSplit = split
+            } else if let split = twoGroups(cells.map { Double($0.height) }, minimumGap: 0, minimumRatio: 1.15) {
+                heightSplit = CGFloat(split)
+            }
+        }
+
+        func isPrimary(_ cell: Cell) -> Bool {
+            if let contrastSplit, let contrast = cell.contrast { return contrast >= contrastSplit }
+            if let heightSplit { return cell.height >= heightSplit }
+            return true
+        }
+    }
+
+    /// The midpoint between two groups of values (two-means), or nil when they're one group: the groups'
+    /// means are closer than `minimumGap`, or their ratio is under `minimumRatio`, or one group is tiny.
+    static func twoGroups(_ values: [Double], minimumGap: Double, minimumRatio: Double = 1) -> Double? {
+        guard values.count >= 4, let low = values.min(), let high = values.max(), high > low else { return nil }
+        var split = (low + high) / 2
+        for _ in 0..<10 {
+            let a = values.filter { $0 < split }, b = values.filter { $0 >= split }
+            guard !a.isEmpty, !b.isEmpty else { return nil }
+            split = (a.reduce(0, +) / Double(a.count) + b.reduce(0, +) / Double(b.count)) / 2
+        }
+        let a = values.filter { $0 < split }, b = values.filter { $0 >= split }
+        guard a.count * 5 >= values.count, b.count * 5 >= values.count else { return nil }
+        let meanA = a.reduce(0, +) / Double(a.count), meanB = b.reduce(0, +) / Double(b.count)
+        guard meanB - meanA >= minimumGap, meanA > 0, meanB / meanA >= minimumRatio else { return nil }
+        return split
+    }
+}
+
+/// A rectangle in a screenshot's pixels.
+struct PixelRect: Hashable, Sendable {
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+
+    /// From `left` to `right`, around `line` with half its height again above and below.
+    init(left: CGFloat, right: CGFloat, line: Line) {
+        let height = line.maxY - line.minY
+        x = Double(left)
+        y = Double(line.minY - height * 0.5)
+        width = Double(max(right - left, height))
+        self.height = Double(height * 2)
+    }
+
+    var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
+}
+
+func median(_ values: [CGFloat]) -> CGFloat {
+    guard !values.isEmpty else { return 0 }
+    let sorted = values.sorted()
+    return sorted[sorted.count / 2]
+}
