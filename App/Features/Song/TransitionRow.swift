@@ -152,13 +152,13 @@ struct TransitionRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A starred transition's gold star (10pt) before its rating. VoiceOver hears it in the row's label.
+    /// A favourite's heart (10pt, ink2) before its rating. VoiceOver hears it in the row's label.
     private var starAndRating: some View {
         HStack(spacing: 4) {
             if transition.starred {
-                Image(systemName: "star.fill")
+                Image(systemName: "heart.fill")
                     .font(.system(size: 10))
-                    .foregroundStyle(.starGold)
+                    .foregroundStyle(Color.ink2)
                     .accessibilityHidden(true)
             }
             RatingStarMark(transition.rating.value)

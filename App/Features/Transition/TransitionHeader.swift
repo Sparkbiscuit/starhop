@@ -177,9 +177,11 @@ struct TransitionHeader: View {
             if !reduceMotion { starBounces += 1 }
             onToggleStar()
         } label: {
-            Image(systemName: isStarred ? "star.fill" : "star")
+            // A favourite is a heart, never gold: the star means the rating and nothing else (the art director,
+            // 2026-12-01, after the Nick pass found two gold stars on one transition).
+            Image(systemName: isStarred ? "heart.fill" : "heart")
                 .font(.system(size: 22))
-                .foregroundStyle(isStarred ? Color.starGold : Color.ink2)
+                .foregroundStyle(isStarred ? Color.ink1 : Color.ink2)
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                 .symbolEffect(.bounce, options: .nonRepeating, value: starBounces)
                 .frame(width: Self.seam, height: 44)

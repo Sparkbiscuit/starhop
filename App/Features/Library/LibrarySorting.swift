@@ -121,7 +121,7 @@ struct LibrarySortMenu: View {
                 Button {
                     app.presentPlans(.upgrade)
                 } label: {
-                    Label { Text(.commandStarhopPro) } icon: { Image(systemName: "star") }
+                    Text(.commandStarhopPro)
                 }
                 .accessibilityIdentifier("library.starhopPro")
                 Button {

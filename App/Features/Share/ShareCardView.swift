@@ -17,7 +17,7 @@ struct ShareCardLayout {
     let band: CGRect
 
     init(_ card: ShareCard) {
-        titleLines = Self.wrapTitle(card.title)
+        titleLines = Self.wrapTitle(card.title, destination: card.destination)
         rowSize = card.numbered ? 14 : 17
         rowPitch = card.numbered ? 15 : 28
         let lastRow = Self.footerBaseline - (card.numbered ? 24 : 36)
@@ -32,7 +32,7 @@ struct ShareCardLayout {
     }
 
     /// Break between words so that a long title can't take room from the list or wrap inside a word.
-    private static func wrapTitle(_ title: String) -> [String] {
+    private static func wrapTitle(_ title: String, destination: String? = nil) -> [String] {
         let font = StarMapFont.systemFont(ofSize: 24, weight: .bold)
         let words = title.split(whereSeparator: \.isWhitespace)
         func fits(_ text: String) -> Bool {
@@ -40,6 +40,12 @@ struct ShareCardLayout {
         }
         let singleLine = words.joined(separator: " ")
         if fits(singleLine) { return [singleLine] }
+        // A path breaks before its destination, so the song it ends on reads whole (the art director's gate,
+        // 2026-12-01). The title is the localized "<from> to <to>", so the head is whatever comes before <to>.
+        if let destination, title.hasSuffix(destination) {
+            let head = String(title.dropLast(destination.count)).trimmingCharacters(in: .whitespaces)
+            if !head.isEmpty, fits(head), fits(destination) { return [head, destination] }
+        }
         func fittingLine(_ words: ArraySlice<Substring>, suffix: String = "") -> (String, Int) {
             var line = ""
             var count = 0

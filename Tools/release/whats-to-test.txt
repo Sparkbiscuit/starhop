@@ -1,6 +1,5 @@
-New icon: One hop, the gold hop between two stars over the nebula, in every look (Light, Dark, Tinted and Clear) on iPhone, iPad and Mac.
-iCloud sync is on (since build 1142): your library stays the same on iPhone, iPad and Mac.
-- Sync is part of Starhop Pro. TestFlight purchases are free, so pick a plan if you haven't.
-- The first launch on each device signed in to iCloud uploads its library; a big one takes a few minutes. The line under the Library's songs says "iCloud sync is on" (the foot of the sidebar on iPad, Starhop > Settings on the Mac).
-- Songs, transitions, sets, ideas and settings sync, and so do deletes and undo.
-Try: install this build on your iPhone and your Mac. Jot a transition on the phone and watch it arrive on the Mac, then rate it on the Mac and check the phone.
+1.0.1, the store build that goes to App Review.
+Share card: Find a Path's Share button, or a set's Share menu > Star Map (Image). It's a 1080 x 1920 picture of your path or set on the Star Map, free for everyone. Try it into Instagram Stories, Messages and AirDrop; the message carries the store link.
+Ratings are one star now, lit a point at a time. Tap a point to set it, tap it again to clear.
+Booth v3.1: the map band, the cue sheet with times, your note as you wrote it, and Mixed In as a crossfader (drag it, or Command-Return with a keyboard).
+The new wordmark in About, and as the iPad sidebar's title.

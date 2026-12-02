@@ -1799,7 +1799,7 @@ final class NetworkModel {
     /// The card fits star centres into its band. Its zoom limits are relative to the chart's usual
     /// fit for these stops in the full portrait viewport. The camera draws at 1× in a virtual viewport
     /// and the caller scales the picture into the card, taking line widths, glints and labels with it.
-    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool, numbered: Bool) -> CGFloat {
+    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool, zoomsOutFreely: Bool) -> CGFloat {
         route = ids
         routeIndices = ids.compactMap { indexByID[$0] }
         routeProgress = Double(max(0, routeIndices.count - 1))
@@ -1813,16 +1813,35 @@ final class NetworkModel {
             box, visible: MapSize(width: cardSize.width, height: cardSize.height), margin: fitMargin,
             maximumZoom: fitMaximumZoom
         ).zoom
-        let room = band.insetBy(dx: 30, dy: 0)
-        let horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
+        // The lit stars sit 30 pt in from the sides and 24 pt from the band's top and bottom, so a name under the
+        // lowest star clears the list (the art director's gate, 2026-12-01).
+        let room = band.insetBy(dx: 30, dy: 24)
+        var horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
+        // A path's names sit centred under or over their stars and are always drawn, so the names, not only the
+        // stars, have to fit inside the card's 22 pt margins: a long name on an end star ran off the card's edge
+        // (the Nick pass, 2026-12-01). Names scale with the card, so the fit is on the names' extent too, and the
+        // camera centres that extent. In the camera's units at zoom 1: a star at x * usual, its name w wide.
+        var midX = box.midX
+        if showNames {
+            let extents = routeIndices.map { i -> (Double, Double) in
+                let half = Double(labelSize(titles[looks[i].id] ?? "").width) / 2
+                return (positions[i].x * usual - half, positions[i].x * usual + half)
+            }
+            let left = extents.map(\.0).min() ?? 0
+            let right = extents.map(\.1).max() ?? 0
+            if right > left {
+                horizontal = min(horizontal, Double(band.width - 2 * ShareCardLayout.margin) / (right - left))
+                midX = (left + right) / 2 / usual
+            }
+        }
         let vertical = box.height > 0 ? room.height / (box.height * usual) : 1.2
-        let scale = min(1.2, max(numbered ? 0 : 0.65, min(horizontal, vertical)))
+        let scale = min(1.2, max(zoomsOutFreely ? 0 : 0.65, min(horizontal, vertical)))
         viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))
         displayScale *= scale
         stillBaseZoom = usual
         zoom = 1
         center = MapPoint(
-            x: box.midX - (band.midX / scale - viewport.safeCenter.x) / usual,
+            x: midX - (band.midX / scale - viewport.safeCenter.x) / usual,
             y: box.midY - (band.midY / scale - viewport.safeCenter.y) / usual
         )
         updateEmphasis(immediately: true)

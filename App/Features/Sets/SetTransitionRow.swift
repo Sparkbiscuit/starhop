@@ -320,9 +320,10 @@ struct SetTransitionRow: View {
             .layoutPriority(3)
         }
         if transition.starred {
-            Image(systemName: "star.fill")
+            // A favourite's heart, not gold: the star is the rating's alone.
+            Image(systemName: "heart.fill")
                 .font(.system(size: 10))
-                .foregroundStyle(.starGold)
+                .foregroundStyle(Color.ink2)
                 .layoutPriority(3)
         }
         if transition.rating.value > 0 {
