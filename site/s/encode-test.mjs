@@ -2,13 +2,15 @@
 // whose songs and artists are made up, and prints test URLs for the shared page with their lengths. Not used by the
 // page itself.
 //
-//   node site/s/encode-test.mjs [--demo "Tools/storeshots/demo/Starhop Demo.segue.json"] [--base <page URL>]
+//   node site/s/encode-test.mjs [--demo "Tools/storeshots/demo/Starhop Demo.segue.json"] [--base <page URL>] [--no-r]
 //
 // The demo file is made by Tools/storeshots/demo/make_demo.py. The base defaults to the live page,
 // https://christoforakis.com/starhop/s; pass a local one (http://127.0.0.1:8000/starhop/s) to try them here.
+// --no-r leaves "r" out, as an older link would, so the page's 0.5625 fallback can be tried.
 //
 // The format: "v1." then the JSON, deflated (raw DEFLATE, no zlib header) and base64url without padding.
-//   { "k": "set" | "path", "n": name, "s": [{ "t", "a", "k" (Camelot), "b" (BPM), "am" (Apple Music ID), "p": [x, y] }],
+//   { "k": "set" | "path", "n": name, "r": the map band's height over its width (3 decimals),
+//     "s": [{ "t", "a", "k" (Camelot), "b" (BPM), "am" (Apple Music ID), "p": [x, y] }],
 //     "l": [[from, to, technique | null]], "m": how many more past 100 }
 // Never in it: notes, ratings, play counts, dates, file names, anything about the sender.
 import fs from 'node:fs';
@@ -21,6 +23,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const demoPath = option('--demo', path.resolve(here, '../../Tools/storeshots/demo/Starhop Demo.segue.json'));
 const base = option('--base', 'https://christoforakis.com/starhop/s');
+const withRatio = !args.includes('--no-r');
 
 // Pitch class (C = 0) to Camelot, minor (A) and major (B).
 const MINOR = { 8: 1, 3: 2, 10: 3, 5: 4, 0: 5, 7: 6, 2: 7, 9: 8, 4: 9, 11: 10, 6: 11, 1: 12 };
@@ -76,7 +79,9 @@ function build(kind, name, ids, library, bandHeight) {
   const technique = (from, to) => library.links.find((link) =>
     (link.from === from && link.to === to) || (link.from === to && link.to === from))?.technique ?? null;
   const links = ids.slice(1).map((id, i) => [i, i + 1, technique(ids[i], id)]);
-  return { k: kind, n: name, s: songs, l: links };
+  const payload = { k: kind, n: name };
+  if (withRatio) payload.r = Math.round((bandHeight / 360) * 1000) / 1000;
+  return Object.assign(payload, { s: songs, l: links });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

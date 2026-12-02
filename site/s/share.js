@@ -22,10 +22,11 @@
   var LISTED = 12;
   // Anyone can send a link, so bound what it may take: the fragment, the JSON it inflates to, and its songs.
   var MAX_FRAGMENT = 64 * 1024, MAX_JSON = 1024 * 1024, MAX_SONGS = 500, MAX_TEXT = 300;
-  // The places travel as 0 to 1 across and down the card's map band. The page reads them as places in a 16:9 band
-  // (the app sheet's sky, and about the card's band), then frames the stars into the 4:3 box with 6% at every
-  // side without stretching them. A short path stops at 1.5 times the band's own scale instead of filling the box.
-  var BAND = 16 / 9, ASPECT = 4 / 3, INSET = 0.06, ZOOM_CAP = 1.5;
+  // The places travel as 0 to 1 across and down the card's map band, and "r" is that band's height over its width.
+  // The page puts the places back in a band of that shape (16:9, r 0.5625, when a link has none), then frames the
+  // stars into the 4:3 box with 6% at every side without stretching them. A short path stops at 1.5 times the
+  // band's own scale instead of filling the box.
+  var BAND_RATIO = 0.5625, ASPECT = 4 / 3, INSET = 0.06, ZOOM_CAP = 1.5;
 
   function isObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -104,7 +105,8 @@
     var first = songs[0].title, last = songs[songs.length - 1].title;
     var name = text(value.n) || (value.k === "path" ? first + " to " + last : "Untitled Set");
     var more = Number.isInteger(value.m) && value.m > 0 ? value.m : 0;
-    return { kind: value.k, name: name, songs: songs, links: links, more: more };
+    var ratio = typeof value.r === "number" && isFinite(value.r) && value.r >= 0.1 && value.r <= 4 ? value.r : BAND_RATIO;
+    return { kind: value.k, name: name, songs: songs, links: links, more: more, ratio: ratio };
   }
 
   // What a fragment holds: a set or path, a link from a newer Starhop, or nothing readable.
@@ -142,14 +144,16 @@
   }
 
   function chartFor(shared) {
-    var points = shared.songs.map(function (song) { return { x: song.place.x * BAND, y: song.place.y }; });
+    // In band heights: the band is 1 / r wide.
+    var band = 1 / shared.ratio;
+    var points = shared.songs.map(function (song) { return { x: song.place.x * band, y: song.place.y }; });
     var xs = points.map(function (p) { return p.x; }), ys = points.map(function (p) { return p.y; });
     var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
     var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
     // In box widths: the room inside the 6% frame, and the scale that frames the stars into it.
     var roomX = 1 - 2 * INSET, roomY = (1 - 2 * INSET) / ASPECT;
     var fit = Math.min(maxX > minX ? roomX / (maxX - minX) : Infinity, maxY > minY ? roomY / (maxY - minY) : Infinity);
-    var scale = Math.min(fit, ZOOM_CAP * Math.min(roomX / BAND, roomY));
+    var scale = Math.min(fit, ZOOM_CAP * Math.min(roomX / band, roomY));
     var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     return {
       aspect: ASPECT,
