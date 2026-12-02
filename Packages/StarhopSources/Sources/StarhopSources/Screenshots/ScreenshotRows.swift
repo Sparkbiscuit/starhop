@@ -28,22 +28,28 @@ public struct ScreenshotRow: Sendable, Hashable {
     /// The row's line shows it's a track: a list number before the title, a length (3:41) after it, or a BPM
     /// or key on it (`ScreenshotRows.showsTrack`).
     var showsTrack = false
-    /// A Notes line in Paste Notes' transition syntax, an arrow between songs (`ScreenshotText.noteLink`). Its
-    /// title carries the entire line for Paste Notes.
+    /// A Notes line Paste Notes reads links from (`ScreenshotText.noteLink`). Its title carries the entire line for
+    /// Paste Notes.
     var isNoteLink = false
+    /// The line's links are only a mashup's (" x ", " vs ", " + ", " / " with no dash), no arrow. A menu's "Help /
+    /// Support" is shaped the same, so like a title alone it's a song only when its line shows a track.
+    var isMashupLink = false
 
     /// Whether the row is a song: it has an artist (a title over its artist, "Title - Artist" or "Artist -
     /// Title", "Title, Artist"), or its line shows it's a track. A title alone with neither is words on a
     /// screen: a settings row ("Support", "Privacy Policy"), a menu item or a line of a chat, which Apple Music
-    /// would match to some song.
+    /// would match to some song. A transition (an arrow) is a song on its own; a mashup with no dash needs its
+    /// line to show a track, as a title alone does.
     var isSong: Bool {
-        isNoteLink || artist != nil || showsTrack || bpm != nil || key != nil
+        (isNoteLink && !isMashupLink) || artist != nil || showsTrack || bpm != nil || key != nil
             || ScreenshotText.dashSplit(title) != nil || ScreenshotText.isTitleCommaArtist(title)
     }
 
-    init(noteLink: String, confidence: Double) {
+    init(noteLink: String, confidence: Double, showsTrack: Bool) {
         self.init(title: noteLink, artist: nil, textConfidence: confidence)
         isNoteLink = true
+        isMashupLink = !ScreenshotText.isTransition(noteLink)
+        self.showsTrack = showsTrack
     }
 
     public init(
@@ -494,7 +500,9 @@ enum OneLineReading {
                     textConfidence: min(entry.confidence, artist.confidence)
                 ))
             } else if let noteLink = entry.noteLink {
-                rows.append(ScreenshotRow(noteLink: noteLink, confidence: entry.confidence))
+                rows.append(ScreenshotRow(
+                    noteLink: noteLink, confidence: entry.confidence, showsTrack: entry.number != nil || entry.showsTrack
+                ))
             } else if let split = ScreenshotText.dashSplit(entry.text) {
                 rows.append(ScreenshotRow(
                     title: split.0, artist: split.1, mayBeReversed: true, isTruncated: entry.isTruncated,
@@ -582,7 +590,9 @@ enum TwoLineReading {
             }
             if artist == nil, ScreenshotText.isChromeWords(cell.text) { continue }
             if artist == nil, let noteLink = line.noteLink {
-                rows.append(ScreenshotRow(noteLink: noteLink, confidence: cell.confidence))
+                rows.append(ScreenshotRow(
+                    noteLink: noteLink, confidence: cell.confidence, showsTrack: ScreenshotRows.showsTrack(on: line, title: cell)
+                ))
                 continue
             }
             let artistText = artist.map { ScreenshotText.artistOnly($0.text) }
