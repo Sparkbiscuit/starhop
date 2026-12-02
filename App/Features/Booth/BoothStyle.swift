@@ -297,6 +297,72 @@ struct BoothBPM: View {
     }
 }
 
+/// Words set as a Text sets them, a space apart on a shared baseline and broken onto the next line between
+/// words, never inside one; each subview is a word (or, last, a word with what goes after it, which then never
+/// goes onto a line by itself). Lines sit a line's height apart. Up Next's "Echo Out, 8 bars" and its rating star.
+struct BoothWordFlow: Layout {
+    /// A space's width in the words' font.
+    let space: CGFloat
+
+    /// A space's width in Booth's type at `fontSize`.
+    static func space(fontSize: CGFloat) -> CGFloat {
+        let font = StarMapFont.systemFont(ofSize: fontSize, weight: .regular)
+        return NSAttributedString(string: " ", attributes: [.font: font]).size().width
+    }
+
+    private struct Line {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var ascent: CGFloat = 0
+        var descent: CGFloat = 0
+    }
+
+    private func lines(_ width: CGFloat?, _ subviews: Subviews) -> ([Line], [CGSize]) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        var lines: [Line] = []
+        var line = Line()
+        for (i, view) in subviews.enumerated() {
+            let size = sizes[i]
+            let x = line.items.isEmpty ? 0 : line.width + space
+            if let width, !line.items.isEmpty, x + size.width > width {
+                lines.append(line)
+                line = Line()
+            }
+            line.width = (line.items.isEmpty ? 0 : line.width + space) + size.width
+            line.items.append(i)
+            let baseline = view.dimensions(in: .unspecified)[VerticalAlignment.firstTextBaseline]
+            line.ascent = max(line.ascent, baseline)
+            line.descent = max(line.descent, size.height - baseline)
+        }
+        if !line.items.isEmpty { lines.append(line) }
+        return (lines, sizes)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (lines, _) = lines(proposal.width, subviews)
+        return CGSize(
+            width: lines.map(\.width).max() ?? 0,
+            height: lines.reduce(0) { $0 + $1.ascent + $1.descent }
+        )
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (lines, sizes) = lines(bounds.width, subviews)
+        var y = bounds.minY
+        for line in lines {
+            var x = bounds.minX
+            for i in line.items {
+                let baseline = subviews[i].dimensions(in: .unspecified)[VerticalAlignment.firstTextBaseline]
+                subviews[i].place(
+                    at: CGPoint(x: x, y: y + line.ascent - baseline), anchor: .topLeading, proposal: ProposedViewSize(sizes[i])
+                )
+                x += sizes[i].width + space
+            }
+            y += line.ascent + line.descent
+        }
+    }
+}
+
 /// The rating star on the capitals of Booth's line (docs/design/rating-mark.md).
 struct BoothRatingMark: View {
     let rating: Int

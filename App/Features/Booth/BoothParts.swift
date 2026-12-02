@@ -487,14 +487,22 @@ struct BoothUpNextBlock: View {
                             rating: link.rating.value, width: metrics.upNextRatingWidth, lineSize: metrics.note
                         )
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        if !words.isEmpty {
-                            howText(words)
-                                .fixedSize(horizontal: false, vertical: true)
+                    // Past one line the words break between themselves, and the star stays on the last
+                    // one: it had dropped onto a line of its own under "Echo Out, 8 bars" at AX3 (the art
+                    // director's gate, 2026-12-02).
+                    BoothWordFlow(space: BoothWordFlow.space(fontSize: metrics.note)) {
+                        let text = BoothText.list(words).split(separator: " ").map(String.init)
+                        ForEach(Array(text.dropLast().enumerated()), id: \.offset) { _, word in
+                            howText([word])
                         }
-                        BoothRatingMark(
-                            rating: link.rating.value, width: metrics.upNextRatingWidth, lineSize: metrics.note
-                        )
+                        HStack(alignment: .firstTextBaseline, spacing: metrics.space(11)) {
+                            if let last = text.last {
+                                howText([last])
+                            }
+                            BoothRatingMark(
+                                rating: link.rating.value, width: metrics.upNextRatingWidth, lineSize: metrics.note
+                            )
+                        }
                     }
                 }
             }

@@ -222,4 +222,61 @@ struct LargerTextTests {
         }
         #expect(elapsed < budget, "2,000 names at 22pt took \(elapsed)")
     }
+
+    @Test("At accessibility sizes a forced name keeps clear of the obstacles before it keeps clear of other stars")
+    func forcedNameKeepsClearOfObstacles() throws {
+        // The selected star, a 110 x 27 name (22pt), the Wheel's centre readout just under it, and a neighbour
+        // right over it: neither of its spots fits.
+        let star = MapPoint(x: 0, y: 0), neighbour = MapPoint(x: 0, y: -24)
+        let spots = NetworkLabels.constellationSpots(
+            center: star, coreRadius: 4, size: MapSize(width: 110, height: 27), curves: []
+        )
+        let readout = MapRect(x: -60, y: 8, width: 120, height: 60)
+        let bounds = MapRect(x: -300, y: -300, width: 600, height: 600)
+        func place(_ keepsClear: Bool) throws -> MapRect {
+            let placed = NetworkLabels.place(
+                spots: [spots, []], cores: [star, neighbour], coreRadii: [4, 4], order: [0], forced: [0],
+                obstacles: [readout], bounds: bounds, forcedKeepsClear: keepsClear
+            )
+            return try #require(placed[0]?.rect)
+        }
+        // As at every size before: the first spot, under the star and over the readout ("Glasshouse124").
+        let usual = try place(false)
+        #expect(usual.minY > 0)
+        #expect(usual.overlaps(readout))
+        // At accessibility sizes: over the star, across the neighbour's core but clear of the readout.
+        let clear = try place(true)
+        #expect(clear.maxY < 0)
+        #expect(!clear.outset(by: NetworkLabels.padding).overlaps(readout))
+    }
+
+    @Test("A forced name with no spot clear of the obstacles still takes one, as before")
+    func forcedNameWithNoClearSpot() throws {
+        let star = MapPoint(x: 0, y: 0)
+        let spots = NetworkLabels.constellationSpots(
+            center: star, coreRadius: 4, size: MapSize(width: 110, height: 27), curves: []
+        )
+        // The docked nameplate over everything round the star.
+        let card = MapRect(x: -200, y: -200, width: 400, height: 400)
+        for keepsClear in [false, true] {
+            let placed = NetworkLabels.place(
+                spots: [spots], cores: [star], coreRadii: [4], order: [0], forced: [0], obstacles: [card],
+                forcedKeepsClear: keepsClear
+            )
+            #expect(try #require(placed[0]) == spots[0])
+        }
+    }
+
+    @Test("A forced name's nearby spots: every move up to the reach, nearest first, the usual spots not repeated")
+    func nearbySpotsNearestFirst() {
+        let spot = NetworkLabels.Spot(rect: MapRect(x: 0, y: 0, width: 60, height: 20), alignment: .center)
+        let nearby = NetworkLabels.nearbySpots([spot], across: 30, down: 20, step: 10)
+        // 7 columns by 5 rows, less the spot itself.
+        #expect(nearby.count == 7 * 5 - 1)
+        #expect(!nearby.contains(spot))
+        func distance(_ s: NetworkLabels.Spot) -> Double { (s.rect.minX * s.rect.minX + s.rect.minY * s.rect.minY).squareRoot() }
+        #expect(distance(nearby[0]) == 10)
+        #expect(zip(nearby, nearby.dropFirst()).allSatisfy { distance($0) <= distance($1) })
+        #expect(nearby.allSatisfy { abs($0.rect.minX) <= 30 && abs($0.rect.minY) <= 20 && $0.rect.width == 60 })
+    }
 }
