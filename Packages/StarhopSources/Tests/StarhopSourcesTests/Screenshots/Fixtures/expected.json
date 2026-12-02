@@ -1,0 +1,512 @@
+[
+  {
+    "appearance" : "light",
+    "device" : "iPhone",
+    "images" : [
+      "apple-music-iphone-light.png"
+    ],
+    "layout" : "two-line rows, header",
+    "name" : "apple-music-iphone-light",
+    "rows" : [
+      {
+        "line" : "Café Sólo - Tomás Écija"
+      },
+      {
+        "line" : "Velvet Static - Cass Ondine"
+      },
+      {
+        "line" : "The Longest Night of the Year Kee - Velia Marchetti"
+      },
+      {
+        "line" : "Neon Fjord - Pelle Kvist"
+      },
+      {
+        "line" : "Kiosk Lights (Night Bus Edit) - Saskia Brandt"
+      },
+      {
+        "line" : "Après Minuit"
+      }
+    ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPhone",
+    "images" : [
+      "apple-music-iphone-dark-scroll-1.png",
+      "apple-music-iphone-dark-scroll-2.png"
+    ],
+    "layout" : "two-line rows, two overlapping screenshots",
+    "name" : "apple-music-iphone-dark-scroll",
+    "rows" : [
+      {
+        "line" : "Señales - Duo Sombra"
+      },
+      {
+        "line" : "Saltwater Radio - Ama Quaye"
+      },
+      {
+        "line" : "Brutalist Garden - Static Orchard"
+      },
+      {
+        "line" : "Midnight Tram - Oskar Wendt"
+      },
+      {
+        "line" : "Glasshouse Summer (Extended Mix) - Linnea Falk"
+      },
+      {
+        "line" : "Cœur Électrique - Aurélie Fontaine"
+      },
+      {
+        "line" : "Low Tide Disco - Echo Ferry"
+      },
+      {
+        "line" : "Mañana Club - Rafe Collis"
+      },
+      {
+        "line" : "Straße der Nacht - Ilse Vermeer"
+      },
+      {
+        "line" : "Orbit Bloom (feat. Kaito Ren) - Mae Cordell"
+      },
+      {
+        "line" : "Plan B - Ferro Twins"
+      },
+      {
+        "line" : "Marble Hallways - Søren Lund"
+      },
+      {
+        "line" : "Fête Foraine (Lumen Hall Remix) - Žana Kovač"
+      },
+      {
+        "line" : "Small Hours - Hollow Pines"
+      },
+      {
+        "line" : "Tangerine Haze - Glass Arcade"
+      },
+      {
+        "line" : "Satellite Hearts - Ruby Okoro"
+      }
+    ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPhone",
+    "images" : [
+      "spotify-iphone-dark-top.png"
+    ],
+    "layout" : "two-line rows, explicit badge before the artist",
+    "name" : "spotify-iphone-dark-top",
+    "rows" : [
+      {
+        "line" : "Lantern Road - Mira Vale"
+      },
+      {
+        "line" : "Night Bus Home - Odd Harbour"
+      },
+      {
+        "line" : "Copper Skyline - Lumen Hall"
+      },
+      {
+        "line" : "Spätkauf at Six - Kasia Wrona"
+      },
+      {
+        "line" : "Łaszewo Morning"
+      }
+    ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPhone",
+    "images" : [
+      "spotify-iphone-dark-end.png"
+    ],
+    "layout" : "two-line rows, recommended section",
+    "name" : "spotify-iphone-dark-end",
+    "rows" : [
+      {
+        "line" : "Paper Moons (feat. Ines Okafor) - Jules Ferrant"
+      },
+      {
+        "line" : "Undertow (Odd Harbour Remix) - Noor & Ellis"
+      },
+      {
+        "line" : "Café Sólo - Tomás Écija"
+      },
+      {
+        "line" : "Velvet Static - Cass Ondine"
+      },
+      {
+        "line" : "The Longest Night of the Year Kee - Velia Marchetti"
+      },
+      {
+        "line" : "Neon Fjord - Pelle Kvist"
+      },
+      {
+        "line" : "Kiosk Lights (Night Bus Edit) - Saskia Brandt"
+      }
+    ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPad",
+    "images" : [
+      "rekordbox-ipad-dark.png"
+    ],
+    "layout" : "table with a header, sidebar",
+    "name" : "rekordbox-ipad-dark",
+    "rows" : [
+      {
+        "bpm" : "121.00",
+        "key" : "3A",
+        "line" : "The Longest Night of the Year Keeps Calling Me Back - Velia Marchetti"
+      },
+      {
+        "bpm" : "128.00",
+        "key" : "12A",
+        "line" : "Neon Fjord - Pelle Kvist"
+      },
+      {
+        "bpm" : "124.00",
+        "key" : "8B",
+        "line" : "Kiosk Lights (Night Bus Edit) - Saskia Brandt"
+      },
+      {
+        "bpm" : "119.00",
+        "key" : "1A",
+        "line" : "Après Minuit - Léon Moreau"
+      },
+      {
+        "bpm" : "130.00",
+        "key" : "9A",
+        "line" : "Ölfeld - Björn Ahlqvist"
+      },
+      {
+        "bpm" : "122.00",
+        "key" : "4B",
+        "line" : "Señales - Duo Sombra"
+      },
+      {
+        "bpm" : "117.00",
+        "key" : "6B",
+        "line" : "Saltwater Radio - Ama Quaye"
+      },
+      {
+        "bpm" : "126.00",
+        "key" : "11A",
+        "line" : "Brutalist Garden - Static Orchard"
+      },
+      {
+        "bpm" : "123.00",
+        "key" : "5B",
+        "line" : "Midnight Tram - Oskar Wendt"
+      },
+      {
+        "bpm" : "124.00",
+        "key" : "10B",
+        "line" : "Glasshouse Summer (Extended Mix) - Linnea Falk"
+      },
+      {
+        "bpm" : "125.00",
+        "key" : "2A",
+        "line" : "Cœur Électrique - Aurélie Fontaine"
+      },
+      {
+        "bpm" : "121.00",
+        "key" : "7B",
+        "line" : "Low Tide Disco - Echo Ferry"
+      },
+      {
+        "bpm" : "126.00",
+        "key" : "3B",
+        "line" : "Mañana Club - Rafe Collis"
+      },
+      {
+        "bpm" : "129.00",
+        "key" : "12B",
+        "line" : "Straße der Nacht - Ilse Vermeer"
+      },
+      {
+        "bpm" : "122.00",
+        "key" : "1B",
+        "line" : "Orbit Bloom (feat. Kaito Ren) - Mae Cordell"
+      },
+      {
+        "bpm" : "127.00",
+        "key" : "8A",
+        "line" : "Plan B - Ferro Twins"
+      },
+      {
+        "bpm" : "120.00",
+        "key" : "4A",
+        "line" : "Marble Hallways - Søren Lund"
+      },
+      {
+        "bpm" : "124.00",
+        "key" : "9B",
+        "line" : "Fête Foraine (Lumen Hall Remix) - Žana Kovač"
+      },
+      {
+        "bpm" : "118.00",
+        "key" : "6A",
+        "line" : "Small Hours - Hollow Pines"
+      },
+      {
+        "bpm" : "123.00",
+        "key" : "10A",
+        "line" : "Tangerine Haze - Glass Arcade"
+      }
+    ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPad",
+    "images" : [
+      "djay-ipad-dark.png"
+    ],
+    "layout" : "table with a header, covers",
+    "name" : "djay-ipad-dark",
+    "rows" : [
+      {
+        "bpm" : "123",
+        "key" : "Bm",
+        "line" : "Spätkauf at Six - Kasia Wrona"
+      },
+      {
+        "bpm" : "118",
+        "key" : "Fm",
+        "line" : "Łaszewo Morning - Zofia Brzęk"
+      },
+      {
+        "bpm" : "125",
+        "key" : "A",
+        "line" : "Paper Moons (feat. Ines Okafor) - Jules Ferrant"
+      },
+      {
+        "bpm" : "124",
+        "key" : "Gm",
+        "line" : "Undertow (Odd Harbour Remix) - Noor & Ellis"
+      },
+      {
+        "bpm" : "120",
+        "key" : "Gb",
+        "line" : "Café Sólo - Tomás Écija"
+      },
+      {
+        "bpm" : "127",
+        "key" : "Dm",
+        "line" : "Velvet Static - Cass Ondine"
+      },
+      {
+        "bpm" : "121",
+        "key" : "Bbm",
+        "line" : "The Longest Night of the Year Keeps Calling Me - Velia Marchetti"
+      },
+      {
+        "bpm" : "128",
+        "key" : "C#m",
+        "line" : "Neon Fjord - Pelle Kvist"
+      },
+      {
+        "bpm" : "124",
+        "key" : "C",
+        "line" : "Kiosk Lights (Night Bus Edit) - Saskia Brandt"
+      },
+      {
+        "bpm" : "119",
+        "key" : "Abm",
+        "line" : "Après Minuit - Léon Moreau"
+      },
+      {
+        "bpm" : "130",
+        "key" : "Em",
+        "line" : "Ölfeld - Björn Ahlqvist"
+      },
+      {
+        "bpm" : "122",
+        "key" : "Ab",
+        "line" : "Señales - Duo Sombra"
+      },
+      {
+        "bpm" : "117",
+        "key" : "Bb",
+        "line" : "Saltwater Radio - Ama Quaye"
+      },
+      {
+        "bpm" : "126",
+        "key" : "F#m",
+        "line" : "Brutalist Garden - Static Orchard"
+      }
+    ]
+  },
+  {
+    "appearance" : "light",
+    "device" : "iPad",
+    "images" : [
+      "apple-music-ipad-light.png"
+    ],
+    "layout" : "columns with no header, album column",
+    "name" : "apple-music-ipad-light",
+    "rows" : [
+      {
+        "line" : "Low Tide Disco - Echo Ferry"
+      },
+      {
+        "line" : "Mañana Club - Rafe Collis"
+      },
+      {
+        "line" : "Straße der Nacht - Ilse Vermeer"
+      },
+      {
+        "line" : "Orbit Bloom (feat. Kaito Ren) - Mae Cordell"
+      },
+      {
+        "line" : "Plan B - Ferro Twins"
+      },
+      {
+        "line" : "Marble Hallways - Søren Lund"
+      },
+      {
+        "line" : "Fête Foraine (Lumen Hall Remix) - Žana Kovač"
+      },
+      {
+        "line" : "Small Hours - Hollow Pines"
+      },
+      {
+        "line" : "Tangerine Haze - Glass Arcade"
+      },
+      {
+        "line" : "Satellite Hearts - Ruby Okoro"
+      },
+      {
+        "line" : "Riverbank Strobe - Tide Index"
+      },
+      {
+        "line" : "4 AM in Kraków - Matteo Brivio"
+      }
+    ]
+  },
+  {
+    "appearance" : "light",
+    "device" : "iPhone",
+    "images" : [
+      "notes-iphone-light-numbered.png"
+    ],
+    "layout" : "one line each, \"1. Title - Artist\"",
+    "name" : "notes-iphone-light-numbered",
+    "rows" : [
+      {
+        "line" : "Night Bus Home - Odd Harbour"
+      },
+      {
+        "line" : "Copper Skyline - Lumen Hall"
+      },
+      {
+        "line" : "Spätkauf at Six - Kasia Wrona"
+      },
+      {
+        "line" : "Łaszewo Morning - Zofia Brzęk"
+      },
+      {
+        "line" : "Paper Moons (feat. Ines Okafor) - Jules Ferrant"
+      },
+      {
+        "line" : "Undertow (Odd Harbour Remix) - Noor & Ellis"
+      },
+      {
+        "line" : "Café Sólo - Tomás Écija"
+      },
+      {
+        "line" : "Velvet Static - Cass Ondine"
+      },
+      {
+        "line" : "The Longest Night of the Year Keeps Calling - Velia Marchetti (Extended Mix)"
+      },
+      {
+        "line" : "Neon Fjord - Pelle Kvist"
+      },
+      {
+        "line" : "Kiosk Lights (Night Bus Edit) - Saskia Brandt"
+      },
+      {
+        "line" : "Après Minuit - Léon Moreau"
+      },
+      {
+        "line" : "Ölfeld - Björn Ahlqvist"
+      },
+      {
+        "line" : "Señales - Duo Sombra"
+      },
+      {
+        "line" : "Saltwater Radio - Ama Quaye"
+      },
+      {
+        "line" : "Brutalist Garden - Static Orchard"
+      },
+      {
+        "line" : "Midnight Tram - Oskar Wendt"
+      },
+      {
+        "line" : "Glasshouse Summer (Extended Mix) - Linnea Falk"
+      }
+    ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPhone",
+    "images" : [
+      "notes-iphone-dark-tracklist.png"
+    ],
+    "layout" : "one line each, \"01 Artist - Title\"",
+    "name" : "notes-iphone-dark-tracklist",
+    "rows" : [
+      {
+        "line" : "Static Orchard - Brutalist Garden"
+      },
+      {
+        "line" : "Oskar Wendt - Midnight Tram"
+      },
+      {
+        "line" : "Linnea Falk - Glasshouse Summer (Extended Mix)"
+      },
+      {
+        "line" : "Aurélie Fontaine - Cœur Électrique"
+      },
+      {
+        "line" : "Echo Ferry - Low Tide Disco"
+      },
+      {
+        "line" : "Rafe Collis - Mañana Club"
+      },
+      {
+        "line" : "Ilse Vermeer - Straße der Nacht"
+      },
+      {
+        "line" : "Mae Cordell - Orbit Bloom (feat. Kaito Ren)"
+      },
+      {
+        "line" : "Ferro Twins - Plan B"
+      },
+      {
+        "line" : "Søren Lund - Marble Hallways"
+      },
+      {
+        "line" : "Žana Kovač - Fête Foraine (Lumen Hall Remix)"
+      },
+      {
+        "line" : "Velia Marchetti & Kestrel Moss - Riverbank Strobe (Tide Index Extended Remix)"
+      },
+      {
+        "line" : "Glass Arcade - Tangerine Haze"
+      },
+      {
+        "line" : "Ruby Okoro - Satellite Hearts"
+      },
+      {
+        "line" : "Tide Index - Riverbank Strobe"
+      },
+      {
+        "line" : "Matteo Brivio - 4 AM in Kraków"
+      }
+    ]
+  }
+]

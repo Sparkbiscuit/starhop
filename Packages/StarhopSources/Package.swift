@@ -15,7 +15,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "StarhopSources", dependencies: ["StarhopCore"]),
-        .testTarget(name: "StarhopSourcesTests", dependencies: ["StarhopSources", "StarhopCore"]),
+        .testTarget(
+            name: "StarhopSourcesTests", dependencies: ["StarhopSources", "StarhopCore"],
+            // Synthetic playlist screenshots for ScreenshotReader, and what each should read as.
+            resources: [.copy("Screenshots/Fixtures")]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )
