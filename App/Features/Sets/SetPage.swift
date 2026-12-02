@@ -585,6 +585,8 @@ private struct SetPageContent: View {
             Text(.commandRename)
         }
         .font(.title3.weight(.semibold))
+        // The field's label doesn't reach VoiceOver or Voice Control on iOS (the 1.1 walk): said again here.
+        .accessibilityLabel(Text(.commandRename))
         #if os(macOS)
         field
             .textFieldStyle(.roundedBorder)

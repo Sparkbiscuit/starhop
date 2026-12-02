@@ -124,6 +124,7 @@ struct NowPlayingBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: song.display.title + ", " + song.display.artists))
+        .accessibilityInputLabels([Text(verbatim: song.display.title)])
         .accessibilityHint(Text(.playerOpenSongHint))
     }
 
@@ -160,6 +161,7 @@ struct NowPlayingBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: song.display.title + ", " + song.display.artists))
+        .accessibilityInputLabels([Text(verbatim: song.display.title)])
         .accessibilityHint(Text(.playerOpenSongHint))
         .overlayPreferenceValue(ScrubberSlot.self) { slot in
             GeometryReader { proxy in

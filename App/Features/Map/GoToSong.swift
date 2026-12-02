@@ -212,6 +212,7 @@ struct GoToSongView: View {
         .listRowBackground(HighlightFill(isOn: isHighlighted))
         .listRowSeparatorTint(.hairline)
         .accessibilityElement(children: .combine)
+        .accessibilityInputLabels([Text(verbatim: song.display.title)])
         // VoiceOver and the UI tests hear which row Return takes.
         .accessibilityAddTraits(isHighlighted ? .isSelected : [])
         .id(index)

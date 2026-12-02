@@ -212,6 +212,8 @@ import SwiftUI
 ///   with its sky settled.
 /// - `-StarhopFlipLayout <seconds>[,<seconds>...]` (iOS): the window swaps compact and regular at each time,
 ///   as an iPhone Duo folding or opening out does, without moving a hinge (read by `RootView`).
+/// - `-StarhopA11yDump <folder>` (iOS): writes the accessibility tree as VoiceOver reads it (traits, hints,
+///   custom actions, Voice Control's input labels) when a UI test asks (`AccessibilityDump`).
 /// - `-StarhopTouchScreen YES` (Mac): act as if the window were on a touchscreen MacBook (read by
 ///   `TouchScreenWatch`).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopWindowFill <seconds>`, `-StarhopSnapshot <png>`,
@@ -255,6 +257,8 @@ enum DebugLaunch {
         }
         #if os(macOS)
         WindowSnapshot.scheduleIfRequested()
+        #else
+        AccessibilityDump.startIfRequested()
         #endif
     }
 

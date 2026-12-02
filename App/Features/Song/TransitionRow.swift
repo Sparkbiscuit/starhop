@@ -60,6 +60,8 @@ struct TransitionRow: View {
         }
         // Read as the map reads a card: who first, then the key, tempo and the line's facts.
         .accessibilityLabel(Text(verbatim: spokenLabel))
+        // Voice Control answers to the title the row shows.
+        .accessibilityInputLabels([Text(verbatim: other.display.title)])
         // The row's own action is Edit Transition; the other song is a named action away.
         .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(other.id) }
         .accessibilityAction(named: Text(.commandShowOnMap)) { app.showOnMap(other.id) }

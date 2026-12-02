@@ -236,7 +236,10 @@ struct StatStrip: View {
             Picker(selection: keyChoice) {
                 ForEach(CamelotKey.all, id: \.self) { camelot in
                     let musical = Camelot.fromCamelot(camelot)
-                    Text(verbatim: camelot.code + "  " + KeyName.long(musical)).tag(Optional(musical))
+                    Text(verbatim: camelot.code + "  " + KeyName.long(musical))
+                        // "2B, F sharp major", sharps and flats as words.
+                        .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(musical)))
+                        .tag(Optional(musical))
                 }
             } label: {
                 Text(.statKey)
@@ -252,6 +255,8 @@ struct StatStrip: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityHint(Text(.statCorrectHint))
+        // Voice Control: the code the badge shows ("tap 10B"), or Key.
+        .accessibilityInputLabels((song.effectiveKey.map { [Text(verbatim: KeyName.code($0))] } ?? []) + [Text(.statKey)])
         .accessibilityIdentifier("stat.key")
     }
 
@@ -313,6 +318,8 @@ struct StatStrip: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityHint(Text(.statCorrectHint))
+        // "Energy 6 of 10" to VoiceOver; the word the column shows to Voice Control.
+        .accessibilityInputLabels([Text(.statEnergy)])
         .accessibilityIdentifier("stat.energy")
     }
 

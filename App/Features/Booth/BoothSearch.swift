@@ -112,6 +112,8 @@ struct BoothSearch: View {
             .onSubmit {
                 if let first = results.first { onPick(first.id) }
             }
+            // The field's label doesn't reach VoiceOver or Voice Control on iOS (the 1.1 walk): said again here.
+            .accessibilityLabel(Text(.librarySearchPrompt))
             .accessibilityIdentifier("booth.search")
         }
         .frame(minHeight: max(64, fieldSize * 2.2))
@@ -154,6 +156,7 @@ struct BoothSearch: View {
         .buttonStyle(.plain)
         // One stop that says the key and tempo in words: it read the code and a bare number.
         .accessibilityLabel(Text(verbatim: spokenRow(title: title, artists: artists, key: key, bpm: bpm)))
+        .accessibilityInputLabels([Text(verbatim: title)])
     }
 
     private func spokenRow(title: String, artists: String, key: MusicalKey?, bpm: Double?) -> String {
@@ -200,6 +203,7 @@ struct BoothRequestSheet: View {
                 Text(.boothRequest)
                     .font(.booth(metrics.secondary, weight: .bold))
                     .foregroundStyle(Color.boothInk)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 BoothCloseButton { dismiss() }
             }

@@ -112,6 +112,8 @@ struct WayInRow: View {
             .opacity(isEnabled || isWorking ? 1 : 0.4)
             .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isEnabled)
             .accessibilityElement(children: .combine)
+            // Voice Control answers to the title ("tap Paste Notes"), not the title and its line.
+            .accessibilityInputLabels([Text(way.title)])
             .modifier(LineAsHint(line: showsLine ? nil : way.subtitle))
             .accessibilityIdentifier(identifier)
             if let footnote {

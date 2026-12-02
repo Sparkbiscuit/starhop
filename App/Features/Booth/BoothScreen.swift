@@ -1117,6 +1117,8 @@ struct BoothScreen: View {
         .buttonStyle(.plain)
         .keyboardShortcut("z", modifiers: .command)
         .accessibilityLabel(to.map { Text(.boothBackTo($0.title)) } ?? Text(.boothBack))
+        // Voice Control answers to "Back" too, which is all it shows when the song's name won't fit.
+        .accessibilityInputLabels(to.map { [Text(.boothBack), Text(.boothBackTo($0.title))] } ?? [Text(.boothBack)])
         .help(to.map { Text(.boothBackTo($0.title)) } ?? Text(.boothBack))
         .accessibilityHidden(!canGoBack)
         .accessibilityIdentifier("booth.back")

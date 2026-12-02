@@ -215,9 +215,13 @@ final class AccessibilityEvidenceTests: StarhopUITestCase {
 }
 
 extension KnownIssue {
-    /// Every known issue of the audit suite, for a run that reports rather than polices.
+    /// Every known issue of the audit suite, for a run that reports rather than polices. Booth's three are
+    /// BoothTests' (its type in points scaled by one `@ScaledMetric`, which the audit reads as partial Dynamic
+    /// Type; Up Next shortened by design; the two-colour lines): they came after this list, so testBooth,
+    /// testBoothEnd and testBoothEmpty failed on them (2026-12-02).
     static var everything: [KnownIssue] {
         [.libraryTable, .sidebar, .inspectorTitle, .titleMenu, .importSheet, .chips, .ideasLine, .setPageUnnamed, .setPageText,
-         .fileReviewHeader, .fileReviewUnnamed, .storeKitControls, .onboardingSky, .firstLaunchButtons]
+         .fileReviewHeader, .fileReviewUnnamed, .storeKitControls, .onboardingSky, .firstLaunchButtons,
+         .boothType, .boothTruncation, .boothBandLine]
     }
 }

@@ -32,6 +32,8 @@ struct SongHeader: View {
                 .font(.title2.bold())
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
+                // The page's heading, so VoiceOver's rotor finds it as it finds Mixes Into and Try Next.
+                .accessibilityAddTraits(.isHeader)
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.frame(in: .named(Self.space)).maxY
                 } action: { bottom in
@@ -68,6 +70,7 @@ struct SongHeader: View {
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(large ? nil : 4)
+                    .accessibilityAddTraits(.isHeader)
                 Text(verbatim: song.artist)
                     .font(.body)
                     .foregroundStyle(.ink2)

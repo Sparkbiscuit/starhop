@@ -82,6 +82,8 @@ struct CatalogSongRow: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.goldText)
                 .accessibilityLabel(Text(.libraryCatalogAdd))
+                // Which song it adds, as a row's art says whose preview it plays: "Add, Wasted".
+                .accessibilityValue(Text(verbatim: candidate.title))
                 .accessibilityIdentifier("library.catalog.add.\(candidate.appleMusicId)")
             }
         }

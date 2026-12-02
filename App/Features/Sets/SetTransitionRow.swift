@@ -102,6 +102,10 @@ struct SetTransitionRow: View {
             // The words start at the title column, under the song's title.
             .padding(.leading, SetLayout.titleColumn(positionWidth: positionWidth))
             .foregroundStyle(Color.primary)
+            // One element with no children, then hidden: hidden alone left the line's own elements (its arrow,
+            // "Light Bulb", the relation, the rating, "In G♭") for VoiceOver to read after the button had said
+            // it all (the 1.1 walk, iOS 27.2).
+            .accessibilityElement(children: .ignore)
             .accessibilityHidden(true)
     }
 
@@ -130,6 +134,8 @@ struct SetTransitionRow: View {
         .frame(minHeight: touchHeight)
         .onHover { isHovering = $0 }
         .accessibilityLabel(Text(verbatim: spokenLabel(line)))
+        // The line shows no name of its own, so Voice Control calls it by what it does.
+        .accessibilityInputLabels([Text(line.transition == nil ? .setBetweenSave : .commandEditTransition)])
         // The iPad's selected line is a surface3 fill; VoiceOver hears it too.
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("set.between.\(itemID)")

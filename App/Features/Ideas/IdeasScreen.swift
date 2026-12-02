@@ -435,6 +435,7 @@ private struct IdeaCell: View {
                 deleteLabel
             }
         }
+        .accessibilityInputLabels([Text(verbatim: idea.text)])
         .accessibilityIdentifier("ideas.row.\(idea.id)")
         #else
         line
@@ -496,6 +497,8 @@ private struct IdeaDraftRow: View {
         .focused(focus)
         .submitLabel(.done)
         .onSubmit(onSubmit)
+        // The field's label doesn't reach VoiceOver or Voice Control on iOS (the 1.1 walk): said again here.
+        .accessibilityLabel(Text(.ideasNew))
         .accessibilityIdentifier("ideas.field")
     }
 }

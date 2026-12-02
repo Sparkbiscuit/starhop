@@ -47,7 +47,9 @@ struct SetEntryRow: View {
                     .clipped()
                     .opacity(isEditing ? 0 : 1)
                     .allowsHitTesting(!isEditing)
-                    .accessibilityHidden(isEditing)
+                    // Only while editing: an outer `accessibilityHidden(false)` undid the line's own hiding of its
+                    // drawn parts, which VoiceOver then read after the line's button (the 1.1 walk).
+                    .accessibilityHidden(true, isEnabled: isEditing)
             }
         }
         .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isEditing)
@@ -155,6 +157,10 @@ struct SetSongRow: View {
                 .foregroundStyle(Color.primary)
         }
         .modifier(SetSongAccessibility(entry: entry, label: spokenLabel, isFirst: isFirst, isLast: isLast, setlist: setlist))
+        // One element in place of the button's children drops its trait and its press: VoiceOver read the song
+        // with no "button" (the 1.1 walk). Both back, as Booth's options have them.
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { open() }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("set.row.\(entry.id)")
         #else
@@ -270,6 +276,8 @@ private struct SetSongAccessibility: ViewModifier {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: label))
+            // Voice Control answers to the title the line shows.
+            .accessibilityInputLabels([Text(verbatim: entry.song.display.title)])
             .accessibilityAction(named: Text(.commandShowOnMap)) {
                 app.showOnMap(entry.song.id)
             }

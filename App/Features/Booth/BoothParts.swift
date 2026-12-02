@@ -724,6 +724,8 @@ struct BoothOptionRow: View {
         .buttonStyle(PressableButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
+        // Voice Control answers to the title the option shows.
+        .accessibilityInputLabels([Text(verbatim: song.display.title)])
         .accessibilityAddTraits(.isButton)
         // A combined element drops the button's own action: on the Mac, VoiceOver's press and the
         // accessibility API did nothing (2026-11-18). iOS fell back to a touch at the centre.

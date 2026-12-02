@@ -23,6 +23,7 @@ CAP=540     # estimated seconds per batch; the real cap is 840 (run.sh's 14 minu
 # class                  phone  ipad      (estimated seconds)
 TABLE='
 AccessibilityEvidenceTests 400   600
+AccessibilityWalkTests     300   500
 AuditTests                 100   200
 BoothLiveActivityTests     165    10
 BoothTests                 130   200
@@ -60,6 +61,7 @@ SidebarTests                60   200
 SmokeTests                  90   180
 SprintTests                100   200
 StarhopLinkTests             5     5
+VoiceControlTests          120   240
 VoiceOverTests              40    80
 WeekCardTests               40    80
 WholeFileTests              25    50

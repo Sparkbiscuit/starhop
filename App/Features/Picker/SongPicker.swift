@@ -454,6 +454,7 @@ private struct PickerRow: View {
             .buttonStyle(.plain)
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             .accessibilityLabel(Text(verbatim: spokenLabel))
+            .accessibilityInputLabels([Text(verbatim: song.display.title)])
             .accessibilityAddTraits(isHighlighted ? .isSelected : [])
             .accessibilityIdentifier("picker.row.\(song.id)")
         }

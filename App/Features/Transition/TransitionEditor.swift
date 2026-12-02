@@ -157,6 +157,8 @@ struct TransitionEditor: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(.commandBackTo(song.display.title)))
+        // Voice Control: the title it shows, or Back.
+        .accessibilityInputLabels([Text(verbatim: song.display.title), Text(.commandBackTo(song.display.title)), Text(.commandBack)])
         .help(Text(.commandBackTo(song.display.title)))
         .accessibilityIdentifier("inspector.backToSong")
     }
@@ -497,6 +499,8 @@ struct PlayedKeyRow: View {
                         Text(verbatim: camelot.code + "  " + KeyName.long(musical))
                     }
                 }
+                // "2B, F sharp major", sharps and flats as words.
+                .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(musical)))
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {

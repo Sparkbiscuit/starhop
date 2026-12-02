@@ -362,6 +362,7 @@ private struct SongTryNext: View {
         .buttonStyle(RowButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spokenLabel(suggestion)))
+        .accessibilityInputLabels([Text(verbatim: other.display.title)])
         .accessibilityAddTraits(.isButton)
         // The combined element's own press, which a combined element loses (BoothOptionCard has the story).
         .accessibilityAction {

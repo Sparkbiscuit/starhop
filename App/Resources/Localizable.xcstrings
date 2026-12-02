@@ -9196,7 +9196,7 @@
       }
     },
     "song.section.notes" : {
-      "comment" : "Song section header over the song's own notes, shown only when there are some.",
+      "comment" : "Song section header over the song's own notes, shown only when there are some. Also the VoiceOver and Voice Control name of the note fields in Jot and the transition editor.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9550,7 +9550,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Double tap to correct it."
+            "value" : "Opens a menu to correct it."
           }
         }
       }
