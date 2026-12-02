@@ -269,7 +269,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 |---|---|
 | Purchases, retention image, Header and Search Results | Nick's yes; the lead uploads them. |
 | Store screenshots, Frame B, storyboards v3 | Nick's yes; recaptured, shot and produced on 1.0.1 (Frame B as the Product Page Optimization test). |
-| App Previews (iPhone, iPad) | Passed the art director's gate 2026-12-01 night and sent to Nick (`build/video/preview/` in the AD worktree). The iPad's takes were reshot on release-1.0.1 (ec0d040) for the single Show Sidebar. They go to `video/` and App Store Connect on his yes. |
+| App Previews (iPhone, iPad) | Done: Nick asked for more motion design, then go; the motion pass passed the gate and is filed in `video/`. The lead uploads them. |
 | The share card | Spec and mocks done (docs/design/share-card.md); Codex built it; the gate runs on the real build once it's on main. |
 
 **Not ready for him yet**

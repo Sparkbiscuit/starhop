@@ -34,9 +34,11 @@ Nick on the first cuts: "They could be a little bit more polished ... a little m
 - **A cut between screens is a hop.** The old screen lifts away; the new one comes in along a short arc from below and lands 0.32 s after the downbeat, with no overshoot and a real shutter (six samples across half a frame).
 - **Into and out of the Star Map, the window morphs,** as the app grows a card into the focus. On the drop the page grows to the frame, landing on the beat, and the map shows through it. On bar 14 the map pulls back into One Song's screen.
 - **The sky flies forward and takes the song's colour.** It surges 1.6% on each cut into a sky shot, over its slow drift. Its colour washes to the key of the song on screen: 12A on Jot, 9A on Glasshouse, 12A to 8A as the route lights, 10A on Booth (swelling once on Mixed In), 7B on the set.
-- **Captions come in a word at a time** from the beat, each rising a third of its size over 0.42 s, 45 ms apart. The old caption leaves in the 0.12 s before its cut, so no frame shows two (art-bar.md rule 8).
+- **Captions come in a word at a time** from the beat, each rising a third of its size over 0.42 s, 45 ms apart. The old caption leaves in the 0.12 s before its cut, so no frame shows two (art-bar.md rule 8). Round a morph it leaves before the window starts to grow, and the next waits 0.24 s for the pull-back, so a caption never sits on the app's own title.
 - **The lockup takes the comet's shot,** as the social cut's end card does: the star leaves the r 0.42 s after bar 21 and brakes to rest.
 - `FRAMES=a-b build/video/preview-film <cuts.json>` renders only those frames, for a quick look at one cut.
+
+**Passed 2026-12-01, late night,** and filed as `video/app-preview-iphone-69.mp4` (886 × 1920, 12 MB) and `video/app-preview-ipad-13.mp4` (1200 × 1600, 16 MB), 29.5 s each. Nick's go was for the polished cut ("flex ... and then go for it"). Two app-side items the frames show go to art-gaps.md for after 1.0.1: 16, the fader's cap over the key code, and 17, Booth's rows over the reason line on Mixed In for four frames. The takes keep the demo's old long titles (the library's four were shortened after, 5de3b91); none is cut in any frame.
 
 ### The takes
 

@@ -249,7 +249,7 @@ func drawSky(_ i: Int, _ t: Double) {
     var sw = 0.0
     for s in cuts.shots { for m in s.swell ?? [] where t > m - 0.06 { sw = max(sw, ramp(t, m - 0.06, m) * exp(-max(0, t - m) / 0.45)) } }
     if sw > 0.001 {
-        let g = CGGradient(colorsSpace: sRGB, colors: [CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 0.5 * sw),
+        let g = CGGradient(colorsSpace: sRGB, colors: [CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 0.36 * sw),
                                                        CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 0)] as CFArray,
                            locations: [0, 1])!
         ctx.saveGState(); ctx.setBlendMode(.screen)
@@ -442,8 +442,13 @@ for n in span {
         guard let cap = sh.caption, !cap.isEmpty, t >= sh.start - 0.01 else { continue }
         let end = j + 1 < shots.count ? shots[j + 1].start : cuts.duration
         guard t < end else { continue }
-        let leave = 1 - smooth(ramp(t, end - 0.14, end - 0.02))
-        caption(ctx, cap, centreY: fh * (sh.place == "bleed" ? cuts.caption.bleed : cuts.caption.sky), t0: sh.start, t: t, out: leave)
+        // Into a morph the caption leaves before the window starts to grow, so it never sits on the app's own title;
+        // out of one it waits until the window has pulled back clear of it.
+        let intoBleed = j + 1 < shots.count && !isSky[j + 1] && isSky[j]
+        let fromBleed = j > 0 && !isSky[j - 1] && isSky[j]
+        let leave = intoBleed ? 1 - smooth(ramp(t, end - 0.30, end - 0.18)) : 1 - smooth(ramp(t, end - 0.14, end - 0.02))
+        caption(ctx, cap, centreY: fh * (sh.place == "bleed" ? cuts.caption.bleed : cuts.caption.sky),
+                t0: sh.start + (fromBleed ? 0.24 : 0), t: t, out: leave)
     }
     if t >= cuts.lockup.at {
         let a = smooth(ramp(t, cuts.lockup.at, cuts.lockup.at + 0.45))
