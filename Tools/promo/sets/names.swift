@@ -6,6 +6,7 @@
 //
 //   swiftc -O -o build/promo/set-names Tools/promo/sets/names.swift
 //   build/promo/set-names <sky.png> <stars.json> <out.png> [max names, default 8]
+//   TITLE="Fred again.. at Boiler Room London, 2022" build/promo/set-names ...   (a title line at the top, see below)
 import AppKit
 import CoreText
 import Foundation
@@ -54,16 +55,44 @@ func inkRect(_ l: CTLine, at o: CGPoint) -> CGRect {
 }
 
 let margin = 0.06 * Double(W), gap = 0.022 * Double(W), pad = 0.018 * Double(W)
+let threshold = Double(ProcessInfo.processInfo.environment["CLEAR"] ?? "0.42") ?? 0.42
 let starPts: [CGPoint] = data.stars.compactMap { s in s.x.map { CGPoint(x: $0 * k, y: s.y! * k) } }
 var placed: [CGRect] = []
 var named: [String] = []
+
+// The set's title, when TITLE is given: centred, SF Pro Semibold at 1.5 times a name, in the clear sky at the top. It
+// goes in first, so the names keep clear of it. It's the first line people read in a feed, so it never moves onto
+// a lit arc; with no clear place at the top, it isn't drawn and the run says so.
+if let title = ProcessInfo.processInfo.environment["TITLE"], !title.isEmpty {
+    let tsize = size * 1.5
+    let tf = NSFont.systemFont(ofSize: tsize, weight: .semibold) as CTFont
+    let tl = CTLineCreateWithAttributedString(NSAttributedString(string: title, attributes: [.font: tf, .foregroundColor: ink]))
+    let tw = CTLineGetTypographicBounds(tl, nil, nil, nil)
+    let cap = CTFontGetCapHeight(tf)
+    var put = false
+    for frac in stride(from: 0.075, through: 0.2, by: 0.005) {
+        let o = CGPoint(x: Double(W) / 2 - tw / 2, y: Double(H) * frac + cap)
+        let r = inkRect(tl, at: o)
+        if r.minX < margin || r.maxX > Double(W) - margin { break }
+        if starPts.contains(where: { r.insetBy(dx: -pad, dy: -pad).contains($0) }) { continue }
+        if busy(r.insetBy(dx: -pad, dy: -pad)) > threshold { continue }
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: -tsize * 0.06), blur: tsize * 0.45, color: CGColor(gray: 0, alpha: 0.75))
+        ctx.textPosition = CGPoint(x: o.x, y: Double(H) - o.y)
+        CTLineDraw(tl, ctx)
+        ctx.restoreGState()
+        placed.append(r.insetBy(dx: -pad, dy: -pad))
+        put = true
+        break
+    }
+    print(put ? "title: \(title)" : "title: no clear place at the top, not drawn")
+}
 // The order: the set's first and last songs, then its other stops in the set's order.
 let routeStars = data.stars.filter { $0.route != nil && $0.x != nil }.sorted { $0.route! < $1.route! }
 var order: [Star] = []
 if let f = routeStars.first { order.append(f) }
 if let l = routeStars.last, l.i != routeStars.first?.i { order.append(l) }
 order += routeStars.dropFirst().dropLast()
-let threshold = Double(ProcessInfo.processInfo.environment["CLEAR"] ?? "0.42") ?? 0.42
 for s in order where named.count < maxNames {
     if named.contains(s.name) { continue }
     let p = CGPoint(x: s.x! * k, y: s.y! * k)
