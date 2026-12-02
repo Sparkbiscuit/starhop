@@ -87,7 +87,7 @@ final class FeatureAuditTests: StarhopUITestCase {
         let gift = byID(app, "about.gift")
         waitFor(gift, "Give a Friend Two Weeks of Pro in About", settle: 0.5)
         XCTAssertTrue(gift.isHittable, "the gift row is on screen")
-        let plan = byID(app, "about.plan.words")
+        let plan = byID(app, "about.plan")
         XCTAssertTrue(plan.exists, "About's plan line")
         XCTAssertGreaterThan(gift.frame.minY, plan.frame.maxY, "the gift row is under the plan line")
         gift.tap()
