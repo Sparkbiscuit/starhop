@@ -10,6 +10,8 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 
 ## Inbox
 
+2026-12-02 | Booth's VoiceOver focus after a pick broke BoothTests.testUpNextEndsAboveTheFadeAtAccessibilitySizes 3 of 3: `.accessibilityFocused` sat on Up Next and on the narrow layout's hidden measuring copies of it too | Put focus bindings, identifiers and other one-of-a-kind modifiers only on the copy that's drawn, never on hidden probes or measuring copies | anyone adding accessibility to a view that's measured by a hidden copy | words
+
 2026-12-02 | App Review rejected iOS 1.0.1 on Guideline 2.3.4: the App Preview "includes framing around the video screen capture" (our edit set the capture inside a frame on a background). Screenshots may be marketing frames; previews may not | An App Preview is the app's own screen capture, full-bleed, with text overlays at most: no device frame, border, background or inset. Check every preview against this before it's uploaded | the art director, the lead uploading previews | words; the preview checklist in docs/marketing/app-store
 
 2026-12-02 | starhop-phone and starhop-ipad run iOS 26.5, so iOS 27's `visibilityPriority` did nothing there: the set page's Booth still went into More, and the sample sky's iPad bar still dropped its title, though both passed on the 27.2 shots simulator | Don't lean on an iOS 27 API for anything iOS 26 users must see: decide it in the app (a fixed threshold, `.secondaryAction`), and test on both runtimes | anyone using SDK 27 APIs while the target is 26 | words
