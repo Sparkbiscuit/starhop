@@ -13,23 +13,34 @@ struct NotesReview: View {
     let onChoose: (NoteChoice, String) -> Void
     let onSearch: (String) -> Void
 
+    /// Link Them in Order's row, for scrolling to it.
+    private static let linkInOrderID = "pasteNotes.linkInOrder"
+
     var body: some View {
         #if DEBUG
-        // `-StarhopPasteNotesScroll transitions` (the store screenshots): the list scrolls to its Transitions.
+        // `-StarhopPasteNotesScroll transitions` (the store screenshots, and Read Screenshots' review): the list scrolls
+        // to its Transitions, from Link Them in Order where Read Screenshots has it, else from the first link.
         // `song:<n>` scrolls the nth song's row (from 0) to the top of the list, which rests it just under the pinned
         // Songs header, so no half row shows under the header. (The list can't scroll past its end, so a row too far down
-        // stops short of the top, mid-row; pick one the list can reach.)
+        // stops short of the top, mid-row; pick one the list can reach.) It scrolls once the review is up, and again
+        // once every line has its match: a row grows as its match lands, which moved the list off where it was put.
+        let isMatched = parsed.refs.allSatisfy { rows[$0.id] != nil }
         ScrollViewReader { proxy in
             list
                 .task(id: parsed.links.last?.id) {
                     guard TakeDirector.selected?.name == .paste, let last = parsed.links.last else { return }
                     withAnimation(Motion.standard.current) { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
-                .task {
+                .task(id: isMatched) {
                     guard let value = DebugFlags.string("StarhopPasteNotesScroll") else { return }
                     try? await Task.sleep(for: .milliseconds(1500))
-                    if value == "transitions", let first = parsed.links.first {
-                        proxy.scrollTo(first.id, anchor: .top)
+                    guard !Task.isCancelled else { return }
+                    if value == "transitions" {
+                        if linkInOrder != nil {
+                            proxy.scrollTo(Self.linkInOrderID, anchor: .top)
+                        } else if let first = parsed.links.first {
+                            proxy.scrollTo(first.id, anchor: .top)
+                        }
                     } else if value.hasPrefix("song:"), let n = Int(value.dropFirst(5)), parsed.refs.indices.contains(n) {
                         proxy.scrollTo(parsed.refs[n].id, anchor: .top)
                     }
@@ -67,6 +78,7 @@ struct NotesReview: View {
                         .tint(.starGold)
                         .noteListRow()
                         .accessibilityIdentifier("pasteNotes.linkInOrder")
+                        .id(Self.linkInOrderID)
                     }
                     ForEach(parsed.links) { link in
                         NoteLinkRow(link: link, from: end(link.from), into: end(link.to))

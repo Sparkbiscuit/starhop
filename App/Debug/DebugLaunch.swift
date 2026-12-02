@@ -76,7 +76,9 @@ import SwiftUI
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
 /// - `-StarhopReadScreenshots "a.png|b.png"`: Read Screenshots with these images (paths, or names in the app's tmp
 ///   folder), as if picked; the package's fixtures are made for it. `-StarhopPasteNotesScroll transitions` then
-///   scrolls the review, once it's up, to its Transitions, where Link Them in Order is (read by `NotesReview`).
+///   scrolls the review, once it's up, to its Transitions, where Link Them in Order is (read by `NotesReview`), and
+///   `-StarhopLinkInOrder YES` opens the review with the switch on, so the chain it makes shows under it (read by
+///   `PasteNotesSheet`).
 /// - `-StarhopOpenSettings YES` (Mac): Settings (⌘,) opens once the library is in, and the Mac's shot
 ///   (`-StarhopSnapshotRectFile`) is of its window.
 /// - `-StarhopOrientation landscape|portrait` (iOS): the window turns, for the store's landscape Booth.

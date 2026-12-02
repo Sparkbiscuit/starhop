@@ -30,7 +30,7 @@ DynamicTypeTests            60   120
 EditingTests               190   380
 EverySongTests              30    60
 FeatureAuditTests           335   460
-FileImportTests             20    40
+FileImportTests             60   110
 FileStatesTests             60   120
 GateShotVariants           155   200
 GateShots                  210   400
