@@ -218,14 +218,4 @@ private extension KeyboardTests {
     func returnInSearchField(_ app: XCUIApplication) {
         app.searchFields["Title, artist, key or BPM"].firstMatch.typeText("\n")
     }
-
-    /// The simulator takes XCUITest's first key event as a keyboard being plugged in and drops it, so a
-    /// lone Shift goes first. Two, a second apart: ⌘O and the arrow keys were still lost now and then right
-    /// after one (2026-11-18, iPad, two class runs in four), with the launch busier than it was.
-    func connectKeyboard(_ app: XCUIApplication) {
-        app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
-        pause(0.5)
-        app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
-        pause(1)
-    }
 }

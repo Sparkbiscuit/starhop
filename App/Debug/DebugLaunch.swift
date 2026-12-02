@@ -18,7 +18,10 @@ import SwiftUI
 ///   sidebar as a first launch has it (showing). `-sidebarVisibility hidden` starts it hidden instead.
 /// - `-StarhopSample YES`: open straight into the sample sky (App/Sample/SampleSky.swift), for the art director's
 ///   shots. It shows over an empty library, so pair it with `-StarhopReset YES` (and `-StarhopScratch YES` on the
-///   Mac); over a library with songs it goes again at once, as their own songs make it go.
+///   Mac); over a library with songs it goes again at once, as their own songs make it go. While it shows, the flags
+///   that open or show something (`-StarhopFocus`, `-StarhopSong`, `-StarhopSet`, `-StarhopTransition`, `-StarhopRoute`,
+///   `-StarhopPicker`, `-StarhopFits`, ...) find their titles in the sample, once its songs are in; the flags that
+///   add or import write to the person's library, as Jot does.
 /// - `-StarhopReanalyze YES`: estimate BPM, key and energy again from every song's preview, whatever the
 ///   analyzer version that made them (read by `PreviewAnalysisQueue`). The source ladder still holds, so
 ///   values from djay, tags or the user stay.
@@ -71,6 +74,9 @@ import SwiftUI
 ///   collection, Exportify CSV or three music files (`ImportReviewFixtures`), or `longest`: music files named
 ///   for the library's songs with the longest titles and artists. The CSV and files are matched to Apple
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
+/// - `-StarhopReadScreenshots "a.png|b.png"`: Read Screenshots with these images (paths, or names in the app's tmp
+///   folder), as if picked; the package's fixtures are made for it. `-StarhopPasteNotesScroll transitions` then
+///   scrolls the review, once it's up, to its Transitions, where Link Them in Order is (read by `NotesReview`).
 /// - `-StarhopOpenSettings YES` (Mac): Settings (⌘,) opens once the library is in, and the Mac's shot
 ///   (`-StarhopSnapshotRectFile`) is of its window.
 /// - `-StarhopOrientation landscape|portrait` (iOS): the window turns, for the store's landscape Booth.
@@ -300,14 +306,21 @@ enum DebugLaunch {
     /// The whole-file queue, for `-StarhopDemoFiles`.
     private static var fileReading: FullTrackQueue?
 
-    static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer, files: FullTrackQueue? = nil) async {
+    /// - Parameters:
+    ///   - library: the person's library, which the flags that add or import write to.
+    ///   - showing: the library the window's screens show now: the sample sky's while it's up (`-StarhopSample`),
+    ///     else `library`. The flags that open or show a song, set, transition or path look there (`shownLibrary`).
+    static func run(
+        app: AppModel, library: LibraryModel, showing: @escaping @MainActor () -> LibraryModel, importer: ImportModel,
+        player: PreviewPlayer, files: FullTrackQueue? = nil
+    ) async {
         guard !didRun else { return }
         didRun = true
         fileReading = files
         if DebugFlags.bool("StarhopMute") { player.isMuted = true }
         for flag in windowFlags {
             guard let value = DebugFlags.string(flag) else { continue }
-            await apply(flag, value: value, app: app, library: library, importer: importer, player: player)
+            await apply(flag, value: value, app: app, library: library, showing: showing, importer: importer, player: player)
         }
         if ShareCardDebug.isRequested {
             await ShareCardDebug.run(library: library)
@@ -328,9 +341,21 @@ enum DebugLaunch {
         }
     }
 
+    /// The library the window's screens show, once it's ready: the sample sky's while it's up, else the person's.
+    /// The sample's songs arrive from its own observation a moment after the window opens, so a flag that looked
+    /// a title up at once, or in the person's library behind it, found nothing: `-StarhopRoute` opened Go to Song
+    /// and `-StarhopSong` opened nothing (art director's gate, 2026-12-01).
+    private static func shownLibrary(_ showing: @MainActor () -> LibraryModel) async -> LibraryModel {
+        let shown = showing()
+        for _ in 0..<125 where shown.phase == .loading {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        return shown
+    }
+
     private static func apply(
         _ flag: String, value: String,
-        app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer
+        app: AppModel, library: LibraryModel, showing: @MainActor () -> LibraryModel, importer: ImportModel, player: PreviewPlayer
     ) async {
         switch flag {
         case "StarhopDemoStore":
@@ -379,7 +404,8 @@ enum DebugLaunch {
                 }
             }
         case "StarhopFocus":
-            if let song = library.song(titleContaining: value) {
+            let shown = await shownLibrary(showing)
+            if let song = shown.song(titleContaining: value) {
                 app.resetFocus(to: song.id)
                 // As if the map had opened on it: Fit once the hop there has landed.
                 Task { @MainActor in
@@ -394,7 +420,8 @@ enum DebugLaunch {
         case "StarhopInspector":
             if DebugFlags.bool(flag) { app.isInspectorPresented = true }
         case "StarhopSong":
-            if let song = library.song(titleContaining: value) {
+            let shown = await shownLibrary(showing)
+            if let song = shown.song(titleContaining: value) {
                 if let delay = DebugFlags.double("StarhopSongDelay") {
                     Task { @MainActor in
                         try? await Task.sleep(for: .seconds(delay))
@@ -462,11 +489,12 @@ enum DebugLaunch {
                 await DebugFileStates.add(mode, library: library, files: fileReading)
             }
         case "StarhopSet":
+            let shown = await shownLibrary(showing)
             // The set list arrives from its own observation, a moment after the library is ready.
-            for _ in 0..<50 where library.setlists.isEmpty {
+            for _ in 0..<50 where shown.setlists.isEmpty {
                 try? await Task.sleep(for: .milliseconds(40))
             }
-            if let setlist = library.setlists.first(where: { $0.name.localizedStandardContains(value) }) {
+            if let setlist = shown.setlists.first(where: { $0.name.localizedStandardContains(value) }) {
                 // On iPad and the Mac the detail stack drops a page pushed in the same turn as its section
                 // comes in, so bring the section in first and push the page once it has settled.
                 app.show(.sets)
@@ -485,14 +513,16 @@ enum DebugLaunch {
             #endif
         case "StarhopTapTempo":
             guard DebugFlags.bool(flag), let title = DebugFlags.string("StarhopSong") else { break }
-            await waitForLibrary(library, songs: 1)
-            guard let song = library.song(titleContaining: title) else { break }
+            let shown = await shownLibrary(showing)
+            await waitForLibrary(shown, songs: 1)
+            guard let song = shown.song(titleContaining: title) else { break }
             // After the Song page is up, so the sheet sits over it.
             try? await Task.sleep(for: .milliseconds(900))
             app.debugSurface = .tapTempo(song)
         case "StarhopPicker":
-            await waitForLibrary(library, songs: 1)
-            let song = DebugFlags.string("StarhopFocus").flatMap { library.song(titleContaining: $0)?.id } ?? app.focusID
+            let shown = await shownLibrary(showing)
+            await waitForLibrary(shown, songs: 1)
+            let song = DebugFlags.string("StarhopFocus").flatMap { shown.song(titleContaining: $0)?.id } ?? app.focusID
             guard let song else { break }
             try? await Task.sleep(for: .milliseconds(900))
             switch value.lowercased() {
@@ -502,25 +532,27 @@ enum DebugLaunch {
             }
         case "StarhopIdeaLookup":
             guard DebugFlags.bool(flag) else { break }
-            await waitForLibrary(library, songs: 1)
-            for _ in 0..<50 where library.ideas.isEmpty {
+            let shown = await shownLibrary(showing)
+            await waitForLibrary(shown, songs: 1)
+            for _ in 0..<50 where shown.ideas.isEmpty {
                 try? await Task.sleep(for: .milliseconds(40))
             }
             try? await Task.sleep(for: .milliseconds(500))
-            app.debugSurface = .ideaLookup(library.ideas.first?.text ?? "Radw → Joost?")
+            app.debugSurface = .ideaLookup(shown.ideas.first?.text ?? "Radw → Joost?")
         case "StarhopTransition":
-            await waitForLibrary(library, songs: 1)
-            for _ in 0..<50 where library.transitions.isEmpty {
+            let shown = await shownLibrary(showing)
+            await waitForLibrary(shown, songs: 1)
+            for _ in 0..<50 where shown.transitions.isEmpty {
                 try? await Task.sleep(for: .milliseconds(40))
             }
             let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            if titles.count == 2, let from = library.song(titleContaining: titles[0]),
-               let to = library.song(titleContaining: titles[1]),
-               var transition = library.transitions.first(where: { $0.from == from.id && $0.to == to.id }) {
-                if let cue = DebugFlags.double("StarhopCueIn"), let database = library.database {
+            if titles.count == 2, let from = shown.song(titleContaining: titles[0]),
+               let to = shown.song(titleContaining: titles[1]),
+               var transition = shown.transitions.first(where: { $0.from == from.id && $0.to == to.id }) {
+                if let cue = DebugFlags.double("StarhopCueIn"), let database = shown.database {
                     transition.inAt = cue
                     try? database.transitions.save(transition)
-                    for _ in 0..<50 where library.transition(transition.id)?.inAt != cue {
+                    for _ in 0..<50 where shown.transition(transition.id)?.inAt != cue {
                         try? await Task.sleep(for: .milliseconds(40))
                     }
                 }
@@ -556,12 +588,14 @@ enum DebugLaunch {
             try? await Task.sleep(for: .milliseconds(500))
             app.readScreenshots(value.split(separator: "|").compactMap { try? Data(contentsOf: fileURL(String($0))) })
         case "StarhopRoute":
-            // `-StarhopRoute "<title>|<title>"`: Find a Path between two songs.
+            // `-StarhopRoute "<title>|<title>"`: Find a Path between two songs, in the library the window shows (the
+            // sample's, under `-StarhopSample`): with neither found, Find a Path opens Go to Song for From.
+            let shown = await shownLibrary(showing)
             let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             try? await Task.sleep(for: .milliseconds(500))
             app.routeRequest = AppModel.RouteRequest(
-                fromID: titles.first.flatMap { library.song(titleContaining: $0)?.id },
-                toID: titles.count > 1 ? library.song(titleContaining: titles[1])?.id : nil
+                fromID: titles.first.flatMap { shown.song(titleContaining: $0)?.id },
+                toID: titles.count > 1 ? shown.song(titleContaining: titles[1])?.id : nil
             )
         case "StarhopJot":
             // `-StarhopJot open` opens Jot a Transition; "<from title>|<into title>" opens it with both songs
@@ -577,13 +611,15 @@ enum DebugLaunch {
                 app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
             }
         case "StarhopLibraryScroll":
-            await waitForLibrary(library, songs: 1)
+            let shown = await shownLibrary(showing)
+            await waitForLibrary(shown, songs: 1)
             try? await Task.sleep(for: .milliseconds(800))
-            if let song = library.song(titleContaining: value) { app.libraryScrollTarget = [song.id] }
+            if let song = shown.song(titleContaining: value) { app.libraryScrollTarget = [song.id] }
         case "StarhopFits":
             // `-StarhopFits <title text>`: the Library's Fits filter on that song.
-            await waitForLibrary(library, songs: 1)
-            if let song = library.song(titleContaining: value) { app.showFits(song.id) }
+            let shown = await shownLibrary(showing)
+            await waitForLibrary(shown, songs: 1)
+            if let song = shown.song(titleContaining: value) { app.showFits(song.id) }
         case "StarhopUnreadFiles":
             // `-StarhopUnreadFiles YES`: the Couldn't Read list, as opening the notice shows it.
             if DebugFlags.bool(flag) { app.showUnreadFiles() }
@@ -630,7 +666,8 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(500))
             }
         case "StarhopHop":
-            if let song = library.song(titleContaining: value) {
+            let shown = await shownLibrary(showing)
+            if let song = shown.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopHopDelay") ?? 2.5
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(delay))
@@ -638,7 +675,8 @@ enum DebugLaunch {
                 }
             }
         case "StarhopShowInStarMap":
-            if let song = library.song(titleContaining: value) {
+            let shown = await shownLibrary(showing)
+            if let song = shown.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopShowInStarMapDelay") ?? 2.5
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(delay))
