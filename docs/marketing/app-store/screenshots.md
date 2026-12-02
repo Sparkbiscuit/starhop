@@ -67,48 +67,46 @@ Why this order works for the search thumbnail: frame 1 is the picture nobody els
 
 ## Custom product pages
 
-Two, for iPhone and iPad (Apple offers custom pages there, not on the Mac). Each gets its own URL for posts, bios and emails, and its own keywords from our keyword field, so it can show in search in place of the default page. Each keyword goes to one page only.
+Three for 1.1, one per video series (docs/plans/1.1.md), for iPhone and iPad (Apple offers custom pages there, not on the Mac). Each has its own URL for that series' posts and bios: the campaign link plus `&ppid=` with the page's ID (the lead made the shells on Dec 1). Each also has its own keywords, so it can show in search in place of the default page; each keyword goes to one page only. Three frames each, one moment per frame, in the order the series tells it. The frames are made by `Tools/storeshots/pages.sh` (pages.txt and pages.json, from the demo store), and the captions follow the rules above.
 
-### 1. Transitions
+### 1. Requests: The Route (`ct=series-route`, page 48f94ca3-c22d-433c-9a0f-fe927b42dbac)
 
-- **For:** DJs who keep transition notes in their phone, coming from short videos, Reddit, DJ clubs and creators. The pitch is capture and the request.
-- **Where to link it:** the TikTok and Instagram bio, every short video's caption, the club and creator emails.
-- **Promotional text (170):**
+- **For:** working DJs who get requests and plan gigs.
+- **Keywords:** gig, set, cue, planner.
 
-  ```text
-  Jot a transition in seconds, or Listen and let Shazam name both songs. Starhop maps every mix you trust and finds the way to any request.
-  ```
+| # | Screen | Caption |
+|---|---|---|
+| 1 | Booth mid-set, a request three hops away ("Path to Velvet Static, 3 hops, 2 untried") | Take any request mid-set (Pro) |
+| 2 | The Star Map, the route lit from Tidewater to Velvet Static | Find the way to any request (Pro) |
+| 3 | The set "Friday at Kiln" with its flow chart | Plan the set, check every mix |
 
-  **137 of 170.**
-- **Frames, in the visual system's order:** 7 Save a transition in seconds; 1 Your transitions, mapped; 5 See where every song leads; 9 Paste the notes you already have; 4 Know your next mix, mid-set (Pro); 6 Plan the set, check every mix.
-- **Keywords to assign:** notes, mashup, tracklist, setlist, gig, cue.
-- **Deep link:** none for 1.0, so onboarding runs first. Later, `starhop://jot`.
+### 2. Notes: Notes to Night Sky (`ct=series-notes`, page 7683041a-6abd-4147-a8f2-eedfbfa3adc9)
 
-### 2. Harmonic mixing
+- **For:** DJs whose transitions live in a notes app.
+- **Keywords:** notes, tracklist, setlist, mashup.
 
-- **For:** DJs searching key and Camelot terms, and beginners learning to mix in key. The pitch is BPM and key you can trust, and the key wheel.
-- **Where to link it:** harmonic-mixing videos (short-videos.md, 4 and 5), r/Beatmatch answers, the support page's BPM and key section.
-- **Promotional text (170):**
+| # | Screen | Caption |
+|---|---|---|
+| 1 | Paste Notes, five lines read into transitions | Paste the notes you already have |
+| 2 | Read Screenshots: a screenshot of a notes page of mixes, read into transitions (a plain picture drawn from the demo library, never another app's look) | Read a tracklist from a screenshot |
+| 3 | The Star Map in Links | Your transitions, mapped |
 
-  ```text
-  Every song with its BPM and key, read for you or set in a tap. See your library around the key wheel and check any pair before you play it.
-  ```
+Frame 2 waits on Read Screenshots passing a "A > B" line to Paste Notes as a transition (asked of the lead, 2026-12-02).
 
-  **138 of 170.**
-- **Frames, in the visual system's order:**
+### 3. Beginners: Will These Mix? and Learning in Public (`ct=series-mix`, page 238f2c7f-8e75-448b-8d57-1ba2e5a91bdf)
 
-  | # | Screen | Caption |
-  |---|---|---|
-  | 1 | Keys, the wheel full | Your library on the key wheel |
-  | 2 | Song page, Glasshouse | Every song gets its BPM and key |
-  | 3 | Try Next close up, the bands and reasons (a new shot) | Know if two songs will mix |
-  | 4 | The set with the key line on the chart | Keys and BPM across the whole set |
-  | 5 | The route | Find the way to any request (Pro) |
+- **For:** DJs learning to mix in key.
+- **Keywords:** harmonic, mixing, key, bpm, wheel, tempo.
 
-- **Keywords to assign:** camelot, harmonic, mixing, key, bpm, tempo, finder, song, tap.
-- **Deep link:** none for 1.0.
+| # | Screen | Caption |
+|---|---|---|
+| 1 | A song's Try Next, the bands and their reasons | Will these two mix? Here's why |
+| 2 | The Song page, Glasshouse (iPhone); the Library with the inspector (iPad) | Every song gets its BPM and key |
+| 3 | The Star Map in Keys | Your library on the key wheel |
 
-Apple's own numbers: sending people to a custom page lifts conversion 2.5 points on average over the default page's 1.6% (sources.md). Measure each page in App Analytics, Acquisition, and swap the weaker page's first frame after a month.
+Frame 1 waits on Try Next's reasons reading whole: built from whole clauses like the pair card's, never "…" (asked of the lead, 2026-12-02).
+
+Apple's own numbers: sending people to a custom page lifts conversion 2.5 points on average over the default page's 1.6% (sources.md). Measure each page in App Analytics, Acquisition, and swap the weakest page's first frame after a month.
 
 ## App Preview (iPhone first)
 
