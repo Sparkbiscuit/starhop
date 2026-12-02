@@ -2,6 +2,24 @@
 
 Newest at the top.
 
+## 2026-12-02, early morning: 1.1's gates, round two
+
+**For Nick:** nothing waits on you. iOS 1.0.1 and Mac 1.0 are still in review (1.0.1 releases itself on approval).
+
+**Passed the art director's gate tonight:** Read Screenshots, Continue Free, the pair card (re-gate at 46bd376: far pairs fit, names never under 1x, no "…"), Larger Text on the Star Map, the Wheel and the nameplate (re-gate at 328f8ad), and the set card back at the size the art director gated for 1.0.1 (a change four minutes after that gate had shrunk it, so 1.0.1 shipped it smaller).
+
+**Merged to main:** pair-card-fixes (46bd376), larger-text-fixes (328f8ad), the art director's spec updates (3b08af2), and a fix to UI tests that didn't compile (1b2e8a3).
+
+**In flight, each on its own branch and worktree:**
+- `week-card-fixes` (week-fix): the sky behind the band, names in two lines or none, the best mix's names at 1x, 24 pt above the footer, the demo flag. Verifying.
+- `sample-sky-fixes` (sample-fix): the iPad 13" toolbar title, the inspector row's UI test, the Link Them in Order flag.
+- `larger-text-fixes` again: Booth at AX3 ("8 bars" never split, Up Next gives up a whole line rather than half-fading one).
+- `small-11b` (codex-small, Codex then the lead): the pair card's question takes a third line; Try Next's reasons are built from whole clauses within their two lines (never "…", app-wide; the beginners page's first frame needs it); Read Screenshots keeps "1. Overpass > Firelight" as a transition (the notes page's frame 2) and joins a title over its artist as "Title - Artist"; a row whose number Vision missed still reads. Quick verify passed; UI tests running.
+- `onboarding-dt` (onb-dt): the onboarding Dynamic Type regression. Pinned tonight: the sixth way in (Read Screenshots) breaks page 1's audit; without it, page 1 passes. Likely the empty Star Map under the onboarding cover no longer fits the iPhone and re-lays out when the text size changes. An agent is fixing the cause.
+- `voiceover-11` (vo-walk): a VoiceOver and Voice Control walk of the common tasks on iPhone and iPad, so the store's App Accessibility labels for VoiceOver, Voice Control and Larger Text can be published with 1.1.
+
+**The store:** the art director has the requests custom product page composed (iPhone 6.3", 6.9", iPad); notes and beginners each wait on one frame from small-11b. Then the three pages go to Nick for his yes.
+
 ## 2026-12-01 to 02, overnight: 1.1, the night's state (for Nick's morning and the next context)
 
 **For Nick:** nothing waits on you. iOS 1.0.1 is Waiting for Review (automatic release). Mac 1.0 is still In Review, so Mac 1.0.1 waits.

@@ -180,6 +180,12 @@ enum ScreenshotText {
 
     // MARK: - Lines
 
+    /// Keep the OCR line as written when Paste Notes reads a link from it.
+    static func noteLink(_ raw: String) -> String? {
+        let text = listNumber(raw)?.rest ?? raw
+        return NotesParser.parse(notes: [text]).links.isEmpty ? nil : text
+    }
+
     /// A list number at the start of a line ("1. ", "01 ", "12) ") and the rest.
     static func listNumber(_ text: String) -> (number: Int, rest: String)? {
         guard let match = text.wholeMatch(of: /(\d{1,3})(?:[.)]\s*|\s+)(.+)/),

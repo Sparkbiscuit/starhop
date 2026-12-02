@@ -284,7 +284,11 @@ struct RootView: View {
             app.ensureFocus(in: shownLibrary)
             sampleSky.homeChanged()
             #if DEBUG
-            await DebugLaunch.run(app: app, library: library, importer: importer, player: player, files: fileReading)
+            // The flags that show something look in the library the window shows: the sample's while it's up.
+            let sampleSky = sampleSky
+            let home = library
+            let showing: @MainActor () -> LibraryModel = { sampleSky.session?.library ?? home }
+            await DebugLaunch.run(app: app, library: library, showing: showing, importer: importer, player: player, files: fileReading)
             #if os(macOS)
             if DebugLaunch.opensSettings { openSettings() }
             if DebugLaunch.opensAboutPanel { AboutPanel.show(pro: pro, library: library) }
