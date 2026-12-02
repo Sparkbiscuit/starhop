@@ -30,7 +30,7 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
 - The three-star hop is retired everywhere: the icon tile on Plans and the Map's welcome, section symbols on the empty Library and set, and no mark in the inspector.
 - `asc.py iap-image`. The three purchases' promotional images are uploaded (PREPARE_FOR_SUBMISSION), so they go to review with 1.0.1.
 
-**On branch `release-1.0.1`** (worktree `.claude/worktrees/codex-101`, at 58e67a6, not merged into main):
+**On branch `release-1.0.1`** (worktree `.claude/worktrees/codex-101`, at ec0d040, not merged into main):
 - **f676d41, the rating star:** one star lit a point at a time replaces the flames everywhere; the Mac's Rating menu says "%lld of 5".
 - **6446f6a, Booth v3.1:** the map band, the cue sheet, the note in italics, unlabelled options, and Mixed In as a springy crossfader. Codex built it. Its strings are approved in `Tools/strings/approved.txt`.
 - **50ff08a, a UI-test fix:** the star is its Form row's only accessibility element, so the element reports the whole row's frame, and the tap helper now aims from the row's leading edge. The star itself was fine.
@@ -48,6 +48,14 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
   - `Tools/verify.sh --quick` passed. pkg-core's first try missed only `ImportMatchingScaleTests`, the timing test that misses under load.
   - Release builds compile for iOS and the Mac.
   - BoothTests, BoothLiveActivityTests and EditingTests pass on starhop-phone.
+- **The recheck's fixes, merged at 82612a9** (and ec0d040, a SidebarTests fix for 27.2):
+  - **c2bd794, Booth's option titles:** in two columns the leading column is "set" plus 8 pt, and titles shrink before they wrap or cut and never break inside a word. On iPhone portrait they try 85% before the cut. Where a word doesn't fit at 85%, the whole title scales (to 70%), not just that line.
+  - **504d574, one Show Sidebar on the iPad's roots:** iPadOS 27.2 draws its own, so ours shows only before 27.2. SidebarTests now requires exactly one. `Tools/uitests/run.sh ipad13` runs on starhop-ipad13 (27.2).
+  - **Checked on 82612a9:**
+    - verify --quick passed (pkg-core and pkg-analysis on the serial retry, the timing tests).
+    - BoothTests and BoothLiveActivityTests pass on the phone.
+    - SidebarTests passes on starhop-ipad (26.5), and its per-root check passes on ipad13 (27.2).
+  - **Open, on ipad13 only:** `testTheInspectorUprightPutsTheSidebarAway` doesn't hold on 27.2. Launched into the Library with `-StarhopSearch Wasted`, the inspector already shows the song, so the sidebar starts away. It's the test's setup, not the sidebar button. Also on 27.2: a Library row's VoiceOver label starts "Play Preview, …", because the preview button is folded into the row. Add it to the accessibility list below.
 - **The art director** (Dec 1, evening):
   - It shot sky-arrive, the set and One Song on shots-max and the iPad 13.
   - It's reshooting the Booth fixes, then Jot, song, route and Booth on both devices, and cutting the preview edit.
