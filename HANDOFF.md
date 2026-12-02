@@ -56,9 +56,12 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
     - BoothTests and BoothLiveActivityTests pass on the phone.
     - SidebarTests passes on starhop-ipad (26.5), and its per-root check passes on ipad13 (27.2).
   - **Open, on ipad13 only:** `testTheInspectorUprightPutsTheSidebarAway` doesn't hold on 27.2. Launched into the Library with `-StarhopSearch Wasted`, the inspector already shows the song, so the sidebar starts away. It's the test's setup, not the sidebar button. Also on 27.2: a Library row's VoiceOver label starts "Play Preview, …", because the preview button is folded into the row. Add it to the accessibility list below.
-- **The art director** (Dec 1, evening):
-  - It shot sky-arrive, the set and One Song on shots-max and the iPad 13.
-  - It's reshooting the Booth fixes, then Jot, song, route and Booth on both devices, and cutting the preview edit.
+- **The art director finished its round** (Dec 1, night). Its branch is merged into main at 5637444, and its handoff is `docs/handoff/art-director-2026-12-01.md` (section 3 is 1.0.1).
+  - **Done:** the share card's spec and mocks; the App Preview edit (`Tools/video/preview.sh`; phone and iPad drafts, 29.5 s, held until Nick has looked); every take on the phone; the Booth recheck in `docs/design/booth.md`.
+  - **Owed by the next art director:**
+    - the round-2 recheck of 82612a9: the Duo flat, the 17 Pro in portrait, and one Show Sidebar on both iPads;
+    - the iPad takes again on 82612a9 (each root showed two Show Sidebar buttons), with `song` at `-StarhopTakeLead 5`;
+    - the store screenshots and Frame B on the final build.
   - **Open:** through `take.sh`, `-StarhopMapMode onesong -StarhopFocus Glasshouse` draws no tree on shots-max; frames stop about 5 s after launch. A plain launch draws it by 12 s, and the iPad 13 draws it. The art director uses a still for that bar; the throwaway first launch's state is the likely cause.
 
 **Decided today, for 1.0.1:**
@@ -77,14 +80,14 @@ Nick, Dec 1 at night: "I'd like to fold it into 1.0.1, and ship it ASAP." So 1.0
 1. **Finish Booth v3.1 on `release-1.0.1`.** The gate's fixes are in, verified and UI-tested (above). The art director is reshooting the frames they touch.
    - If it passes, merge `release-1.0.1` into main, remove the codex-101 worktree (`git worktree remove`; the cleanup script only handles `agent-*`), and run `Tools/cleanup-worktrees.sh`.
    - If not, make its fixes (Codex for anything sizeable) and repeat: verify, the three UI test classes, then its reshoot.
-1b. **The share card, into 1.0.1. Start it on day one, in parallel with everything else.** The spec is in `docs/milestones.md`, "1.0.1: the share card joins it"; why it matters is in `docs/marketing/playbook/strategy.md`, section 9.
-   - **The art director designs it first:** a mock and `docs/design/share-card.md`. A route or a set as an image in the Star Map's look: the stars, the gold path, titles with key codes and BPM. It's marked "Made with Starhop" with the store link, shared through the system share sheet, free for everyone, with no album art.
-   - **Codex starts the plumbing at the same time,** on its own branch and worktree, cut from `release-1.0.1` (or from main once that merges):
-     - an `ImageRenderer` of a route or a set in the Star Map's own drawing (`StarMapRenderer`);
-     - a `ShareLink` from the route and from the set page;
-     - "Made with Starhop" and the store link, https://apps.apple.com/app/id6835251078.
-     Then the look, from the art director's spec when it lands. New strings go into `Tools/strings/approved.txt`.
-   - **Before it merges:** verify; UI tests for the share entry points (add a test that opens the share sheet from a set); and the art director's gate on the card at every size it renders, on the demo library.
+   - The new art director's first shoot is that recheck (its handoff, 3.1, "Owed").
+1b. **The share card, into 1.0.1.** Why it matters is in `docs/marketing/playbook/strategy.md`, section 9.
+   - **The design is done:** `docs/design/share-card.md` and its mocks (`docs/design/share-card/route.png`, `set.png`). One ruling: the path keeps its keys' colours, as the Star Map draws a lit route, not gold.
+   - **Codex is building it** (started Dec 1, night), on branch `share-card` in `.claude/worktrees/codex-share`, cut from `release-1.0.1` at ec0d040. Nothing is committed there yet.
+     - Its brief: `build/codex/share-card-prompt.md` in the main checkout. Its report lands in `build/codex/share-card-report.md` when it finishes; if that file isn't there, look at `git -C .claude/worktrees/codex-share status`.
+     - It builds: the card's own sky lifted out of SkyBanner, the names filter, the card view, the 1080 × 1920 PNG through `Transferable`, a Share button in Find a Path (`route.share`) and Star Map (Image) first in a set's Share menu (`set.share.starMap`), the strings (approved), unit tests, a UI test, and the Debug flag `-StarhopShareCard <png>` with `-StarhopShareCardRoute` or `-StarhopShareCardSet`.
+   - **Your part:** review the diff against the spec, then verify, Release builds for iOS and the Mac, and the UI tests (the new share test, plus SetTests or wherever the set menu is driven). Commit on `share-card`, merge it into `release-1.0.1`, and hand the art director its gate (its handoff, 3.2).
+   - **The campaign link's provider token isn't known yet.** It's one constant, `ShareCard.providerToken` (or what Codex named it). While it's empty the card's message carries the plain store link, so a build without it still works. Fill it from App Store Connect: App Analytics, Campaigns, the link generator's `pt=`. That needs Nick signed in to App Store Connect in the browser.
    - It doesn't have to appear in the previews or screenshots. The art director decides whether a screenshot earns it.
 2. **Upload an internal TestFlight build** of the merged main for Nick to try: the new Booth and star as soon as they pass, then again with the card. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
 3. **The take director is built** and on release-1.0.1, on App Preview v3's beat map at 126 BPM (`docs/marketing/store/video.md`, "The take director", has the launch lines and v3's bars). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat, with a 50 ms white flash two beats before beat 0 for the edit to sync on. `Tools/video/take.sh` records one take.
@@ -124,8 +127,9 @@ Nick, Dec 1 at night: "I'd like to fold it into 1.0.1, and ship it ASAP." So 1.0
 | Branch | What it is |
 |---|---|
 | `main` | Everything shipped and merged. Tag `v1.0` is 1.0's store build. |
-| `ad/m3-design` | The art director's working branch (worktree `.claude/worktrees/ad-m3`). Merge it often; it's docs, site and Tools only. |
+| `ad/m3-design` | The art director's working branch (worktree `.claude/worktrees/ad-m3`). Merge it often; it's docs, site and Tools only. Last merged at 5637444. |
 | `release-1.0.1` | The star and Booth v3.1 (worktree `.claude/worktrees/codex-101`). |
+| `share-card` | The share card, being built by Codex (worktree `.claude/worktrees/codex-share`), cut from release-1.0.1. Merge it into release-1.0.1 once it passes. |
 | `perf-scale` | Two unmerged commits from Nov 28: big-library timing tests (Star Map first draw, Jot and Library search per keystroke). Merge it when you next look at performance. |
 | `analyzer-previews-300-wip` | Unmerged analyzer step 4b: the previews-300 tooling and labelling so far (Nov 18). The analyzer work resumes from it. |
 

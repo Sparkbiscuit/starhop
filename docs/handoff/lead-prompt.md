@@ -10,7 +10,7 @@ Start by reading `HANDOFF.md` in this folder, then the top of `docs/status.md`. 
 
 Your first job is shipping 1.0.1 as soon as it's ready, with the share card in it. HANDOFF.md has the steps:
 - Booth v3.1 and the rating star are on branch `release-1.0.1`, with the art director's gate fixes in;
-- the share card: the art director designs it while Codex builds the plumbing, starting on day one;
+- the share card: the art director has designed it, and Codex is building it on branch `share-card`; you review, verify and merge it, then the art director gates it;
 - the art director shoots the App Previews and screenshots;
 - you upload, configure App Store Connect, and submit.
 

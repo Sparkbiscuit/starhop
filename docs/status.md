@@ -2,6 +2,14 @@
 
 Newest at the top.
 
+## 2026-12-01, night: the share card is being built, and the handoff is ready
+
+- **The art director finished its round.** Its branch is merged into main at 5637444: the share card's spec and mocks (`docs/design/share-card.md`), the App Preview edit (phone and iPad drafts, held for Nick), the Booth recheck, and its refreshed handoff (`docs/handoff/art-director-2026-12-01.md`).
+- **The share card's path keeps its keys' colours,** not gold (the art director's ruling; milestones.md points at the spec, 8bbaef6).
+- **Codex is building the share card** on branch `share-card` (worktree codex-share, from release-1.0.1 at ec0d040). Its brief is `build/codex/share-card-prompt.md`. The next lead reviews, verifies and merges it into release-1.0.1, and the art director gates it (HANDOFF.md, step 1b).
+- **The campaign link's provider token** isn't in the repo yet; the card's message uses the plain store link until it's filled from App Store Connect.
+- **Ready for the new lead and art director:** docs/handoff/lead-prompt.md and docs/handoff/art-director-prompt.md.
+
 ## 2026-12-01, evening: the round's close
 
 **For Nick:** nothing waits on you but the social cut's render on your PC, and your App Store Connect sign-in when 1.0.1 is submitted (the retention message needs it). The lead's handoff is HANDOFF.md, with docs/handoff/lead-prompt.md to start the next lead; the marketing brief is docs/marketing/brief-for-the-marketing-lead.md.
