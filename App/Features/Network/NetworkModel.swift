@@ -1943,9 +1943,18 @@ final class NetworkModel {
     /// drawn whole as a lit path in their keys' colours over a lane, and the names of `named`'s stars only (the
     /// best new mix's two, or none), never smaller than at 1x: the whole library zooms out to about 0.6x, where they
     /// measured 7 pt on the card (the art director's gate, 2026-12-02), so they keep their size as a far pair card's
-    /// do (`CardCamera.frame`'s `namesKeepSize`). A still sky only, as `setStillRoute`.
+    /// do (`CardCamera.frame`'s `namesKeepSize`). It names them only when each name fits one line at full size; else
+    /// neither, and the best-mix line under the band names both songs whole (docs/design/week-card.md, Names: at the
+    /// whole library's zoom the two neighbours' long names stacked into one block of five or six lines across the
+    /// week's bright stars). A still sky only, as `setStillRoute`.
     func setStillWeek(lit: Set<String>, hops: [(from: String, to: String)], named: [String], in band: CGRect) -> CGFloat {
         guard isStill else { return 1 }
+        stillNameLineLimit = 1
+        let oneLine = named.allSatisfy { id in
+            guard let i = indexByID[id], let text = labelText(titles[looks[i].id] ?? "") else { return false }
+            return text.lineCount == 1 && text.fontScale == 1
+        }
+        let named = oneLine ? named : []
         highlight = StillHighlight(
             lit: Set(lit.compactMap { indexByID[$0] }),
             hops: hops.compactMap { hop in
