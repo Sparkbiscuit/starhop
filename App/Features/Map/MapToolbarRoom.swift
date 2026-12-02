@@ -107,14 +107,15 @@ enum MapToolbarRoom {
     /// Search Inspector]. iOS 26 leaves the title out before any item, so the first step that leaves the rest room is
     /// taken here, in the art director's order, and the last one where none does. Nothing gives way where everything
     /// fits: the 13-inch iPad upright beside the sidebar (752 across) keeps it all.
-    /// - Parameter wordFont: Use My Songs' font at the window's text size (`useMineFont`).
+    /// - Parameter textScale: how much the bar's words have grown with the window's text size (`barTextScale`); the
+    ///   room was measured at 1, the default size.
     static func sampleGivesWay(
         barWidth: CGFloat, showsSidebarButton: Bool, hasHistory: Bool, viewTitles: [String], trailingWord: String,
-        wordFont: UIFont, title: String, subtitle: String
+        textScale: CGFloat, title: String, subtitle: String
     ) -> SampleGivesWay {
-        let column = titleColumns(title: title, subtitle: subtitle)
+        let column = titleColumns(title: title, subtitle: subtitle, textScale: textScale)
         let leadingItems = (showsSidebarButton ? sidebarButton : 0) + (hasHistory ? backForward + gap : 0)
-        let word = width(trailingWord, font: wordFont) + Sample.wordGap
+        let word = width(trailingWord, font: .systemFont(ofSize: itemFont.pointSize * textScale)) + Sample.wordGap
         let control = viewTitles.reduce(0) { $0 + width($1, font: itemFont) + segmentPadding }
             + Sample.controlChrome + Sample.controlGap
         func needs(_ step: SampleGivesWay) -> CGFloat {
@@ -129,9 +130,12 @@ enum MapToolbarRoom {
     /// The sample sky's iPhone bar: [Jot] title … [Use My Songs] [Go to Song More]. The view control is under the map
     /// and the inspector is iPad's, so the steps stop at "Sample sky". As on iPad, the first step that leaves the rest
     /// room, else the last: at the default size Go to Song goes, and "Star Map / Sample sky" stays whole.
-    static func samplePhoneGivesWay(barWidth: CGFloat, trailingWord: String, wordFont: UIFont, title: String, subtitle: String) -> SampleGivesWay {
-        let column = titleColumns(title: title, subtitle: subtitle)
-        let word = width(trailingWord, font: wordFont)
+    static func samplePhoneGivesWay(
+        barWidth: CGFloat, trailingWord: String, textScale: CGFloat, title: String, subtitle: String
+    ) -> SampleGivesWay {
+        let column = titleColumns(title: title, subtitle: subtitle, textScale: textScale)
+        // Use My Songs is semibold, as `SampleUseMineButton` draws it.
+        let word = width(trailingWord, font: .systemFont(ofSize: 17 * textScale, weight: .semibold))
         func needs(_ step: SampleGivesWay) -> CGFloat {
             let titleColumn = column(step)
             return Phone.lead + (titleColumn > 0 ? titleColumn + Phone.titleGap : 0) + word + Phone.wordGap
@@ -141,18 +145,22 @@ enum MapToolbarRoom {
         return steps.first { needs($0) <= barWidth } ?? .sampleSky
     }
 
-    /// The title's column at each step: the title over "Sample sky", then "Sample sky" alone, then nothing.
-    private static func titleColumns(title: String, subtitle: String) -> (SampleGivesWay) -> CGFloat {
-        let both = max(width(title, font: titleFont), width(subtitle, font: barSubtitleFont))
+    /// The title's column at each step: the title over "Sample sky", then "Sample sky" alone, then nothing. The title
+    /// grows with the text size; the subtitle keeps its size.
+    private static func titleColumns(title: String, subtitle: String, textScale: CGFloat) -> (SampleGivesWay) -> CGFloat {
+        let titleWidth = width(title, font: .systemFont(ofSize: titleFont.pointSize * textScale, weight: .semibold))
+        let both = max(titleWidth, width(subtitle, font: barSubtitleFont))
         let alone = width(subtitle, font: barSubtitleFont)
         return { step in step < .starMap ? both : step < .sampleSky ? alone : 0 }
     }
 
-    /// Use My Songs' font, as `SampleUseMineButton` draws it: the body's, semibold, at the window's text size. The
-    /// bar's own title and subtitle keep their size.
-    static func useMineFont(_ size: DynamicTypeSize) -> UIFont {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-        return UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize, weight: .semibold)
+    /// How much the bar's words have grown with the window's text size: the body's size over its default 17, up to
+    /// xxLarge, where the bar stops them growing. On the iPhone 17 Pro on iOS 26.5, Use My Songs drew 111, 123 and 134
+    /// wide at the default size, xLarge and AX1, and "Star Map" 70 and 78; "Sample sky" under it kept 61.
+    static func barTextScale(_ size: DynamicTypeSize) -> CGFloat {
+        let capped = min(size, .xxLarge)
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(capped))
+        return UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize / 17
     }
 
     /// The sample sky's bar as measured on the 11-inch iPad on iPadOS 26.5 and the 13-inch on 27.2 (2026-12-02):

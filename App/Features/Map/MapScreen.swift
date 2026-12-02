@@ -570,11 +570,11 @@ struct MapScreen: View {
         guard isSampleSky else { return .nothing }
         let measured: MapToolbarRoom.SampleGivesWay
         let word = String(localized: .sampleUseMine)
-        let wordFont = MapToolbarRoom.useMineFont(dynamicTypeSize)
+        let textScale = MapToolbarRoom.barTextScale(dynamicTypeSize)
         if app.isCompact {
             guard app.windowWidth > 0 else { return .nothing }
             measured = MapToolbarRoom.samplePhoneGivesWay(
-                barWidth: app.windowWidth, trailingWord: word, wordFont: wordFont, title: navigationTitle,
+                barWidth: app.windowWidth, trailingWord: word, textScale: textScale, title: navigationTitle,
                 subtitle: String(localized: .sampleSubtitle)
             )
         } else {
@@ -587,7 +587,7 @@ struct MapScreen: View {
             measured = MapToolbarRoom.sampleGivesWay(
                 barWidth: barWidth, showsSidebarButton: leading < 1, hasHistory: mode == .tree && showsHistoryButtons,
                 viewTitles: MapViewKind.allCases.map { String(localized: $0.title) }, trailingWord: word,
-                wordFont: wordFont, title: navigationTitle, subtitle: String(localized: .sampleSubtitle)
+                textScale: textScale, title: navigationTitle, subtitle: String(localized: .sampleSubtitle)
             )
         }
         #if DEBUG
@@ -743,7 +743,7 @@ struct MapScreen: View {
             // In the sample sky, "Sample sky" alone where "Star Map" has left the title for room.
             #if os(iOS)
             if barHoldsSampleSkyAlone {
-                sampleSkyLine
+                sampleSkyLine(placement: .navigation)
             }
             #endif
             // In the sample sky, its one gold word first.
@@ -779,7 +779,7 @@ struct MapScreen: View {
             // In the sample sky, "Sample sky" alone where "Star Map" has left the title for room, at the title's place.
             #if os(iOS)
             if barHoldsSampleSkyAlone {
-                sampleSkyLine
+                sampleSkyLine(placement: .topBarLeading)
             }
             #endif
             // The view control in the middle of the bar. On the Mac that's the principal place; on iPad the
@@ -858,10 +858,11 @@ struct MapScreen: View {
 
     #if os(iOS)
     /// "Sample sky" as the bar's one line, where "Star Map" has left the sample sky's title for room: at the title's
-    /// place, in the bar's subtitle style (`ink2`, and 12 pt, which keeps its size as the bar's subtitle does: on iOS
+    /// place (on iPhone after Jot, which `.topBarLeading` put it before; on iPad after Back and Forward), in the bar's
+    /// subtitle style (`ink2`, and 12 pt, which keeps its size as the bar's subtitle does: on iOS
     /// 26.5 the bar draws "Sample sky" 62 pt wide, where 12 pt measures 64.6 and 13 pt about 70).
-    private var sampleSkyLine: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+    private func sampleSkyLine(placement: ToolbarItemPlacement) -> some ToolbarContent {
+        ToolbarItem(placement: placement) {
             Text(.sampleSubtitle)
                 .font(.system(size: 12))
                 .foregroundStyle(Color.ink2)

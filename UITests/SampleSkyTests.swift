@@ -179,8 +179,9 @@ final class SampleSkyTests: StarhopUITestCase {
     /// room): what gives way goes whole and in one order, Go to Song, "Star Map", "Sample sky", then on iPad the
     /// inspector, and the view control (iPad), Use My Songs, Jot and More never leave. iPhone at the default size,
     /// xLarge and AX1, never "Star M…" (the Nick pass on 81ae3383), and at the default size the title stays whole with
-    /// "Sample sky" under it once Go to Song is in More; then "Sample sky" as the bar's one line (the step a phone's bar
-    /// reaches only between sizes, so asked for). iPad in landscape beside the sidebar: the whole bar.
+    /// "Sample sky" under it once Go to Song is in More. iPad in landscape beside the sidebar: the whole bar. Then, on
+    /// both, "Sample sky" as the bar's one line at the title's place (a step these bars reach only at other widths and
+    /// sizes, so asked for).
     @MainActor
     func testTheBarGivesWayInOrder() throws {
         if isPad {
@@ -189,6 +190,11 @@ final class SampleSkyTests: StarhopUITestCase {
             let gone = expectTheBarGivesWayInOrder(app, "in landscape")
             XCTAssertEqual(gone, [], "the whole bar in landscape")
             attachShot("sample-bar-landscape", settle: 0.3)
+            let alone = try launch(.empty, "-StarhopSample", "YES", "-StarhopMapMode", "keys", "-StarhopSampleGivesWay", "starMap")
+            waitFor(alone.buttons["sample.useMine"].firstMatch, "Use My Songs on the Star Map", settle: 2.5, timeout: 40)
+            XCTAssertEqual(expectTheBarGivesWayInOrder(alone, "with Star Map given way"), ["Go to Song", "Star Map"],
+                           "Sample sky as the bar's one line")
+            attachShot("sample-bar-sample-sky-alone", settle: 0.3)
             return
         }
         for size in [TextSize.standard, .xLarge, .ax1] {
@@ -337,6 +343,14 @@ final class SampleSkyTests: StarhopUITestCase {
         let gone = order.filter { !$0.1 }.map(\.0)
         XCTAssertEqual(gone, Array(order.map(\.0).prefix(gone.count)), "what left the bar \(place) went in the order: \(gone)",
                        file: file, line: line)
+        // "Sample sky" alone sits at the title's place: after Jot on iPhone, before the view control on iPad.
+        if title == nil, let sample {
+            if isPad {
+                XCTAssertLessThan(sample.frame.maxX, viewControl(app).frame.minX, "Sample sky before the views \(place)", file: file, line: line)
+            } else if let jot = anyInBar(app.buttons.matching(identifier: "toolbar.add")) {
+                XCTAssertGreaterThan(sample.frame.minX, jot.frame.maxX, "Sample sky after Jot \(place)", file: file, line: line)
+            }
+        }
         // Whole: as wide as its words in the bar's fonts, less a few points. On iOS 26.5 the bar draws "Star Map" 72
         // wide, as measured here, and the cut "Star M…" was 67, so the title's check is the one that catches a cut. The
         // subtitle "Sample sky" is drawn 62 wide (64.6 at 12 pt here) and sits under the title, which is wider, so it's
