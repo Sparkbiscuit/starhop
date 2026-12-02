@@ -86,8 +86,8 @@ LINKS = [
     # Among the sample. The route Tidewater, Glasshouse, Low Orbit, Last Tram Home, Velvet Static is the
     # best path from Tidewater to Velvet Static (onboarding page 2).
     ("tidewater", "glasshouse", "played", 4, "blend", "Long blend, 32 bars. Bass swap on the drop.", (322, 0)),
-    ("glasshouse", "low-orbit", "played", 5, "blend", "Pads sit together. Ride it out of the break.", (341, 16)),
-    ("low-orbit", "last-tram-home", "tested", 3, "filter", "Low cut on Low Orbit as the vocal comes in.", None),
+    ("glasshouse", "low-orbit", "played", 5, "blend", "Pads sit well.", (341, 16)),
+    ("low-orbit", "last-tram-home", "tested", 3, "filter", "Low cut.", None),
     ("last-tram-home", "velvet-static", "played", 4, "drop", None, (300, 31)),
     ("tidewater", "paper-lanterns", "idea", 0, None, "Try the acapella over the outro.", None),
     ("paper-lanterns", "night-ferry", "played", 3, "echo", None, None),
