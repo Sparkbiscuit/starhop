@@ -35,7 +35,11 @@
   function text(value) {
     if (typeof value !== "string") return "";
     var trimmed = value.trim();
-    return trimmed.length > MAX_TEXT ? trimmed.slice(0, MAX_TEXT) : trimmed;
+    var cut = trimmed.length > MAX_TEXT ? trimmed.slice(0, MAX_TEXT) : trimmed;
+    // The app also caps every string at 1,024 UTF-8 bytes, at a character boundary (SharedSelection's cut).
+    var bytes = new TextEncoder();
+    while (cut.length && bytes.encode(cut).length > 1024) cut = Array.from(cut).slice(0, -1).join("");
+    return cut;
   }
 
   function bytesFrom(payload) {
@@ -102,6 +106,9 @@
       seen.add(id);
       links.push([from, to]);
     });
+    // The app reads more than 300 distinct links, or more than 10,000 songs past the hundred, as a broken link.
+    if (links.length > 300) return null;
+    if (typeof value.m === "number" && value.m > 10000) return null;
     var first = songs[0].title, last = songs[songs.length - 1].title;
     var name = text(value.n) || (value.k === "path" ? first + " to " + last : "Untitled Set");
     var more = Number.isInteger(value.m) && value.m > 0 ? value.m : 0;
