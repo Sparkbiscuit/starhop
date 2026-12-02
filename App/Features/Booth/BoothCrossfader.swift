@@ -50,16 +50,27 @@ struct BoothCrossfader: View {
             ZStack(alignment: .topLeading) {
                 BoothFaderTrack(span: span, enabled: pick != nil, highContrast: metrics.increasedContrast)
                     .position(x: inset + span / 2, y: trackY)
-                BoothFaderCapLayer(motion: motion, span: span, enabled: pick != nil)
-                    .position(x: inset + span / 2, y: trackY)
-                BoothKeyCode(key: from, size: keySize)
-                    .position(x: keyX, y: trackY)
-                if pick != nil {
-                    BoothKeyCode(key: to, size: keySize)
-                        .position(x: proxy.size.width - keyX, y: trackY)
+                ZStack(alignment: .topLeading) {
+                    BoothKeyCode(key: from, size: keySize)
+                        .position(x: keyX, y: trackY)
+                    if pick != nil, to != nil {
+                        BoothKeyCode(key: to, size: keySize)
+                            .anchorPreference(key: BoothFaderKeyBounds.self, value: .bounds) { $0 }
+                            .position(x: proxy.size.width - keyX, y: trackY)
+                    }
+                    legend
+                        .position(x: proxy.size.width / 2, y: trackY + metrics.faderLegendOffset)
                 }
-                legend
-                    .position(x: proxy.size.width / 2, y: trackY + metrics.faderLegendOffset)
+                .backgroundPreferenceValue(BoothFaderKeyBounds.self) { bounds in
+                    GeometryReader { keyGeometry in
+                        let limit = bounds.map {
+                            let keyEdge = proxy.size.width - keyX - keyGeometry[$0].width / 2
+                            return keyEdge - inset - BoothFaderCap.width / 2 - 8
+                        }
+                        BoothFaderCapLayer(motion: motion, span: span, enabled: pick != nil, trailingLimit: limit)
+                            .position(x: inset + span / 2, y: trackY)
+                    }
+                }
             }
             .accessibilityHidden(true)
             .overlay(alignment: .top) {
@@ -249,31 +260,43 @@ private struct BoothFaderTrack: View {
     }
 }
 
+private struct BoothFaderKeyBounds: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
 /// Draws only the moving cap and its gold trail (docs/design/booth.md, v3.1).
 private struct BoothFaderCapLayer: View {
     let motion: BoothFaderMotion
     let span: CGFloat
     let enabled: Bool
+    let trailingLimit: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if reduceMotion {
             ZStack {
-                BoothFaderCap(progress: 0, span: span, enabled: enabled)
+                BoothFaderCap(progress: 0, span: span, enabled: enabled, trailingLimit: nil)
                     .opacity(1 - motion.progress)
-                BoothFaderCap(progress: 1, span: span, enabled: enabled)
+                BoothFaderCap(progress: 1, span: span, enabled: enabled, trailingLimit: nil)
                     .opacity(motion.progress)
             }
         } else {
-            BoothFaderCap(progress: motion.progress, span: span, enabled: enabled)
+            BoothFaderCap(progress: motion.progress, span: span, enabled: enabled, trailingLimit: trailingLimit)
         }
     }
 }
 
 private struct BoothFaderCap: View, Animatable {
+    static let width: CGFloat = 30
+
     var progress: Double
     let span: CGFloat
     let enabled: Bool
+    let trailingLimit: CGFloat?
 
     nonisolated var animatableData: Double {
         get { progress }
@@ -281,7 +304,9 @@ private struct BoothFaderCap: View, Animatable {
     }
 
     var body: some View {
-        let x = span * BoothFader.capPosition(progress)
+        // Apply the key's clearance to each drawn frame, after the spring's rubber-band curve.
+        let rubberBanded = span * BoothFader.capPosition(progress)
+        let x = min(rubberBanded, trailingLimit ?? rubberBanded)
         ZStack(alignment: .leading) {
             if enabled, progress > 0 {
                 Path { path in
@@ -292,7 +317,7 @@ private struct BoothFaderCap: View, Animatable {
             }
             RoundedRectangle(cornerRadius: 6)
                 .fill(Color.boothInk.opacity(enabled ? 0.94 : 0.35))
-                .frame(width: 30, height: 42)
+                .frame(width: Self.width, height: 42)
                 .overlay {
                     Rectangle().fill(Color.boothBlack.opacity(0.75)).frame(width: 2, height: 22)
                 }
