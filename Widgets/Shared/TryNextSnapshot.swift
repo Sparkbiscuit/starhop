@@ -65,6 +65,8 @@ struct TryNextSnapshot: Codable, Hashable, Sendable {
         var bandWord: String
         /// Mix check's reason line, what set the band first: "115 to 130 BPM (+13%), 2B to 2A".
         var reason: String
+        /// The reason in display order. Older snapshots have just the full line.
+        var reasonClauses: [String]?
 
         var link: StarhopLink { .jotPair(from: from.id, into: into.id) }
     }
@@ -102,18 +104,20 @@ struct TryNextSnapshot: Codable, Hashable, Sendable {
     }
 
     /// The gallery's picture: Ritual into Saving Up from the demo library, never the person's own songs.
-    static let placeholder = TryNextSnapshot(state: .pairs, pairs: [
-        Pair(
+    static let placeholder: TryNextSnapshot = {
+        let clauses = [
+            String(format: String(localized: "mixcheck.reason.tempo"), "115", "130", "+13%"),
+            String(format: String(localized: "mixcheck.reason.keys"), "2B", "2A"),
+        ]
+        return TryNextSnapshot(state: .pairs, pairs: [Pair(
             from: Song(id: "", title: "Ritual", artist: "Tiësto", key: "2B", keyColor: RGB(hex: 0x9DE29F), bpm: "115"),
             into: Song(id: "", title: "Saving Up", artist: "Dom Dolla", key: "2A", keyColor: RGB(hex: 0x68C36D), bpm: "130"),
             band: .shouldWork,
             bandWord: String(localized: "mixcheck.band.shouldWork"),
-            reason: [
-                String(format: String(localized: "mixcheck.reason.tempo"), "115", "130", "+13%"),
-                String(format: String(localized: "mixcheck.reason.keys"), "2B", "2A"),
-            ].joined(separator: ", ")
-        ),
-    ])
+            reason: clauses.joined(separator: ", "),
+            reasonClauses: clauses
+        )])
+    }()
 }
 
 /// Where the snapshot and its art live: the App Group's Try Next folder.

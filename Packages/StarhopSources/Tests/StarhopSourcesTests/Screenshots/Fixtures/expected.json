@@ -534,5 +534,60 @@
     "rows" : [
 
     ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPhone",
+    "images" : [
+      "notes-iphone-mixes.png"
+    ],
+    "layout" : "numbered transition lines",
+    "name" : "notes-iphone-mixes",
+    "rows" : [
+      {
+        "line" : "Overpass > Firelight"
+      },
+      {
+        "line" : "Night Ferry > Sundial"
+      },
+      {
+        "line" : "Weekender > Satellite Hearts"
+      },
+      {
+        "line" : "Copper Sun > Morning Platform"
+      }
+    ]
+  },
+  {
+    "appearance" : "dark",
+    "device" : "iPhone",
+    "images" : [
+      "tracklist-title-over-artist.png"
+    ],
+    "layout" : "numbered title over artist with duration",
+    "name" : "tracklist-title-over-artist",
+    "rows" : [
+      {
+        "line" : "Kalimba Rain - Tunde Akin"
+      },
+      {
+        "line" : "Low Orbit - Halcyon Tramway"
+      },
+      {
+        "line" : "Last Tram Home - Neon Vestry"
+      },
+      {
+        "line" : "Velvet Static - Ines Ofori-Lahn"
+      },
+      {
+        "line" : "Dovetail - Sami Adeyolu"
+      },
+      {
+        "line" : "Iron Bloom - Vossgarde"
+      },
+      {
+        "line" : "Overpass - Hana Kurose"
+      }
+    ]
   }
 ]
