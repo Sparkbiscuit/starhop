@@ -3,8 +3,8 @@ import XCTest
 /// The pair card (docs/design/pair-card.md) is offered on the free plan: the transition page's Share, and Share
 /// as Image first in a Try Next row's context menu. The Mac's Transition menu isn't covered here.
 final class PairCardTests: StarhopUITestCase {
-    /// Wasted to Ritual, an unrated idea: Share turns on once its card has rendered (its band, not Proven). A sheet
-    /// on iPhone, the inspector's top row on iPad.
+    /// Wasted to Ritual, an unrated idea: Share is on (its band, not Proven), with nothing rendered until a
+    /// destination asks for the file. A sheet on iPhone, the inspector's top row on iPad.
     @MainActor
     func testTransitionPageCanShareItsImageOnFree() throws {
         let app = try launch(.nicks, "-StarhopTransition", "Wasted|Ritual", "-StarhopPro", "free")

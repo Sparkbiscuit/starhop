@@ -18,7 +18,10 @@ import SwiftUI
 ///
 /// Share (docs/design/pair-card.md, 2) sends the pair card, free: Proven once the transition's been tried, else
 /// its band. In the sheet's leading toolbar group; on iPad and the Mac in the inspector's top row, with the way
-/// back to the song it was opened from.
+/// back to the song it was opened from. As the menus' Share as Image does, it opens the share sheet at once with
+/// the question for its preview, and the card renders only when a destination asks for the file: the inspector
+/// opens often, and drawing a whole-library sky on each open cost the main actor. Not in the sample sky, which
+/// nothing shares from (docs/design/sample-sky.md).
 struct TransitionEditor: View {
     enum Layout: Sendable {
         case sheet
@@ -33,8 +36,7 @@ struct TransitionEditor: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
-    /// The pair card, rendered ahead so Share opens the share sheet at once.
-    @State private var preparedPairCard: PreparedPairCard?
+    @Environment(\.isSampleSky) private var isSampleSky
     /// The transition has been on screen, so its going missing (an undo of its save, a delete elsewhere)
     /// means close the editor. Until then it's only the library not having caught up with the write that
     /// made it, a moment behind.
@@ -48,15 +50,17 @@ struct TransitionEditor: View {
     }
 
     var body: some View {
-        let share = pairCardRequest
+        let share = pairCardFile
         switch layout {
         case .sheet:
             NavigationStack {
                 content
                     .toolbar {
                         // Leading, where the sheet has room, as Find a Path's Share is in its own group.
-                        ToolbarItem(placement: Self.leadingPlacement) {
-                            shareButton(share)
+                        if !isSampleSky {
+                            ToolbarItem(placement: Self.leadingPlacement) {
+                                shareButton(share)
+                            }
                         }
                         // Not `.confirmationAction`: its prominent fill in the app's gold would carry white.
                         ToolbarItem(placement: .primaryAction) {
@@ -68,14 +72,12 @@ struct TransitionEditor: View {
                         }
                     }
             }
-            .prepareShareCard(share, in: library, result: $preparedPairCard)
             #if os(iOS)
             .presentationDetents([.large])
             #endif
         case .inspector:
             content
                 .safeAreaInset(edge: .top, spacing: 0) { inspectorHeader(share) }
-                .prepareShareCard(share, in: library, result: $preparedPairCard)
         case .pushed:
             content
         }
@@ -92,24 +94,30 @@ struct TransitionEditor: View {
     // MARK: - Share
 
     /// The pair card for the transition: Proven once it's been tested, played or rated, else the mix check's
-    /// band for the pair. Not over the Song Picker, whose sheet has its own bar.
-    private var pairCardRequest: PairCardRequest? {
-        guard layout != .pushed, let transition, let card = PairCard.make(transition, in: library) else { return nil }
-        return PairCardRequest(card: card, libraryRevision: library.revision, locale: locale)
+    /// band for the pair. Nothing renders until the share sheet asks for the file (`PairCardFile`). Not over the
+    /// Song Picker, whose sheet has its own bar, nor in the sample sky.
+    private var pairCardFile: PairCardFile? {
+        guard layout != .pushed, !isSampleSky, let transition, let card = PairCard.make(transition, in: library) else {
+            return nil
+        }
+        return PairCardFile(card: card, library: library, locale: locale)
     }
 
-    private func shareButton(_ request: PairCardRequest?) -> some View {
-        CardShareButton(file: preparedPairCard?.matching(request), identifier: "transition.share")
+    /// On whenever the transition has a pair card.
+    private func shareButton(_ file: PairCardFile?) -> some View {
+        CardShareButton(file: file, identifier: "transition.share")
     }
 
     /// The inspector's top row: the way back to the song it was opened from, when there is one, and Share at the
-    /// trailing end in its glass, as Find a Path's header row has it on the Mac.
-    private func inspectorHeader(_ share: PairCardRequest?) -> some View {
+    /// trailing end in its glass, as Find a Path's header row has it on the Mac (not in the sample sky).
+    private func inspectorHeader(_ share: PairCardFile?) -> some View {
         HStack(spacing: 12) {
             backToSong
             Spacer(minLength: 0)
-            shareButton(share)
-                .buttonStyle(.glass)
+            if !isSampleSky {
+                shareButton(share)
+                    .buttonStyle(.glass)
+            }
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 44)

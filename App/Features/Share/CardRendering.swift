@@ -91,9 +91,9 @@ extension CardFile {
     }
 }
 
-/// The Share glyph for a card rendered ahead (Find a Path; the transition page): off until the picture's ready,
-/// then the system share sheet with the card, its title and its message. VoiceOver "Share", help "Share as an
-/// image" (share-card.md, Sharing it).
+/// The Share glyph for a card (Find a Path's, rendered ahead; the transition page's pair card, rendered
+/// when a destination asks): off until there's a file, then the system share sheet with the card, its title and
+/// its message. VoiceOver "Share", help "Share as an image" (share-card.md, Sharing it).
 struct CardShareButton<File: CardFile>: View {
     let file: File?
     let identifier: String
