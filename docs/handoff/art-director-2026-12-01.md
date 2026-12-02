@@ -142,8 +142,8 @@ It's the one addition to 1.0.1, and the release waits on it.
   - The mocks are SkyBanner renders of the demo store, with the type set by `Tools/promo/share-card/main.swift`.
   - Nick has them, with no comment yet.
   - Read it with fresh eyes before Codex gets far. Anything you'd change, change in the spec and tell the lead.
-- **One ruling to keep or overturn:** the path keeps its keys' colours, as the app draws a lit route. milestones.md and HANDOFF.md say "the gold path"; the spec explains why not.
-- **Codex builds it** from the spec, with a Debug flag, `-StarhopShareCard <png>` with `-StarhopShareCardRoute` or `-StarhopShareCardSet`.
+- **One ruling to keep or overturn:** the path keeps its keys' colours, as the app draws a lit route. milestones.md and HANDOFF.md now point at the spec for it (8bbaef6).
+- **Codex is building it** from the spec (since Dec 1, night), on branch `share-card` in `.claude/worktrees/codex-share`, with a Debug flag, `-StarhopShareCard <png>` with `-StarhopShareCardRoute` or `-StarhopShareCardSet`. The lead tells you when it's merged into release-1.0.1 and ready for the gate.
 - **The gate on the build:**
   - Shoot the cases in the spec's "Checking it" through that flag on the demo store.
   - Measure them against the mocks: the type's sizes and baselines, the fade, the lane, and the names only on the path.
