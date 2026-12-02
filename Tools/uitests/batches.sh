@@ -29,7 +29,7 @@ BoothTests                 100   200
 DynamicTypeTests            60   120
 EditingTests               190   380
 EverySongTests              30    60
-FeatureAuditTests           300   400
+FeatureAuditTests           335   460
 FileImportTests             20    40
 FileStatesTests             60   120
 GateShotVariants           155   200
@@ -46,11 +46,13 @@ MapInspectorTests             5    60
 MixCheckUITests             30    60
 OnboardingTests            240   300
 PlansScreenTests           240   300
+PairCardTests               45    90
 PlaybackTests              100   200
 ReviewShotsTests            40     5
 ProGateTests               120   240
 SetEditRowTests              60    30
 ShareCardTests               45    90
+ShareLinkTests               50   100
 ShowOnMapTests             345   300
 SidebarTests                60   200
 SmokeTests                  90   180

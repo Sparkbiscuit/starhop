@@ -70,7 +70,7 @@ Older docs (strategy-2026-11-29.md, strategy.md, short-videos.md, the brief) sti
 | Day | Who | What |
 |---|---|---|
 | Monday | Agents | The five numbers to Nick (template below). Read the week's forum threads and comments; pick 3 threads worth his answer and write him notes (facts and gist, not a finished post). Pick the week's songs and requests for episodes. |
-| Once a week | Nick | Films about an hour in one sitting on his FLX4, face and voice: four episodes' worth. At parties, a friend films. Drops files in the folder agents name. |
+| Once a week | Nick | Films about an hour in one sitting on his FLX4, face and voice: four episodes' worth. At parties, a friend films. Drops files in ~/Desktop/Starhop Footage/Session [n] (session 1's kit: https://claude.ai/artifact/W5sgkHJUKTkT7VkNnQSLDy; agents write each session's kit as a Claude Doc). |
 | Wed to Fri | Agents, art director | Cut 4 episodes, captions in Nick's voice, search words, hashtags, campaign link. The AD gates each at phone size. |
 | Saturday | Agents | Assemble the Sunday email: every post, reply, comment and message for the week, numbered, with exact text. |
 | Sunday | Nick | Replies to the email with vetoes (about 15 minutes). Agents post the rest from his Chrome on schedule. |
@@ -128,7 +128,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 - **The App Store's web search** for ranks (no account).
 - **PullPush** (api.pullpush.io) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading.
 - **Gmail connector** (the mirror Gmail): the Sunday email and urgent notes to Nick; approved outreach.
-- **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Instagram may need Nick to fix its login first (Dec 1).
+- **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Instagram is parked until Chrome or Nick's phone can log in (Dec 1); skip it in batches until then.
 - **Nick OS** is optional; its writes failed on Dec 1.
 - **Grok** (Nick's) for an optional daily X digest; agents write the prompt, Nick sets it up.
 - **Codex** for rote code work (see HANDOFF.md).

@@ -16,10 +16,12 @@ from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "site")
-PAGES = ["index.html", "support/index.html", "privacy/index.html", "terms/index.html"]
+PAGES = ["index.html", "support/index.html", "privacy/index.html", "terms/index.html", "s/index.html"]
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 ALLOWED_ABSOLUTE = {
     "https://apps.apple.com/app/id6835251078",
+    "https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=sharelink&mt=8",  # the shared page's badge
+    "https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=STUDENT",  # the student code
     "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
     "https://www.apple.com/legal/privacy/",
 }
@@ -172,7 +174,11 @@ for name in PAGES:
             fail(name, f"no meta {key}")
     canonical = [h for r, h in page.link_rels if r == "canonical"]
     expected = CANONICAL_PREFIX + name.replace("index.html", "")
-    if canonical != [expected]:
+    # The shared page is noindex: each link is its own set, so it names no canonical address.
+    if page.metas.get("robots") == "noindex":
+        if canonical:
+            fail(name, f"a noindex page with a canonical {canonical}")
+    elif canonical != [expected]:
         fail(name, f"canonical is {canonical}, expected {expected}")
     levels = [lvl for lvl, _ in page.headings]
     if levels.count(1) != 1:
@@ -219,11 +225,13 @@ for name in PAGES:
             at = text.index(dash)
             fail(name, f"a dash character in the text: ...{text[max(0, at - 30):at + 30]!r}")
 
-# the CSS and JS: no outside requests
-for name in ("styles.css", "hop.js", "starmap.js"):
+# the CSS and JS: no outside requests. The shared page's rows link to Apple Music, a link the visitor follows.
+LINKS_IN_SCRIPTS = {"https://music.apple.com/song/"}
+for name in ("styles.css", "hop.js", "starmap.js", "s/share.js"):
     source = read(os.path.join(SITE, name))
     for match in re.finditer(r"https?://[^\s\"')]+", source):
-        fail(name, f"absolute URL {match.group(0)}")
+        if match.group(0) not in LINKS_IN_SCRIPTS:
+            fail(name, f"absolute URL {match.group(0)}")
     for dash in ("—", "–"):
         if dash in source:
             fail(name, "a dash character")

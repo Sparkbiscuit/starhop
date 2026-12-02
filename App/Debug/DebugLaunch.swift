@@ -49,6 +49,8 @@ import SwiftUI
 /// - `-StarhopSkyBanner <png>` (with the demo store): renders the sky with no chrome to that file and quits, for the
 ///   store's Header art, the site and the Open Graph card (`SkyBanner` lists its size, view, scale, insets and route flags).
 /// - `-StarhopShareCard <png>` (with the demo store): writes a share-card PNG and quits (`ShareCardDebug` lists the route and set flags).
+/// - `-StarhopPairCard <png> -StarhopPairCardSongs "<title>|<title>"` (with the demo store): writes that pair's
+///   pair-card PNG and quits (`PairCardDebug`).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
@@ -74,7 +76,9 @@ import SwiftUI
 ///   a view's own state): `-StarhopAbout YES|acknowledgments` opens About (the sheet on iOS, Settings' About tab
 ///   on the Mac) or goes straight to Acknowledgments, and with `-StarhopPro free|pro|lifetime|lapsed` (and
 ///   `-StarhopProDate`) its plan line and purchase rows show each state. `-StarhopAboutPanel YES` (Mac) opens the
-///   app menu's About panel, and the Mac's shot is of the panel. `-StarhopTapTempo YES` opens Tap Tempo for
+///   app menu's About panel, and the Mac's shot is of the panel. `-StarhopGiftEnded YES` acts as if today were past
+///   the gift offer's end date, so About, the panel and the Starhop menu leave Give a Friend Two Weeks of Pro out
+///   (read by `GiftOffer`). `-StarhopTapTempo YES` opens Tap Tempo for
 ///   `-StarhopSong`'s song (over its page), and `-StarhopTapTempoBPM <bpm>` opens it with six taps at that tempo.
 ///   `-StarhopRouteBetween <0-4>` opens Find a Path (`-StarhopRoute`) with that many songs between, and
 ///   `-StarhopRouteNoPicker YES` leaves a missing end empty instead of opening Go to Song for it.
@@ -122,6 +126,8 @@ import SwiftUI
 ///   (`StarhopLink(activity:)`, `AppModel.open`). `"<from title>|<to title>"` taps that transition's.
 /// - `-StarhopSpotlightFind <title>`: asks Core Spotlight for this app's item with exactly that title, as
 ///   Home Screen search would, and opens the link it carries: proof the indexer sent the library.
+/// - `-StarhopOpenShare <share link, or set|path|mix|new|long|broken|newer>`: opens the shared sheet for that link
+///   once the library is in, as a tapped share link does; the names make one from the demo store (`SharedLinkDebug`).
 /// - `-StarhopLink <starhop:// URL>`: follows that link as a widget's tap does once its URL is in
 ///   (`AppModel.open`), a moment after launch. For the Mac, where handing the app a URL from outside would
 ///   reach the installed Starhop too.
@@ -262,8 +268,8 @@ enum DebugLaunch {
         "StarhopDemoStore", "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoEmptySet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopInspector",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
-        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopReadScreenshots", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
+        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopOpenShare", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
         "StarhopPlans", "StarhopAbout", "StarhopTapTempo", "StarhopPicker", "StarhopIdeaLookup",
     ]
 
@@ -296,6 +302,9 @@ enum DebugLaunch {
         }
         if ShareCardDebug.isRequested {
             await ShareCardDebug.run(library: library)
+        }
+        if PairCardDebug.isRequested {
+            await PairCardDebug.run(library: library)
         }
         // The sky banner: renders the Star Map with no chrome to a PNG and quits (App/Debug/SkyBanner.swift).
         if SkyBanner.isRequested {
@@ -528,6 +537,12 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(500))
                 app.isPasteNotesPresented = true
             }
+        case "StarhopReadScreenshots":
+            // `-StarhopReadScreenshots "a.png|b.png"`: Read Screenshots with these images (paths, or names in
+            // the app's tmp folder), as if picked; the package's test fixtures are made for it
+            // (Packages/StarhopSources/Tests/StarhopSourcesTests/Screenshots/Fixtures).
+            try? await Task.sleep(for: .milliseconds(500))
+            app.readScreenshots(value.split(separator: "|").compactMap { try? Data(contentsOf: fileURL(String($0))) })
         case "StarhopRoute":
             // `-StarhopRoute "<title>|<title>"`: Find a Path between two songs.
             let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -590,6 +605,10 @@ enum DebugLaunch {
         case "StarhopLink":
             try? await Task.sleep(for: .milliseconds(500))
             if let link = StarhopLink(string: value) { await app.open(link, library: library) }
+        case "StarhopOpenShare":
+            if let url = await SharedLinkDebug.url(for: value, library: library) {
+                await app.open(.shared(url), library: library)
+            }
         case "StarhopTryNextOpen":
             for _ in 0..<40 {
                 if let pair = TryNextStore.read()?.pair(on: .now), library.song(pair.from.id) != nil {

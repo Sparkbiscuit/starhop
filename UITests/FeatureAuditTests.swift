@@ -1,8 +1,8 @@
 import XCTest
 
 /// The defects the 2026-11-18 code audit found in the feature screens (each a flow that went wrong, so each is
-/// tested through the screens a person uses). Library: Back Up Library and Tempo Range in the Library's More menu. Song:
-/// Tap Tempo's keys. The Booth, Jot and vanished-song cases are further down.
+/// tested through the screens a person uses). Library: Back Up Library and Tempo Range in the Library's More menu. About:
+/// Give a Friend Two Weeks of Pro (1.1). Song: Tap Tempo's keys. The Booth, Jot and vanished-song cases are further down.
 final class FeatureAuditTests: StarhopUITestCase {
     // MARK: - Library
 
@@ -75,6 +75,31 @@ final class FeatureAuditTests: StarhopUITestCase {
         let after = byID(app, "set.edit")
         XCTAssertTrue(after.exists, "Edit's button is gone after the tap; the bar has \(bar)")
         XCTAssertEqual(after.label, "Done", "the button should read Done in Edit mode; the bar has \(bar)")
+    }
+
+    // MARK: - About
+
+    /// Give a Friend Two Weeks of Pro (docs/design/gift-pro.md) is in About on the free plan, under the plan line,
+    /// and a tap shares the offer: the system's share sheet comes up.
+    @MainActor
+    func testAboutOffersTheGiftOnTheFreePlan() throws {
+        let app = try launch(.madeUp, "-StarhopPro", "free", "-StarhopAbout", "YES")
+        let gift = byID(app, "about.gift")
+        waitFor(gift, "Give a Friend Two Weeks of Pro in About", settle: 0.5)
+        XCTAssertTrue(gift.isHittable, "the gift row is on screen")
+        let plan = byID(app, "about.plan.words")
+        XCTAssertTrue(plan.exists, "About's plan line")
+        XCTAssertGreaterThan(gift.frame.minY, plan.frame.maxY, "the gift row is under the plan line")
+        gift.tap()
+        XCTAssertTrue(waitForShareSheet(app), "a tap on the gift row brought up no share sheet")
+    }
+
+    /// Once the offer has ended (`-StarhopGiftEnded YES`: today past its end date) About leaves the row out.
+    @MainActor
+    func testAboutLeavesTheGiftOutOnceTheOfferEnds() throws {
+        let app = try launch(.madeUp, "-StarhopPro", "free", "-StarhopAbout", "YES", "-StarhopGiftEnded", "YES")
+        waitFor(byID(app, "about.support"), "About's Support row", settle: 0.5)
+        XCTAssertFalse(byID(app, "about.gift").exists, "no gift row once the offer has ended")
     }
 
     // MARK: - Song

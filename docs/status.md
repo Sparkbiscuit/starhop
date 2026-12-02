@@ -2,6 +2,37 @@
 
 Newest at the top.
 
+## 2026-12-01, 22:37: iOS 1.0.1 is submitted
+
+- **iOS 1.0.1 (1345) is Waiting for Review** (read back): five items in one submission, the version, Pro Yearly, Pro Monthly, Pro Lifetime (their new promotional images) and the retention message "Cancel: everything stays". Release: automatically after approval. Tag `v1.0.1` marks bb3d460.
+- Build 1345 is VALID on iOS and macOS and in Internal TestFlight with What to Test.
+- **The site is live** (christoforakis-site 2098de3, from main 3a47b18): the share page at /starhop/s/, the privacy sentence, STUDENT on the landing page. A test link drew the shared path on the live page.
+- **1.1 landed on main tonight:** screenshot import (5880860; 113 of 114 fixture rows exact, 1 near), the gift share (4268a11), the iPad row label with the button trait (128e487). Done on branches, merging next: share links (share-links), the pair card (pair-card), the sample sky (sample-sky). The Claude limit cleared after a short block; every agent finished.
+- **The Mac:** macOS 1.0 is still In Review, so its 1.0.1 waits (steps below).
+
+## 2026-12-01, night: 1.0.1's store build is uploading; 1.1 is under way for Dec 4
+
+**For Nick:** nothing waits on you. Your yeses tonight (all recorded in decisions.md): automatic release, the store frames, the share-link deploy, the sample sky's Pro call, and the DJFRIEND gift code.
+
+**1.0.1 (submit tonight):**
+- **Final verify passed** on bb3d460 (default gate, 1974 s, phone and iPad UI smoke; record written). Version bumped to 1.0.1 there (lessons.md: bump the marketing version when a version's work starts).
+- **Store build 1.0.1 (1345)** is uploading from `build/release-wt` (detached at bb3d460): `upload-testflight.sh --store`, log `build/release-101/upload-1345.log`.
+- **App Store Connect, done:** iOS 1.0.1 created; description says "your ratings"; What's New in; release type AFTER_APPROVAL; App Previews uploaded (iPhone 6.9 and iPad 13, poster at 16.9 s); screenshots uploaded (iPhone 6.9 and 6.3, iPad 13); Header and Search Results art; the retention message "Cancel: everything stays" with its image, on Monthly and Yearly; campaign token pt=129157358 in the app; offer codes STUDENT and DJFRIEND live (monetization.md); three custom product pages made (docs/plans/1.1.md has their IDs).
+- **Left to submit** (by hand in App Store Connect if the lead can't): `asc.py release --platform ios --build 1345` (attach); then in App Store Connect add for review: the iOS 1.0.1 version, Pro Yearly, Pro Monthly, Pro Lifetime (their new promotional images ride with them), and the retention message; open the draft and check it lists all of them; Submit for Review.
+- **The Mac:** macOS 1.0 is still In Review, so its 1.0.1 version can't be made yet. When it's approved: create it, copy the iOS text (Mac's own What's New ends "Fixes for the Mac."), upload the Mac's six frames (`.claude/worktrees/ad-m3/build/storeshots/out/mac/`, numbered files only), attach 1345, release AFTER_APPROVAL, submit.
+
+**1.1 (submit Thursday Dec 4; docs/plans/1.1.md):**
+- **On main:** Booth polish (options beside the fader in iPhone landscape, the cap 8 pt short of the key code), Made with Starhop on the set sheet, Voice Control names, the iPad row's label (plus the button trait, 128e487), the import timing test, the gift share (4268a11), the 1.1 version.
+- **Specs, all done** by the art director: share-links.md, pair-card.md, screenshot-import.md, sample-sky.md, gift-pro.md.
+- **In progress, uncommitted unless noted,** each in its own worktree with its brief in `build/codex/`:
+  - share links: `.claude/worktrees/codex-links` (branch share-links; Codex's partial work, then a Claude subagent finishing it to share-links.md);
+  - pair card: `.claude/worktrees/codex-pair` (pair-card; iOS builds);
+  - sample sky: `.claude/worktrees/codex-sample` (sample-sky);
+  - screenshot import: `.claude/worktrees/agent-a6c6f294675b4f39c` (engine, fixtures, then the UI to its spec);
+  - the share page, privacy sentence and STUDENT on the site: `.claude/worktrees/agent-a83c5be7d376769b3` (site/s/, starmap.js's draw).
+- **Limits hit tonight:** Codex's plan until Dec 2, 12:28 AM; Claude subagents reported the weekly limit ("resets Dec 4 at 9am") around 22:10 while the usage card read 0%. Whatever stops resumes from these worktrees and briefs.
+- **The association file is live** at https://christoforakis.com/.well-known/apple-app-site-association (christoforakis-site a64bab9), claiming /starhop/s.
+
 ## 2026-12-01, late evening: the new lead's first stretch on 1.0.1
 
 **For Nick:** two things. (1) Manual or automatic release once 1.0.1 is approved (the lead recommends automatic). (2) Sign in to App Store Connect in the built-in browser pane when convenient: the campaign link's provider token, the retention message, the Header and Search Results art, and adding the three purchases to the submission all need it.

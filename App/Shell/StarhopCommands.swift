@@ -11,6 +11,8 @@ import UIKit
 /// Each command acts on the key window's `AppModel` and edits through its `LibraryActions`, so every edit
 /// is an undo step named in the Edit menu ("Undo Delete Transition"). Undo and Redo are the system's.
 ///
+/// - **Starhop:** after About Starhop, Give a Friend Two Weeks of Pro… on the Mac while the offer lasts
+///   (`GiftOffer`), then Starhop Pro… and Redeem Code….
 /// - **File:** every way in, as the Add Songs page lists them (Jot a Transition ⌘N, Add from Apple Music…,
 ///   Paste Notes… ⇧⌘V, Import a File… ⌘O, Import from djay… on the Mac), then New Window ⌥⌘N, New Set ⇧⌘N
 ///   and New Chain ⌥⇧⌘N.
@@ -20,8 +22,8 @@ import UIKit
 /// - **Go:** Back ⌘[ and Forward ⌘] (One Song's songs), Go to Song… ⌘K.
 /// - **Song:** Play Preview Space, Show in Star Map ⌘L, Find a Path… ⌥⌘P, Open in Apple Music, Add Next… N,
 ///   Add Before… ⇧N, Add to Set ▸ (New Set, then every set and chain).
-/// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Delete Transition ⌘⌫, for
-///   the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
+/// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Share as Image… (the Mac),
+///   Delete Transition ⌘⌫, for the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
 /// - **Set:** Add Songs…, Move Up ⌥⌘↑, Move Down ⌥⌘↓, Remove from Set, Rename, Duplicate, Delete Set, on a
 ///   set page (`AppModel.currentSetID`); Move and Remove need a selected song.
 ///
@@ -134,6 +136,16 @@ struct StarhopCommands: Commands {
         // Starhop ▸ Starhop Pro… and Redeem Code…, under About (docs/design/plans-screen.md, Ways in). The
         // plans sheet opens in the key window.
         CommandGroup(after: .appInfo) {
+            #if os(macOS)
+            // Give a Friend Two Weeks of Pro…, right after About Starhop, for everyone, free or Pro, until the
+            // offer ends (docs/design/gift-pro.md): the system's share with the offer's words and link. The Mac's
+            // menu only: iPad has About's row.
+            if GiftOffer.isAvailable() {
+                GiftShareLink {
+                    Text(verbatim: String(localized: .giftTitle) + "…")
+                }
+            }
+            #endif
             Button {
                 app?.presentPlans(.upgrade)
             } label: {
@@ -183,6 +195,13 @@ struct StarhopCommands: Commands {
                 Text(.addPasteNotes)
             }
             .keyboardShortcut("v", modifiers: [.command, .shift])
+            .disabled(!canEdit)
+            // Read Screenshots… after Paste Notes…, with no shortcut (docs/design/screenshot-import.md).
+            Button {
+                app?.isScreenshotPickerPresented = true
+            } label: {
+                Text(.addReadScreenshots)
+            }
             .disabled(!canEdit)
             #if os(macOS)
             Button {
@@ -513,6 +532,10 @@ struct StarhopCommands: Commands {
             Text(transition?.starred == true ? .commandUnstar : .commandStar)
         }
         .disabled(!canChange)
+        #if os(macOS)
+        Divider()
+        shareAsImage(transition)
+        #endif
         Divider()
         // ⌘⌫ deletes without asking (call 5); the editor's button asks. Off while a text field has focus,
         // where ⌘⌫ deletes to the start of the line.
@@ -526,6 +549,23 @@ struct StarhopCommands: Commands {
         .keyboardShortcut(.delete, modifiers: .command)
         .disabled(!canChange || !plainKeysAllowed)
     }
+
+    #if os(macOS)
+    /// Share as Image… (docs/design/pair-card.md, 3): the pair card for the transition, free. A menu can't wait
+    /// for a sky, so it renders when the share sheet asks for the file.
+    @ViewBuilder
+    private func shareAsImage(_ transition: StarhopCore.Transition?) -> some View {
+        if let transition, let card = PairCard.make(transition, in: library) {
+            let file = PairCardFile(card: card, library: library, locale: .current)
+            ShareLink(item: file, message: file.message, preview: file.preview) {
+                Text(.pairCardShareMenu)
+            }
+        } else {
+            Button {} label: { Text(.pairCardShareMenu) }
+                .disabled(true)
+        }
+    }
+    #endif
 
     // MARK: - Set
 

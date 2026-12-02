@@ -135,6 +135,35 @@ final class AppModel {
     /// Paste Notes (`PasteNotesSheet`): rough notes in, reviewed, imported.
     var isPasteNotesPresented = false
 
+    /// Read Screenshots' picker (docs/design/screenshot-import.md): Photos on iPhone and iPad, an open panel
+    /// on the Mac.
+    var isScreenshotPickerPresented = false
+
+    /// Screenshots picked or dropped, waiting for Paste Notes' sheet to read them.
+    var pendingScreenshots: ScreenshotBatch?
+
+    struct ScreenshotBatch: Identifiable {
+        let id = UUID()
+        let images: [Data]
+    }
+
+    /// Reads screenshots (the first ten) in Paste Notes' sheet, opening it if it isn't up.
+    func readScreenshots(_ images: [Data]) {
+        guard !images.isEmpty, !isBoothPresented else { return }
+        pendingScreenshots = ScreenshotBatch(images: Array(images.prefix(ScreenshotReading.limit)))
+        isPasteNotesPresented = true
+    }
+
+    /// A set or path opened from a share link (docs/design/share-links.md): the shared sheet, over wherever the
+    /// window is (`ReceivedShareSheet`).
+    var receivedShare: ReceivedShare?
+
+    struct ReceivedShare: Identifiable {
+        let id = UUID()
+        let url: URL
+        let reading: SharedLink.Reading
+    }
+
     /// Add from Apple Music (`PlaylistImportView`): his library playlists, into the library and a set.
     var isPlaylistImportPresented = false
 

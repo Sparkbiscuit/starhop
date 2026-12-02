@@ -139,6 +139,7 @@ stat.nothingToRead
 stat.nothingToRead.click
 stat.source.appleMusic
 stat.source.backup
+stat.source.shared
 stat.source.community
 stat.source.djApp
 stat.source.estimate
@@ -391,6 +392,7 @@ pasteNotes.section.transitions
 pasteNotes.skipped.reason
 pasteNotes.title
 undo.importNotes
+undo.addShared
 add.pasteNotes
 
 # Added 2026-11-17 evening: the Star Map's arrangement and Tidy Up.
@@ -410,7 +412,6 @@ tapTempo.tap
 tapTempo.menu
 share.set
 share.setSheet
-export.setSheet.madeWith
 share.csv
 share.playlist
 share.rekordbox
@@ -871,6 +872,11 @@ about.plan.lifetime
 about.plan.pro
 about.plan.lapsed
 about.plan.lapsedUndated
+# Give a Friend Two Weeks of Pro (docs/design/gift-pro.md), for 1.1, 2026-12-01: About's row under the plan line,
+# the Mac's About panel and Starhop menu, and what the share sheet sends.
+gift.title
+gift.message
+gift.preview
 
 # Group F (the app audit's placeholder art, empty states and the empty sky), 2026-11-29.
 network.empty.line
@@ -896,3 +902,33 @@ shareCard.setSummary
 shareCard.setSummaryOne
 shareCard.shareHelp
 shareCard.store
+# Read Screenshots (1.1): the art director's words in docs/design/screenshot-import.md, 2026-12-01.
+add.readScreenshots
+onboarding.bring.screenshots
+screenshots.title
+screenshots.reading
+screenshots.linkInOrder
+screenshots.empty.title
+screenshots.empty.line
+screenshots.chooseOther
+screenshots.unread.spoken
+
+# Share links, 1.1 (docs/design/share-links.md): the shared sheet.
+shared.add
+shared.adds
+shared.allHere
+shared.broken.line
+shared.broken.title
+shared.failed
+shared.inLibrary
+shared.newer.title
+shared.notInCatalog
+shared.overLimit
+
+# The pair card (docs/design/pair-card.md)
+pairCard.message
+pairCard.name
+pairCard.proven
+pairCard.share
+pairCard.shareMenu
+pairCard.title

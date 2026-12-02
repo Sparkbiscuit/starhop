@@ -4,9 +4,10 @@ import SwiftUI
 
 /// The Mac's About panel, from the app menu (Starhop > About Starhop): the system's panel (icon, name, version
 /// and build, which it reads from the app) with credits under it, all at the panel's small size: the plan line
-/// About's view has (`AboutPlan`), with See Plans after it, then the three pages as links, the non-affiliation
-/// line, and where the acknowledgements are (Settings, under About: 294 song credits don't belong in a panel).
-/// The four links are `goldText` with no underline, as See Plans is in Settings' About.
+/// About's view has (`AboutPlan`), with See Plans after it, then Give a Friend Two Weeks of Pro while the offer
+/// lasts (`GiftOffer`), the three pages as links, the non-affiliation line, and where the acknowledgements are
+/// (Settings, under About: 294 song credits don't belong in a panel). The links are `goldText` with no underline,
+/// as See Plans is in Settings' About.
 struct AboutCommands: Commands {
     let pro: ProStore
     let library: LibraryModel
@@ -68,6 +69,13 @@ enum AboutPanel {
             line(plan.words, extra: planFont)
         }
 
+        // Give a Friend Two Weeks of Pro under the plan, as About's row is, while the offer lasts
+        // (docs/design/gift-pro.md): a link like the pages', with no glyph, as theirs have none here. It opens the
+        // system's share picker on the offer (`PanelLinkHandler`).
+        if GiftOffer.isAvailable() {
+            line(String(localized: .giftTitle), extra: link(giftURL))
+        }
+
         // The three pages on one line, each a link.
         let pages: [(LocalizedStringResource, URL)] = [
             (.aboutSupport, AboutLinks.support), (.aboutPrivacy, AboutLinks.privacy), (.aboutTerms, AboutLinks.terms),
@@ -87,17 +95,21 @@ enum AboutPanel {
         [.link: url, .foregroundColor: NSColor(Color.goldText), .underlineStyle: 0]
     }
 
+    /// Give a Friend Two Weeks of Pro's link in the credits: only a marker for `PanelLinkHandler`, which shares the
+    /// offer instead of opening it. Handed to the app as a URL it's no `StarhopLink`, so nothing happens.
+    static let giftURL = URL(string: "starhop://gift")!
+
     /// The links take the colour their words carry (`goldText`) with no underline, rather than the panel's link
-    /// colour and underline, and See Plans opens the plans sheet in the window in front. If the panel's text view
-    /// isn't found (a later macOS), the links keep the panel's look, and See Plans goes through its
-    /// `starhop://plans` URL instead.
+    /// colour and underline; See Plans opens the plans sheet in the window in front, and Give a Friend Two Weeks
+    /// of Pro the share picker. If the panel's text view isn't found (a later macOS), the links keep the panel's
+    /// look, See Plans goes through its `starhop://plans` URL instead, and the gift's link does nothing.
     private static func styleLinks() {
         guard let textView = creditsView() else { return }
         var attributes = textView.linkTextAttributes ?? [:]
         attributes[.foregroundColor] = nil
         attributes[.underlineStyle] = 0
         textView.linkTextAttributes = attributes
-        if textView.delegate == nil { textView.delegate = PlansLinkHandler.shared }
+        if textView.delegate == nil { textView.delegate = PanelLinkHandler.shared }
     }
 
     /// The panel's credits: the text view showing the non-affiliation line, in a visible panel.
@@ -118,18 +130,53 @@ enum AboutPanel {
     }
 }
 
-/// See Plans in the About panel: the plans sheet comes up in the window in front (`LinkRequests`), and the
-/// panel steps aside so the sheet isn't under it. The pages' links go on to the browser as before.
+/// The About panel's own links. See Plans: the plans sheet comes up in the window in front (`LinkRequests`), and
+/// the panel steps aside so the sheet isn't under it. Give a Friend Two Weeks of Pro: the system's share picker,
+/// under its words, with what About's row shares (`GiftShareLink`): the offer's words and link, previewed as
+/// "Two Weeks of Starhop Pro" beside the app's icon. The pages' links go on to the browser as before.
 @MainActor
-private final class PlansLinkHandler: NSObject, NSTextViewDelegate {
-    static let shared = PlansLinkHandler()
+private final class PanelLinkHandler: NSObject, NSTextViewDelegate {
+    static let shared = PanelLinkHandler()
+
+    /// The picker while it's up.
+    private var picker: NSSharingServicePicker?
 
     func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
         let url = link as? URL ?? (link as? String).flatMap(URL.init(string:))
-        guard let url, StarhopLink(url: url) == .plans else { return false }
+        guard let url else { return false }
+        if url == AboutPanel.giftURL {
+            shareGift(from: textView, at: charIndex)
+            return true
+        }
+        guard StarhopLink(url: url) == .plans else { return false }
         textView.window?.orderOut(nil)
         LinkRequests.shared.request(.plans)
         return true
+    }
+
+    private func shareGift(from textView: NSTextView, at charIndex: Int) {
+        let link = NSPreviewRepresentingActivityItem(
+            item: GiftOffer.link as NSURL,
+            title: String(localized: .giftPreview),
+            image: nil,
+            icon: NSImage(resource: .aboutIcon)
+        )
+        let picker = NSSharingServicePicker(items: [String(localized: .giftMessage), link])
+        self.picker = picker
+        picker.show(relativeTo: linkRect(in: textView, at: charIndex), of: textView, preferredEdge: .minY)
+    }
+
+    /// Where the clicked link's words are in the text view, for the picker to point at: its first line's rect,
+    /// or the whole view if it can't be found.
+    private func linkRect(in textView: NSTextView, at charIndex: Int) -> NSRect {
+        guard let storage = textView.textStorage, let window = textView.window, charIndex < storage.length else {
+            return textView.bounds
+        }
+        var range = NSRange()
+        _ = storage.attribute(.link, at: charIndex, effectiveRange: &range)
+        let onScreen = textView.firstRect(forCharacterRange: range, actualRange: nil)
+        guard onScreen.width > 0 else { return textView.bounds }
+        return textView.convert(window.convertFromScreen(onScreen), from: nil)
     }
 }
 #endif

@@ -7,6 +7,9 @@ import SwiftUI
 struct NotesReview: View {
     let parsed: ParsedNotes
     let rows: [String: NoteRow]
+    /// Read Screenshots' switch, at the top of Transitions: link the songs one to the next, as ideas. Nil
+    /// for notes, which say their own links.
+    var linkInOrder: Binding<Bool>? = nil
     let onChoose: (NoteChoice, String) -> Void
     let onSearch: (String) -> Void
 
@@ -53,8 +56,18 @@ struct NotesReview: View {
             } header: {
                 header(.pasteNotesSectionSongs)
             }
-            if !parsed.links.isEmpty {
+            if !parsed.links.isEmpty || linkInOrder != nil {
                 Section {
+                    if let linkInOrder {
+                        Toggle(isOn: linkInOrder) {
+                            Text(.screenshotsLinkInOrder)
+                                .font(.body)
+                                .foregroundStyle(.primary)
+                        }
+                        .tint(.starGold)
+                        .noteListRow()
+                        .accessibilityIdentifier("pasteNotes.linkInOrder")
+                    }
                     ForEach(parsed.links) { link in
                         NoteLinkRow(link: link, from: end(link.from), into: end(link.to))
                             .noteListRow()

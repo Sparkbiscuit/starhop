@@ -537,6 +537,7 @@ enum StatSource {
         case .fileTags, .musicApp: .statSourceFiles
         case .playlistExport: .statSourcePlaylistExport
         case .web: .statSourceBackup
+        case .shared: .statSourceShared
         case .getSongBPM: .statSourceLookup
         case .previewEstimate: .statSourceEstimate
         }

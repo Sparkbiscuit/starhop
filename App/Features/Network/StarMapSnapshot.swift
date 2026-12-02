@@ -22,6 +22,22 @@ enum StarMapSnapshot {
         return model
     }
 
+    /// A sky of only `songs` and `transitions`, every star at its place in `places` (layout points), in
+    /// Constellations: the shared sheet's, from a share link (docs/design/share-links.md).
+    static func model(
+        songs: [Song], transitions: [StarhopCore.Transition], places: [String: MapPoint], viewport: MapViewport, scale: Double
+    ) -> NetworkModel {
+        let model = NetworkModel(device: .pad, isStill: true)
+        model.displayScale = scale
+        model.setStillPlaces(places)
+        let titles = Dictionary(songs.map { ($0.id, $0.display.title) }, uniquingKeysWith: { first, _ in first })
+        model.setLibrary(songs: songs, transitions: transitions, titles: titles, graph: TransitionGraph(transitions))
+        model.setShow(.all)
+        model.setArrangement(.constellations, animated: false)
+        model.viewport = viewport
+        return model
+    }
+
     /// Both the first layout and the clouds can be computed off the main actor on large libraries.
     /// The banner gives up after 5 s. A card waits longer (`seconds`): it renders ahead, off the tap, and a big
     /// library's first layout can take that long, which would leave Share off for good.

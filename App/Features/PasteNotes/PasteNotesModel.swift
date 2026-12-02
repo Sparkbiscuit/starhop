@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import StarhopCore
+import StarhopSources
 
 /// What Paste Notes holds between its pages: the text, what it parsed to, how each line matched, and what
 /// the import did.
@@ -17,6 +18,13 @@ final class PasteNotesModel {
     private(set) var rows: [String: NoteRow] = [:]
     /// The last read found no songs in the text.
     private(set) var foundNoSongs = false
+    /// Screenshots being read or read (docs/design/screenshot-import.md); nil for typed or pasted text.
+    private(set) var screenshots: ScreenshotReading?
+    /// Read Screenshots' one switch: link each song read to the next, as ideas. Off by default: a playlist
+    /// is a list, not a set of mixes.
+    var linkInOrder = false {
+        didSet { if linkInOrder != oldValue { relink() } }
+    }
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
@@ -39,6 +47,13 @@ final class PasteNotesModel {
         }
         foundNoSongs = false
         stop()
+        screenshots = nil
+        begin(parsed, music: music, library: library)
+        return true
+    }
+
+    /// Shows `parsed` for review and starts matching its lines.
+    private func begin(_ parsed: ParsedNotes, music: AppleMusic, library: LibraryModel) {
         self.parsed = parsed
         rows = [:]
         result = nil
@@ -48,7 +63,61 @@ final class PasteNotesModel {
         let generation = generation
         let matching = NoteMatching(librarySongs: library.songs)
         task = Task { await match(parsed, with: matching, music: music, generation: generation) }
-        return true
+    }
+
+    // MARK: - Screenshots
+
+    /// Reads screenshots (the first ten), one after another, into lines; then, if there are songs, the
+    /// lines go in the text as if pasted and are matched as Paste Notes matches a paste. Each line is
+    /// read on its own (`ScreenshotSongs.parsedNotes`), so a list's first song isn't a note's title.
+    func readScreenshots(_ images: [Data], music: AppleMusic, library: LibraryModel) {
+        let images = Array(images.prefix(ScreenshotReading.limit))
+        guard !images.isEmpty else { return }
+        stop()
+        parsed = nil
+        rows = [:]
+        result = nil
+        importFailed = false
+        foundNoSongs = false
+        linkInOrder = false
+        screenshots = ScreenshotReading(shots: images.indices.map { .init(id: $0, thumbnail: nil, state: .waiting) })
+        generation += 1
+        let generation = generation
+        task = Task {
+            let thumbnails = await ScreenshotReading.thumbnails(images)
+            guard generation == self.generation else { return }
+            for (index, thumbnail) in thumbnails.enumerated() {
+                screenshots?.shots[index].thumbnail = thumbnail
+            }
+            var pages: [[ScreenshotRow]] = []
+            for (index, data) in images.enumerated() {
+                guard generation == self.generation, !Task.isCancelled else { return }
+                screenshots?.shots[index].state = .reading
+                let rows = await ScreenshotReading.rows(data)
+                guard generation == self.generation, !Task.isCancelled else { return }
+                screenshots?.shots[index].state = .read(rows.count)
+                pages.append(rows)
+            }
+            let songs = ScreenshotSongs(pages: pages)
+            screenshots?.songs = songs
+            guard !songs.songs.isEmpty else { return }
+            // In the text as if pasted, after anything typed there (Back shows them; Read Notes reads both).
+            let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if typed.isEmpty {
+                text = songs.text
+            } else if !typed.contains(songs.text) {
+                text = typed + "\n\n" + songs.text
+            }
+            begin(songs.parsedNotes(linkInOrder: linkInOrder), music: music, library: library)
+        }
+    }
+
+    /// The switch moved: the same songs, linked one to the next or not. The rows stay as matched.
+    private func relink() {
+        guard let songs = screenshots?.songs, parsed != nil, result == nil else { return }
+        let relinked = songs.parsedNotes(linkInOrder: linkInOrder)
+        parsed = relinked
+        linked = Set(relinked.links.flatMap { [$0.from, $0.to] })
     }
 
     /// The text changed, so "no songs" is old news.
@@ -63,13 +132,16 @@ final class PasteNotesModel {
         generation += 1
     }
 
-    /// Back to the text: matching stops and the review goes. The text stays.
+    /// Back to the text: matching stops and the review goes. The text stays (a screenshot's lines too, as if
+    /// pasted); the screenshots go.
     func reset() {
         stop()
         parsed = nil
         rows = [:]
         result = nil
         importFailed = false
+        screenshots = nil
+        linkInOrder = false
     }
 
     private func match(_ parsed: ParsedNotes, with matching: NoteMatching, music: AppleMusic, generation: Int) async {
