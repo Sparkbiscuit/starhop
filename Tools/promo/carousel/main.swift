@@ -297,6 +297,8 @@ do { // 6: Try Next with its header, and the lockup.
     draw(c, icon, src: CGRect(x: 0, y: 0, width: icon.width, height: icon.height), dst: CGRect(x: x0, y: ly, width: ih, height: ih))
     draw(c, wordmark, src: CGRect(x: 0, y: 0, width: wordmark.width, height: wordmark.height),
          dst: CGRect(x: x0 + ih + gap, y: ly + ih / 2 - wh / 2, width: ww, height: wh))
-    caption(c, "Free on iPhone, iPad and Mac.", size: 44, y: ly + ih + 92, colour: CGColor(srgbRed: 165 / 255, green: 171 / 255, blue: 184 / 255, alpha: 1))
-    save(c, "6-try-next.png")
+    // FREE_LINE and SLIDE6 make the version for before the Mac is live ("Free on iPhone and iPad.").
+    let free = ProcessInfo.processInfo.environment["FREE_LINE"] ?? "Free on iPhone, iPad and Mac."
+    caption(c, free, size: 44, y: ly + ih + 92, colour: CGColor(srgbRed: 165 / 255, green: 171 / 255, blue: 184 / 255, alpha: 1))
+    save(c, ProcessInfo.processInfo.environment["SLIDE6"] ?? "6-try-next.png")
 }
