@@ -18,35 +18,14 @@ enum ShareCardDebug {
         }
         let notation = (try? library.database?.settings.settings().keyNotation) ?? .camelot
         let start = ContinuousClock.now
-        guard let image = await ShareCardImage.render(card, in: library, notation: notation, locale: .current) else {
-            NSLog("StarhopShareCard: nothing rendered")
-            exit(1)
-        }
-        let elapsed = ContinuousClock.now - start
-        let url = output.hasPrefix("/")
-            ? URL(fileURLWithPath: output)
-            : FileManager.default.temporaryDirectory.appending(path: output, directoryHint: .notDirectory)
-        do {
-            try image.png.write(to: url, options: .atomic)
-            NSLog("StarhopShareCard: wrote %@ (%dx%d), image ready in %@", url.path, image.image.width, image.image.height, String(describing: elapsed))
-            exit(0)
-        } catch {
-            NSLog("StarhopShareCard: could not write %@: %@", url.path, error.localizedDescription)
-            exit(1)
-        }
+        let image = await ShareCardImage.render(card, in: library, notation: notation, locale: .current)
+        CardDebug.write(image.map { RenderedCard(image: $0.image, png: $0.png) }, to: output, flag: "StarhopShareCard", since: start)
     }
 
     private static func card(in library: LibraryModel) -> ShareCard? {
         switch (DebugFlags.string("StarhopShareCardRoute"), DebugFlags.string("StarhopShareCardSet")) {
         case let (route?, nil):
-            let titles = Dictionary(library.songs.map { ($0.id, $0.display.title) }, uniquingKeysWith: { first, _ in first })
-            let ids = titles.keys.sorted()
-            let parts: [Substring] = route.split(separator: "|")
-            let stops = parts.compactMap { part in
-                let id = NetworkModel.songID(matching: String(part), sortedIDs: ids, titles: titles)
-                return id.flatMap { library.song($0) }
-            }
-            return ShareCard(path: stops)
+            return ShareCard(path: CardDebug.songs(route, in: library))
         case let (nil, name?):
             // The set observation can arrive after the song observation that the demo import waits for.
             let sets = (try? library.database?.setlists.all()) ?? library.setlists
@@ -54,6 +33,41 @@ enum ShareCardDebug {
             return ShareCard(setlist: set, songs: set.items.compactMap { library.song($0.songID) })
         default:
             return nil
+        }
+    }
+}
+
+/// What the card flags share (`ShareCardDebug`, `PairCardDebug`).
+@MainActor
+enum CardDebug {
+    /// The songs `fragments` names, "<title>|<title>|...", in order, as with `-StarhopSkyBannerRoute`.
+    static func songs(_ fragments: String, in library: LibraryModel) -> [Song] {
+        let titles = Dictionary(library.songs.map { ($0.id, $0.display.title) }, uniquingKeysWith: { first, _ in first })
+        let ids = titles.keys.sorted()
+        let parts: [Substring] = fragments.split(separator: "|")
+        return parts.compactMap { part in
+            let id = NetworkModel.songID(matching: String(part), sortedIDs: ids, titles: titles)
+            return id.flatMap { library.song($0) }
+        }
+    }
+
+    /// Writes the card to `output` (a path, or a file name in the app's tmp folder) and quits, as SkyBanner does.
+    static func write(_ card: RenderedCard?, to output: String, flag: String, since start: ContinuousClock.Instant) -> Never {
+        guard let card else {
+            NSLog("%@: nothing rendered", flag)
+            exit(1)
+        }
+        let elapsed = ContinuousClock.now - start
+        let url = output.hasPrefix("/")
+            ? URL(fileURLWithPath: output)
+            : FileManager.default.temporaryDirectory.appending(path: output, directoryHint: .notDirectory)
+        do {
+            try card.png.write(to: url, options: .atomic)
+            NSLog("%@: wrote %@ (%dx%d), image ready in %@", flag, url.path, card.image.width, card.image.height, String(describing: elapsed))
+            exit(0)
+        } catch {
+            NSLog("%@: could not write %@: %@", flag, url.path, error.localizedDescription)
+            exit(1)
         }
     }
 }

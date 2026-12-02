@@ -8,6 +8,7 @@ struct ShareCardLayout {
     static let titleBaseline: CGFloat = 100
     static let titlePitch: CGFloat = 28
     static let footerBaseline: CGFloat = 536
+    static let storeBaseline: CGFloat = 554
 
     let titleLines: [String]
     let rowSize: CGFloat
@@ -35,9 +36,7 @@ struct ShareCardLayout {
     private static func wrapTitle(_ title: String, destination: String? = nil) -> [String] {
         let font = StarMapFont.systemFont(ofSize: 24, weight: .bold)
         let words = title.split(whereSeparator: \.isWhitespace)
-        func fits(_ text: String) -> Bool {
-            NSAttributedString(string: text, attributes: [.font: font]).size().width <= width
-        }
+        func fits(_ text: String) -> Bool { CardText.fits(text, font: font) }
         let singleLine = words.joined(separator: " ")
         if fits(singleLine) { return [singleLine] }
         // A path breaks before its destination, so the song it ends on reads whole (the art director's gate,
@@ -78,32 +77,11 @@ struct ShareCardView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color.nightNavy
-                .overlay(alignment: .topLeading) {
-                    StarMapSky(model: model)
-                        .environment(\.displayScale, ShareCard.scale * skyScale)
-                        .scaleEffect(skyScale, anchor: .topLeading)
-                }
-            StarMapChart(model: model, layer: .atmosphere, outputScale: skyScale)
-            StarMapChart(model: model, layer: .chart, outputScale: skyScale)
-                .mask(chartMask)
-            if card.isPath {
-                StarMapChart(model: model, layer: .labels, labelSongIDs: Set(card.songIDs), outputScale: skyScale)
-            }
+            CardSky(model: model, band: layout.band, skyScale: skyScale, names: card.isPath ? Set(card.songIDs) : nil)
             type
         }
         .frame(width: ShareCard.size.width, height: ShareCard.size.height)
         .clipped()
-    }
-
-    private var chartMask: some View {
-        let height = ShareCard.size.height
-        return LinearGradient(stops: [
-            .init(color: .white.opacity(0.4), location: (layout.band.minY - 20) / height),
-            .init(color: .white, location: layout.band.minY / height),
-            .init(color: .white, location: layout.band.maxY / height),
-            .init(color: .white.opacity(0.18), location: (layout.band.maxY + 20) / height),
-        ], startPoint: .top, endPoint: .bottom)
     }
 
     private var type: some View {
@@ -111,7 +89,7 @@ struct ShareCardView: View {
         let rows = card.rows.prefix(details.listedCount)
         let keyInset: CGFloat = card.numbered ? 22 : 0
         let titleInset = max(card.numbered ? 56 : 42, keyInset + widestKey(in: rows) + 4)
-        return BaselineLayout {
+        return CardBaselineLayout {
             ForEach(layout.titleLines.indices, id: \.self) { index in
                 Text(verbatim: layout.titleLines[index])
                     .font(.system(size: 24, weight: .bold))
@@ -133,17 +111,7 @@ struct ShareCardView: View {
                     .padding(.leading, titleInset)
                     .onCardBaseline(layout.firstRowBaseline + CGFloat(details.listedCount) * layout.rowPitch)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 4.5) {
-                Text(.shareCardMadeWith)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color.ink2)
-                StarhopWordmark(cap: 11)
-            }
-            .onCardBaseline(ShareCardLayout.footerBaseline)
-            Text(.shareCardStore)
-                .font(.system(size: 13))
-                .foregroundStyle(Color.ink2)
-                .onCardBaseline(554)
+            CardFooter()
         }
         .lineLimit(1)
         .truncationMode(.tail)
@@ -185,33 +153,5 @@ struct ShareCardView: View {
         return rows.compactMap(\.key).map {
             NSAttributedString(string: Camelot.formatKey($0, notation: notation), attributes: [.font: font]).size().width
         }.max() ?? 0
-    }
-}
-
-private struct CardBaseline: LayoutValueKey {
-    static let defaultValue: CGFloat = 0
-}
-
-private extension View {
-    func onCardBaseline(_ baseline: CGFloat) -> some View {
-        shadow(color: .black.opacity(0.55), radius: 2.5, x: 0, y: 1)
-            .layoutValue(key: CardBaseline.self, value: baseline)
-    }
-}
-
-private struct BaselineLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        ShareCard.size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let line = ProposedViewSize(width: ShareCardLayout.width, height: nil)
-        for view in subviews {
-            let baseline = view.dimensions(in: line)[VerticalAlignment.firstTextBaseline]
-            view.place(
-                at: CGPoint(x: bounds.minX + ShareCardLayout.margin, y: bounds.minY + view[CardBaseline.self] - baseline),
-                anchor: .topLeading, proposal: line
-            )
-        }
     }
 }

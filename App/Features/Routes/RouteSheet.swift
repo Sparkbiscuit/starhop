@@ -378,19 +378,7 @@ struct RouteSheet: View {
     }
 
     private func sharePath(_ request: ShareCardRequest?) -> some View {
-        Group {
-            if let image = preparedShareCard?.matching(request) {
-                ShareLink(item: image, message: image.message, preview: image.preview) {
-                    Image(systemName: "square.and.arrow.up")
-                }
-            } else {
-                Button {} label: { Image(systemName: "square.and.arrow.up") }
-                    .disabled(true)
-            }
-        }
-        .accessibilityLabel(Text(.shareSet))
-        .help(Text(.shareCardShareHelp))
-        .accessibilityIdentifier("route.share")
+        CardShareButton(file: preparedShareCard?.matching(request), identifier: "route.share")
     }
 
     /// The toolbar's hop glyph: draws the path on the sky (the app says "Star Map" everywhere, usability-2, 7).

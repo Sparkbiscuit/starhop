@@ -35,6 +35,10 @@ struct ShareCard: Hashable {
     var numbered: Bool { !isPath || rows.count > 6 }
     var details: ShareCardDetails { ShareCardDetails(isPath: isPath, tempos: rows.map(\.bpm)) }
 
+    /// The link the picture's message sends. The pair card sends its pair's, as a path of two (`PairCard.path`),
+    /// through here too, so one function says where a shared picture leads.
+    var link: URL { Self.storeLink }
+
     init?(path songs: [Song]) {
         guard songs.count >= 2, let first = songs.first, let last = songs.last else { return nil }
         title = String(localized: .routeChainName(first.display.title, last.display.title))
