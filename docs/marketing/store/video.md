@@ -1,202 +1,61 @@
-# The video: App Previews, the trailer and their music
+# The video: App Previews, the social cut and the trailer
 
-Written 2026-11-28 by the art director, from Nick's brief (20:20): music, made in code or royalty free; come in on a fun, calm song, introduce the app, transition into an upbeat one, and cut everything on the beat. This replaces the silent 25-second preview in visual-system.md and screenshots.md. Their captions, frame rules, demo library and canvases still hold, except that the preview now has music.
+Rewritten 2026-12-01, night, by the new art director. The v1 and v2 plans this page used to open with (Say It Slower into Cherry Lights at 120 and 124 BPM, captions on night bands, a 2D trailer, the take table at those tempos) are superseded and cut from here; `git show 42b90e6:docs/marketing/store/video.md` has them.
 
-## The idea: the video is a transition
+## What holds for every cut
 
-The music is two songs from the demo library, made for real: **Say It Slower** (Ava Merriden, Pop, 120 BPM, 4B) and **Cherry Lights** (Pia Novak, Dance Pop, 124 BPM, 5B). The library already holds a transition between them: an echo out, rated 3 flames, with the note "Echo out the last line." That is the transition the music uses.
+- **Music v3**, Nick, 2026-11-29: "This is the version we should keep." Human-played Apple Loops and Logic's instruments, chopped and re-sequenced around an 808, with a touch of syncopation. G minor, 126 BPM, 52 s, the drop on bar 13 (22.86 s). The stems, `tempo.json` and the sketches are in the main checkout's `build/music/` (a worktree has none). It can't be made again: never delete it.
+- **Social cuts start late and run 25 s at most.** Nick: "if the drop doesn't come in the first 5 seconds of a video they'll scroll." The 25-second edit is `build/music/v3/sketches/starhop-v3-social-25.m4a` (bars 12 to 20, then the G minor button).
+- **Captions sit on the picture,** in Starhop Semibold, with nothing behind them but a faint shadow (Nick, twice: "like a powerpoint"). If a frame has no room, move the caption or recrop.
+- **The App Previews are the app itself** (App Review 2.3.4): demo-store captures through the take director, no device frame, the drawn sky only around the screen. Pro features carry "(Pro)" (Find a Path, Booth).
+- **Every cut ends on the lockup**, round 5b's wordmark with its comet (docs/design/wordmark.md). Social and the trailer add Apple's "Download on the App Store" badge; the App Previews don't.
+- **The ads and social cuts show no phone screens in a phone,** and never a phone outline. Real 3D from Blender, one forward flight (below, "The social cut, made").
 
-So the video's hinge is one frame. Booth shows *Now: Say It Slower, Up Next: Cherry Lights*, the calm song throws its last line into an echo, and on the downbeat where Cherry Lights drops, Mixed In fires and the hop arc carries Now to Cherry Lights. The viewer hears the app's own advice being taken. Everything before that is calm and introduces the map; everything after it is fast and runs through the app.
+## The App Previews (storyboard v3)
 
-Why this pair, not Paper Lanterns into Golden Mile: that pair goes down in tempo (122 to 120) and isn't a saved transition. Say It Slower into Cherry Lights rises 4 to 7 in energy and 120 to 124 in tempo, is one step round the wheel (4B to 5B, Key +1), and is a real link, so Booth shows it truthfully. An echo out is how a DJ leaves a calm song for a drop without a muddy blend, so the transition teaches something too.
+The board is `storyboard/app-preview-v3.pdf` (Nick said yes, 2026-12-01). The cut list is `Tools/video/preview_cuts.py`, whose docstring has the bars, and the film is `Tools/video/preview/main.swift`. `Tools/video/preview.sh phone|ipad` cuts it into `build/video/preview/`: 29.5 s, 30 fps, H.264, AAC 256k. The music is bars 7 to 20 of the take, then the 25-second edit's button from bar 21; its chord rings to about 29 s, which is why the cut is 29.5 s and not the board's 28.2.
 
-Two small changes to the demo library (`Tools/storeshots/demo/make_demo.py`), so Booth shows the cues: give that link `outAt` 221 (3:41) and `inAt` 0. Rerun `check_names.py` afterwards. No other demo data changes.
+| Bars | On screen |
+|---|---|
+| 7 to 9 | Jot, Velvet Static into Dovetail: the rating star lights a point every two beats, Save on 9 |
+| 10 to 12 | Glasshouse's page; Mixes Into scrolls up across 11; a touch on Low Orbit on 12's third beat |
+| 13 | The drop: the Star Map full bleed, its lines drawing on across the bar |
+| 14 | One Song on Glasshouse (a still) |
+| 15 to 16 | Velvet Static's card, a touch on Path From Here on 15's last beat; the path lights a star a beat on 16 |
+| 17 to 18 | Booth, Low Orbit into Kalimba Rain; Mixed In on 18's downbeat |
+| 19 to 20 | Friday at Kiln; a push in on its rows across 20 |
+| 21 | The Star Map again, pulling back under the lockup; the frame and the music fade out together |
 
-## The music brief
+**Canvases.** iPhone 6.9", 886 × 1920, from `starhop-shots-max` (1320 × 2868). iPad 13", 1200 × 1600, from `starhop-ipad13` in portrait (2064 × 2752). The screen floats on the app's own nebula, and the top and bottom bars fade into the sky behind the map at the end, so the lockup sits in clear sky. Touches are drawn circles; Mixed In is a drag along the fader. The Duo has no preview slot and uses the iPhone's. The Mac has none yet: the iPhone and iPad previews carry the store, and whether the Mac listing gets one is open.
 
-**v3 (2026-11-29), approved.** Nick heard v2 as "super corporate and tinny… no soul" and named his references: "a little John Summit, a little Porter Robinson, a little Fred again… real and professional tracks". v3 is built from human-played Apple Loops and Logic's instruments, chopped and re-sequenced (scripts and notes on branch claude/charming-swirles-a45ce5, `build/music/v3/`). Of three sketches he liked A and C; one song combines them, chill into energetic, with the mid-lows rebuilt around an 808. Nick on the 808 take: "It's good to go as-is." Then he asked for a touch more syncopation, and the sync take is the one to keep (build/music/v3/sketches/starhop-v3-808-sync.m4a, stems in build/music/v3/stems/starhop-v3-808-sync/; Nick: "This is the version we should keep"). **Social cuts start late:** "we can basically omit the first 15 seconds of music since people's attention spans are ridiculously short, and if the drop doesn't come in the first 5 seconds of a video they'll scroll." So social edits open at bar 12 (20.95 s), where the kick, bass and chops all start on the downbeat, and the drop lands 1.9 s in (build/music/v3/sketches/starhop-v3-social.m4a, 31.4 s, stems in build/music/v3/stems/starhop-v3-social/; bar 11 opened mid-word). **Social versions run 25 s at most** (Nick, with his storyboard), so the social cut is build/music/v3/sketches/starhop-v3-social-25.m4a: 23.8 s, bars 12–20 then the G minor button, with bars 21–24 left out and re-rendered as an arrangement rather than spliced (`Tools/music/v3/song.py --short`; stems in build/music/v3/stems/starhop-v3-social-25/). Its bar map: 0.00 is bar 12; 1.90 the drop; 9.52 the vocal hook; 15.24 the fill bar; 17.14 the button; the ring-out is gone by about 21 s. Before 17.14 add 20.95 s for the full take's time, from there add 28.57 s. The 31.4 s cut stays for places that allow it. G minor, 126 BPM, 52 s; the drop on bar 13 (22.86 s); re-cut points at bars 9, 13, 17, 21 and 25. The tempo, key and cut points below are v2's and give way to v3's and Nick's storyboard.
+### The takes
 
-**v2 (2026-11-28).** Nick heard v1 as thin and the wrong vibe and asked for deep house; the lead is making v2 in Logic Pro from MIDI parts (`Tools/music/logic/`, branch music-logic). The tempos, keys, chords, cuts, bar counts and the echo out below hold for v2 and are final; the sound and mood lines are v1's.
+Each take is recorded by `Tools/video/take.sh [--no-build] <phone|ipad> <take> -- <flags>` on the demo store, which adds `-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopAppearance dark`, takes the shots lock, makes a throwaway launch, records, and reports the sync flash, beat 0 and the longest gap. Copy each take to `build/video/raw/<device>/` in the art director's worktree. Check the iPad is in portrait first: take.sh records whatever orientation it was left in.
 
-For the music agent. Both songs are synthesised in code from nothing: oscillators, noise and envelopes rendered by a script (Swift with AVAudioEngine's offline render, or raw samples written to WAV). Use no samples, loops, presets, MIDI files or melodies from anywhere else, and nothing that quotes a known song's hook. Nick checks both songs by ear before anything is cut to them; none of us can listen, so give him the stems as well as the mix.
-
-### Say It Slower (the opener)
-
-- **120 BPM, A♭ major (4B), 4/4.** One bar is exactly 2.0 s. (Final, from the lead, 2026-11-28: the drop lands at 12.0 s in the preview cut and 16.0 s in the trailer cut.)
-- **Mood:** fun but calm. A Sunday-morning smile, unhurried, warm and a little playful. Not lo-fi mush, not sleepy.
-- **Sounds:** a round electric piano (FM or sine with a soft tine), finger snaps on 2 and 4, a soft round kick, a plucked bass, and a whistle-like lead (a sine with slow vibrato and a little breath noise) carrying the melody. There are no vocals, so "the last line" is the lead's last phrase.
-- **Chords:** A♭, Fm, D♭, E♭ (I, vi, IV, V), one per bar.
-
-| Bar | Preview cut (6 bars) | Trailer cut (8 bars) |
+| Take | AFTER (s) | Flags (the iPad's; the phone's are the same without `-sidebarVisibility hidden`) |
 |---|---|---|
-| 1 | Keys alone, soft, a slow filter opening | Keys alone |
-| 2 | + snaps | Keys alone, the filter opening |
-| 3 | + kick and bass | + snaps |
-| 4 | The lead's phrase begins | + kick and bass |
-| 5 | The lead | The lead's phrase begins |
-| 6 | The lead's last line; **the echo out** (below) | The lead |
-| 7 | (Cherry Lights) | The lead, with a small fill on beat 4 |
-| 8 | | The lead's last line; **the echo out** |
+| `sky-arrive` | 16 | `-sidebarVisibility hidden -StarhopMapMode links -StarhopTake sky-arrive -StarhopTakeBPM 126` |
+| `song` | 21 | `-StarhopSection library -StarhopSort bpm -StarhopTakeLead 5 -StarhopTake song -StarhopTakeBPM 126` |
+| `route` | 13 | `-sidebarVisibility hidden -StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopRouteHopSeconds 0.4762 -StarhopTake route -StarhopTakeBPM 126` |
+| `jot-flames` | 16 | `-sidebarVisibility hidden -StarhopMapMode links -StarhopJot "Velvet Static\|Dovetail" -StarhopJotNote "Swap the hats first, then the bass on the drop" -StarhopTake jot-flames -StarhopTakeBPM 126` (the name is 1.0's; it records the rating star) |
+| `booth-mix` | 22 | `-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 5 -StarhopBoothUpNext "Kalimba Rain" -StarhopBoothClock "11:41 PM" -StarhopTake booth-mix -StarhopTakeBPM 126` |
+| `set-kiln` | 11 | `-sidebarVisibility hidden -StarhopSet "Friday at Kiln"` |
+| One Song (still) | | A plain launch with `-sidebarVisibility hidden -StarhopMapMode onesong -StarhopFocus Glasshouse`, about 13 s, saved as `onesong-glasshouse.png` (`Tools/promo/review/gate-shots.sh` takes it). Through take.sh it draws no tree on shots-max. |
 
-### The transition: an echo out
+**The take director** (`App/Debug/TakeDirector.swift`, Debug only) performs each take with the app's own model calls on a beat clock: `-StarhopTake <name>`, `-StarhopTakeBPM <bpm>`, `-StarhopTakeLead <seconds>` (default 3; 5 gives a slow launch room). Two beats before beat 0 it flashes the screen white for 50 ms, since `recordVideo` writes a frame only when the screen changes; the edit finds beat 0 from that flash. `-StarhopRouteHopSeconds` sets the route's draw-on to a hop a beat (0.4762 at 126), and `-StarhopBoothUpNext <title>` names Up Next. Booth's cap starts 0.15 s before the drop (`faderTravel`). Never hand taps or `recordVideo` alone.
 
-- On the echo-out bar, beat 3, the lead's last phrase goes into a delay: half a beat at 120 BPM (0.25 s), feedback 55%, fully wet.
-- On beat 4's "and", the dry Say It Slower stops dead: keys, kick, bass, snaps, everything.
-- The echo tail rings on under Cherry Lights for about 2.5 s. A high-pass rises from 200 Hz to 1.2 kHz over the tail so it thins as it goes, and Cherry Lights' kick ducks it 3 dB.
-- A reverse cymbal swells over the echo-out bar's beats 3 and 4 and peaks exactly on Cherry Lights' first downbeat.
-- Cherry Lights starts cold, at full energy, on its bar 1 beat 1. That downbeat is the video's hinge, and Mixed In fires on it.
+### The gate
 
-### Cherry Lights (the closer)
+At full size, frame by frame round each downbeat:
+- every action lands on its beat's frame, and every caption change on a downbeat;
+- the flash is outside every used frame;
+- the demo library only, the status bar at 9:41, dark, no system blue, every label whole (no "…");
+- with the sound off, every caption reads and the story holds;
+- under 30 s, ending on the lockup.
 
-- **124 BPM, E♭ major (5B), 4/4.** One bar is 1.935484 s.
-- **Mood:** bright, upbeat, a dance-pop drop. Joyful and confident, not aggressive.
-- **Sounds:** a four-on-the-floor kick, clap on 2 and 4, open hats on the offbeats, an octave-bouncing bass, detuned saw chord stabs and a bright pluck lead with a two-bar hook.
-- **Chords:** E♭, B♭, Cm, A♭ (I, V, vi, IV), one per bar.
-- **Accents for the cuts:** a crash on bar 1 beat 1. A chord stab with a small fill marks every caption change (each odd bar's downbeat in the preview).
+## The trailer (after 1.0.1)
 
-| Bar | Preview cut (8 bars) | Trailer cut (16 bars) |
-|---|---|---|
-| 1 | The drop: everything, crash | The drop, crash |
-| 2 to 6 | Full; the hook every two bars | 2 to 12: full; the hook every two bars; a stab on every odd bar |
-| 7 | Full; a snare roll on beats 3 and 4 | 13 and 14: full, the last hook |
-| 8 | One stab on beat 1, then a ringing E♭ chord with a long tail; nothing else | 15: a snare roll building; 16: one stab on beat 1, then the ringing chord |
-
-### What to deliver
-
-- Each cut (preview: 6 + 8 bars; trailer: 8 + 16 bars) as a WAV at 48 kHz, 24-bit, stereo, with the ring-out included, plus stems (drums, bass, keys or chords, lead, echo and FX).
-- A tempo map (`tempo.json`): every bar's start time in seconds, from the first sample.
-- Mastered to about −14 LUFS integrated, true peak −1 dBTP.
-- The full songs aren't needed. Each piece starts on its bar 1 beat 1 at sample 0, with no lead-in silence.
-
-## The beat map: App Previews (iPhone, iPad, the Mac)
-
-29.5 seconds, 30 fps. Times are from the tempo; frames are rounded to the nearest frame. Say It Slower runs bars 1 to 6 and Cherry Lights bars 7 to 14.
-
-**When (2026-11-30):** 1.0's store page is locked, so the App Previews ship with 1.0.1, with the new header art and any frame changes. If Booth v3 is in 1.0.1, the previews show v3's Booth, so they're shot after Nick's call on v3.
-
-| Bar | Starts | Frame | Music | On screen | Caption |
-|---|---|---|---|---|---|
-| 1 | 0.000 | 0 | Keys | The Star Map in Links, arriving: the first look's intro, stars fading in | Your transitions, mapped |
-| 2 | 2.000 | 60 | + snaps | The lines drawing on, landing as the bar ends | (held) |
-| 3 | 4.000 | 120 | + kick and bass | On beat 1, Say It Slower is chosen and One Song opens on it | See where every song leads |
-| 4 | 6.000 | 180 | The lead begins | One Song: on beat 1 the Cherry Lights card is picked and highlights | (held) |
-| 5 | 8.000 | 240 | The lead | Booth: Now is Say It Slower; Up Next is Cherry Lights, "Echo out the last line." | Know your next mix, mid-set (Pro) |
-| 6 | 10.000 | 300 | The last line; the echo out from beat 3 | Booth holds; nothing moves (the music moves) | (held) |
-| 7 | 12.000 | 360 | **The drop** | **On beat 1, Mixed In fires**: the hop arc carries Now to Cherry Lights | (held) |
-| 8 | 13.935 | 418 | Full | Find a Path, Tidewater to Velvet Static: one hop lights on each of beats 1 to 4 | Find the way to any request (Pro) |
-| 9 | 15.871 | 476 | Full | On beat 1, Velvet Static's nameplate; the route holds | (held) |
-| 10 | 17.806 | 534 | Full | The Library sorted by BPM; on beat 1 Glasshouse's Song page pushes in | Every song gets its BPM and key |
-| 11 | 19.742 | 592 | Full | The Song page scrolls to Try Next, landing on beat 1 | (held) |
-| 12 | 21.677 | 650 | Full | On beat 1, Links turns to Keys: the stars glide onto the wheel | Your library on the key wheel |
-| 13 | 23.613 | 708 | Full; a snare roll on beats 3 and 4 | Jot with "Velvet Static > Dovetail": one flame fills on each beat | Save a transition in seconds |
-| 14 | 25.548 | 766 | One stab, then the ringing chord | On beat 1, the Star Map in Links with Cherry Lights chosen: its line from Say It Slower lit | Your transitions, mapped |
-| end | 27.484 | 825 | The ring-out | Holds | (held) |
-| | 29.500 | 885 | | The last frame | |
-
-- **Cuts.** In Say It Slower (bars 1 to 6), footage changes by a dissolve one beat long that ends on the downbeat. In Cherry Lights, every cut is hard and lands on the downbeat's frame. The one exception is the drop: bars 6 to 7 are one continuous shot of Booth, so the viewer sees the app do the mix.
-- **Captions.** (Superseded: no band anywhere, captions straight on the picture with a faint drop shadow only; Nick, twice; promo.md, Storyboards v3.) The same New York Bold as the screenshots, on a night band at the top (below), with the Pro tag on Pro beats (visual-system.md). In bars 1 to 6 they crossfade over 8 frames ending on the downbeat. From bar 7 they cut hard on the downbeat.
-- **Action frames.** Every app action (a choice, a tap's result, Mixed In, a hop lighting) lands on its beat's frame. For a motion that lasts a while (Mixed In's arc, the Keys glide, the push to Song), the motion **starts** 2 frames before the beat, so the eye reads it as on the beat.
-- **Poster frame:** 16.8 s (frame 505), bar 9 beat 3: the route fully lit with the nameplate, under "Find the way to any request (Pro)". The poster stands alone as a still, as screenshot 2 does.
-- **Silent.** Previews autoplay muted, so the captions carry the story without sound. The music is a gift to those who unmute.
-- **Audio:** AAC, 256 kbps, 48 kHz, stereo. No voice-over.
-
-### The three canvases
-
-**Superseded by Storyboards v3 (promo.md):** the screen floats on the app's own nebula and the caption sits on that sky, no band. The sizes below still hold for the screen. The old rule: the recording sits under a night band with the caption, as a screenshot's screen sits under its caption. The band has the same star field as the screenshots (same seed, static), and there is no gold line. No device frames, hands or footage that isn't the app (App Review 2.3.4).
-
-| Preview | Canvas | The screen | The band | Caption size |
-|---|---|---|---|---|
-| iPhone 6.9" | 886 × 1920 | `starhop-shots-max` (1320 × 2868) at 84% width (744px), top at 300px, cropped by the bottom edge | 0 to 300px | 70px, at most two lines |
-| iPad 13" | 1200 × 1600 | `starhop-ipad13` portrait (2064 × 2752) at 82% width (984px), top at 288px | 0 to 288px | 74px |
-| Mac | 1920 × 1080 | The Mac window (1440 × 900 pt) at 74% width (1421px), top at 192px, centred | 0 to 192px | 64px, one line |
-
-- **iPhone Duo:** ASC shows no Duo preview slot, so the Duo listing uses the iPhone preview. If a slot appears, use the open inner screen with the iPad canvas's rules.
-- **The Mac** shows the same beats in its own window. Booth is Booth's own window. Record only that window (ScreenCaptureKit with a single-window filter, never the whole screen), while Nick's Mac is unlocked.
-- **The iPad** shows the same beats, with the inspector open where the screenshots open it.
-- **Order:** iPhone first, then iPad, then the Mac. One preview each, and only in English.
-
-## The trailer (site and social)
-
-50 seconds: Say It Slower for 8 bars, Cherry Lights for 16, then the ring-out. Two masters: 16:9 at 1920 × 1080 (also 3840 × 2160 if the render allows) for the site and YouTube, and 9:16 at 1080 × 1920 for TikTok, Reels and Shorts. Here motion design is free, inside the house rules:
-
-- **The look.** The store's look: real app screens floating on the night sky, no bezels, the screen's own corner radius, a 2px white hairline at 12%. The gold hop line is the one gold thing in frame, as in the listing.
-- **The camera.** The camera travels along the hop line: each screen is reached by following the line out of the last one, as the listing is swiped. In Say It Slower it moves slowly: two parallax layers of stars, a drift of about 2% of the frame per bar. In Cherry Lights it moves fast: one move per bar, landing on the downbeat, eased out (quick start, soft landing).
-- **Stars on the beat.** In Cherry Lights, the field pulses with the kick: each kick lifts the stars' opacity by 25%, decaying over an eighth note. Say It Slower has no pulse.
-- **The echo, seen.** On the echo out, the Booth screen echoes too: three ghost copies trail along the hop line at the delay's rate (half a beat), each fainter and thinner, as the high-pass thins the sound.
-- **One 3D move only:** the Duo folding from flat to 110° into the tabletop Booth. Everything else is flat, 2D.
-- **Never:** glows, lens flares, light leaks, glitches, confetti, emoji, stickers or whoosh-text.
-
-### Trailer beat map
-
-Say It Slower bars are 2.000 s; Cherry Lights bars, from bar 9, are 1.935 s.
-
-| Bars | Starts | On screen | Caption |
-|---|---|---|---|
-| 1 to 2 | 0.00 | Black. On each beat, one star appears in a key colour (eight stars), then the whole field fades up | (none until bar 2 beat 3) "Every DJ keeps notes" |
-| 3 to 4 | 4.00 | The Jot sheet floats in; "Say It Slower > Cherry Lights" types on in sixteenth notes; the flames fill one per beat | Save the mixes that work |
-| 5 to 6 | 8.00 | The camera pulls back: the jotted pair becomes a line on the Star Map in Links; the gold line draws from Say It Slower to Cherry Lights across bar 6 | Your transitions, mapped |
-| 7 to 8 | 12.00 | Booth on the iPhone: Now is Say It Slower, Up Next is Cherry Lights. Bar 8 beat 3: the echo, seen (above); the stars stream toward the centre under the reverse cymbal | Know your next mix, mid-set (Pro) |
-| 9 | 16.00 | **The drop.** Mixed In fires on beat 1; hard cut wide, and the camera flies along the gold arc | (none) |
-| 9 to 10 | 16.00 | Into the Star Map; the route from Tidewater to Velvet Static lights one hop per beat | Find the way to any request (Pro) |
-| 11 to 12 | 19.87 | One Song on Glasshouse; on bar 12 beat 1 a card is tapped and the map refocuses | See where every song leads |
-| 13 to 14 | 23.74 | Glasshouse's Song page; beside it in the trailer's own type, "124 BPM" then "9A" set on beats in their key colour | Every song gets its BPM and key |
-| 15 to 16 | 27.61 | Keys: on beat 1 the glide onto the wheel; then the camera turns the wheel one step (30°) per bar | Mix in key, by eye |
-| 17 to 18 | 31.48 | The set "Friday at Kiln": the flow chart draws on and scrolls | Plan the set, check every mix |
-| 19 to 20 | 35.35 | iPhone, iPad and Mac screens slide into a row, one per beat (beats 1, 2, 3); on bar 20 beat 1 the Duo folds to 110° and Booth takes its tabletop layout | On iPhone, iPad and Mac |
-| 21 to 22 | 39.23 | Paste Notes: five lines turn into transitions, one per beat | Bring the notes you already have |
-| 23 | 43.10 | The camera pulls back from everything into the sky; every screen becomes a star, and the gold line joins them | (none) |
-| 24 | 45.03 | On beat 1, with the last stab: the end card | (end card) |
-| end | 46.97 | The ring-out under the end card, to 50 s | |
-
-- **The end card:** plain A, the logo (docs/design/wordmark.md): One hop beside "Starhop", "Know what to play next" under the name; under that, Apple's "Download on the App Store" badge (Apple's own artwork, unaltered, from Apple's marketing resources) and "christoforakis.com/starhop" in ink2. Nothing else. The logo comes into focus where it stays and holds, with no A5 flight and no cut to a smaller card (Nick, 2026-12-01: "let's not do the A5 with motion. Let's just do the static logo"). The App Preview ends on plain A, with no badge.
-- **Captions:** New York Bold in ink1, as large as the frame allows in two lines. Pro beats carry the Pro tag (we don't hide what's paid).
-- **9:16 safe areas:** captions between 220 and 700px from the top. Nothing important in the bottom 420px or the right 140px (the apps' buttons and caption text sit there). The end card sits above 1400px.
-- **16:9:** captions in the top 22%; screens centred below.
-- The trailer's caption words are mine and may be tuned by ear against the cut. "Every DJ keeps notes" and "Mix in key, by eye" are new; the rest are the store's.
-
-## What to capture
-
-All footage is the demo store (`-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro`, as `Tools/storeshots/capture.sh` adds), the status bar at 9:41, dark, recorded at 60 fps where the simulator gives it and conformed to 30 fps constant in the edit.
-
-### The take director (new, DEBUG only)
-
-The edit needs app motion to land on the beat to the frame, and a UI test's taps jitter by 100 ms or more. So each take is performed by the app itself: a DEBUG-only director in `App/Debug/` runs a scripted list of real state changes (choose a song, fire Mixed In, light a route, switch to Keys) on a beat clock.
-
-- `-StarhopTake <name>` picks the script.
-- `-StarhopTakeBPM <bpm>` sets the clock (120 or 124).
-- `-StarhopTakeLead <seconds>` (default 3) sets how long after the first frame beat 0 falls.
-- **Syncing the recording.** Two beats before beat 0, the director flashes one full-screen white frame. The edit finds that frame by luminance and so knows beat 0 to the frame. The flash falls outside every used range.
-- Each script is a list of `beat: action`. Actions call the same model methods the UI calls, so the footage is the app doing what it does; only the timing is scripted.
-- `-StarhopRouteHopSeconds <s>` (new) sets the route's draw-on to one hop per beat (0.4839 at 124 BPM), so the lighting is on the beat, not merely started on it.
-- `-StarhopBoothUpNext <title>` (an extension of the existing flag) makes that song Up Next; today it takes only `YES`, `proven` or `predicted`.
-
-| Take | Device(s) | Launch arguments (on top of the demo store's) | Script (beat: action) | Used in |
-|---|---|---|---|---|
-| `sky-arrive` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-arrive -StarhopTakeBPM 120` | 0: play the first look's intro (`playIntro`), so the lines finish drawing on by beat 8 | Preview 1 to 2; trailer 5 to 6 (as plate) |
-| `onesong` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake onesong -StarhopTakeBPM 120` | 0: choose Say It Slower and open One Song on it; 4: pick the Cherry Lights card | Preview 3 to 4 |
-| `booth-mix` | phone, ipad, mac (Booth window), duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothClock "11:41 PM" -StarhopTake booth-mix -StarhopTakeBPM 120` | 0: hold (this is bar 5's downbeat); 8: fire Mixed In (bar 7's downbeat, the drop); then hold 4 beats | Preview 5 to 7; trailer 7 to 9 |
-| `route` | phone, ipad, mac | `-StarhopMapMode links -StarhopRouteHopSeconds 0.4839 -StarhopTake route -StarhopTakeBPM 124` | 0: light the route Tidewater, Glasshouse, Low Orbit, Last Tram Home, Velvet Static; 4: choose Velvet Static (its nameplate) | Preview 8 to 9; trailer 9 to 10 |
-| `song` | phone, ipad, mac | `-StarhopSection library -StarhopSort bpm -StarhopTake song -StarhopTakeBPM 124` | 0: open Glasshouse's Song page; 4: scroll Try Next into view, landing at 8 | Preview 10 to 11; trailer 13 to 14 |
-| `keys` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake keys -StarhopTakeBPM 124` | 0: switch to Keys (the glide) | Preview 12; trailer 15 to 16 |
-| `jot-flames` | phone, ipad, mac | `-StarhopJot "Velvet Static > Dovetail" -StarhopTake jot-flames -StarhopTakeBPM 124` | 0, 1, 2, 3: set the rating to 1, 2, 3, 4 | Preview 13 |
-| `jot-type` | phone | `-StarhopJot open -StarhopTake jot-type -StarhopTakeBPM 120` | From 0: type "Say It Slower > Cherry Lights" one character per sixteenth note; 16 to 19: rating 1 to 4 | Trailer 3 to 4 |
-| `sky-end` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-end -StarhopTakeBPM 124` | 0: choose Cherry Lights (its line from Say It Slower lights) | Preview 14 |
-| `set-chart` | phone, ipad, mac | `-StarhopSet "Friday at Kiln" -StarhopTake set-chart -StarhopTakeBPM 124` | 0: scroll the flow chart into view, landing at 4; 4 to 8: scroll on through the chain | Trailer 17 to 18 |
-| `paste` | phone | `-StarhopPasteNotes YES -StarhopPasteNotesText "<the five lines from shots.txt 09-paste>" -StarhopTake paste -StarhopTakeBPM 124` | 0 to 4: read one line per beat into a transition | Trailer 21 to 22 |
-| `duo-fold` | duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothTabletop tabletop,2` | The stand-in hinge half opens at 2 s; record straight through | Trailer 20 (screen plate under the 3D fold) |
-
-- **iPhone** takes record on `starhop-shots-max` (1320 × 2868) for the 6.9" preview; **iPad** on `starhop-ipad13` in portrait; the **Mac** at `-StarhopWindowSize 1440x900`; the **Duo** on `starhop-duo`.
-- `xcrun simctl io <device> recordVideo --codec=h264 --force <file>` around each launch, under `build/shots.lock`, released between devices (15 minutes at most).
-- Raw takes go to `build/video/raw/<device>/<take>.mov`; the edit lives in `Tools/video/` (ffmpeg, with a cut list generated from `tempo.json` and the beat map above, so a change of tempo re-cuts everything). Nothing in `build/` is committed. The finished files go to `docs/marketing/store/video/` once I've passed them.
-
-## The gate
-
-I check the previews at full size and the trailer at half size:
-- Every action lands on its beat's frame (I step through the frames around each downbeat), and every caption change is on a downbeat.
-- The drop: Mixed In's arc starts 2 frames before bar 7 and Now reads Cherry Lights by the end of beat 1.
-- With the sound off, every caption reads, and the story still makes sense.
-- Only the demo library, the status bar at 9:41, no Apple Music, no debug flash in any used frame, no system blue.
-- Nick has passed both songs by ear before the final cut.
+50 s, at 16:9 and 9:16, on the social cut's pipeline: a Blender galaxy and one forward flight, as Nick directed for the social cut (below). It has no board yet. Write one to that direction (the old 2D plan, with parallax layers and one 3D fold, is gone), then show Nick an EEVEE or low-resolution preview before the Cycles final.
 
 ## The social cut, made (2026-11-30)
 
@@ -222,7 +81,7 @@ Nick on the second cut: "still just... fine". The galaxy "doesn't look like it w
 - **The galaxy is rendered in Blender** (`Tools/video/blender/sky.py`, Nick's Steam Blender 5.3, headless). One procedural volume makes the disc: two log-spiral arms, warped twice, banks of gas cut into ridged filaments, voids, dust lanes on the arms' inner edges, hot patches and a warm core, coloured round the key wheel so the flight runs blue, violet, pink, then the warm core. About 30,000 dust points, 141 song stars with white-hot cores, key-coloured halos and their own light, the map's lines as lit tubes that draw on, Cycles' depth of field and motion blur, AgX and a bloom.
 - **One forward flight** (`Tools/video/flight.py`): in along arm 0's inner edge from r 11.8 to past r 1.7. Speed, height, a gimbal tilt and a bank from the turn rate (11° at most); the eye holds the story's stars, but never more than 38° off the travel, so it only ever looks ahead. To go down the camera pitches down and follows; it never reverses, orbits back or pulls out to where it was. `flight.py --probe` checks it: 0 reversals, 0 frames looking more than 60° off the travel.
 - **The story's stars are placed on the way**, each where the camera finds it in open sky: Velvet Static and Dovetail for the drop, Tidewater and Glasshouse above Booth's type (upper left and upper right, 10 to 12 s), and the route's Night Ferry, Ferris Wheel and Satellite Hearts each mid-frame as its hop's light lands. Satellite Hearts stays under the logo through the sign-off.
-- **Booth is Booth v3.1** (booth.md): the sky above is its map; a cue sheet with a time column; Mixed In a crossfader that works as a springy two-state toggle. On Mixed In the hop draws gold in the sky and the camera takes it toward Glasshouse. The ratings are the tally (rating-mark.md), not flames.
+- **Booth is Booth v3.1** (booth.md): the sky above is its map; a cue sheet with a time column; Mixed In a crossfader that works as a springy two-state toggle. On Mixed In the hop draws gold in the sky and the camera takes it toward Glasshouse. The ratings were the tally then; since 2026-12-01 they're the rating star ("The rating star", below).
 - **Request** now types "Satellite" and finds Satellite Hearts, "Path to Satellite Hearts, 3 hops", by Night Ferry and Ferris Wheel.
 - The map's lines step back to 30% while Booth's type is up, and a gold hop settles to a quarter of its light a second after it lands, so no beam is left across the type.
 

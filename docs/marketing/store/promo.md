@@ -257,7 +257,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 
 ## Status
 
-Rewritten 2026-12-01: what waits on Nick, what's under way on his yes, what isn't ready for him, and what's settled. Every path is under docs/marketing/store/ unless it says otherwise; `build/nick-review/` holds phone-sized sheets of the pieces that have none.
+Rewritten 2026-12-01, updated that night: what waits on Nick, what's under way on his yes, what isn't ready for him, and what's settled. Every path is under docs/marketing/store/ unless it says otherwise; `build/nick-review/` holds phone-sized sheets of the pieces that have none.
 
 **Waiting on Nick's yes or no**
 
@@ -269,7 +269,8 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 |---|---|
 | Purchases, retention image, Header and Search Results | Nick's yes; the lead uploads them. |
 | Store screenshots, Frame B, storyboards v3 | Nick's yes; recaptured, shot and produced on 1.0.1 (Frame B as the Product Page Optimization test). |
-| The site | Nick's yes, with one change: a less "procedural noise" hero sky with little stars, and a live Star Map over it. The sky is made (`site/img/sky-*`, `Tools/site/make-sky.sh`) and the map specified (docs/design/site-sky.md); the lead's coding agent builds it, I gate it, then it deploys. |
+| App Previews (iPhone, iPad) | Drafts with Nick (29.5 s, held). The iPad's takes are reshot on release-1.0.1 for the single Show Sidebar; both are cut again, gated, and go to Nick the moment they pass (video.md). |
+| The share card | Spec and mocks done (docs/design/share-card.md); Codex built it; the gate runs on the real build once it's on main. |
 
 **Not ready for him yet**
 
@@ -289,3 +290,4 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 | In-app nebula mocks | Built in the 04:00 wave. |
 | Storyboard sheet, templates, merged boards, v2, preview board | Superseded by storyboards v3. |
 | The rating mark | One star lit a point at a time (docs/design/rating-mark.md); in the film, and in the app with 1.0.1. |
+| The site | Deployed 2026-12-01: the new hero sky and the live Star Map (docs/design/site-sky.md). |

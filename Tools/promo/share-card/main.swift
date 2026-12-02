@@ -130,7 +130,7 @@ shadowed {
     for (i, r) in card.rows.enumerated() {
         let y = card.listY + Double(i) * card.rowPitch
         if card.numbered {
-            text(ctx, String(format: "%02d", i + 1), m, y, sfDigits(rs * 0.82), ink3)
+            text(ctx, String(format: "%02d", i + 1), m, y, sfDigits(rs * 0.82), ink2)
         }
         text(ctx, r.key, m + numW, y, sf(rs, .semibold), appKeyColour(r.key))
         let bpm = "\(r.bpm)"
@@ -151,7 +151,7 @@ shadowed {
     ctx.translateBy(x: m + lead + 14 - 10 * wk, y: card.footerY); ctx.scaleBy(x: wk, y: -wk)
     drawCometMark(ctx, logoMark, k: wk, ink: cometNight)
     ctx.restoreGState()
-    text(ctx, "Free on the App Store", m, card.footerY + 54, sf(39), ink3)
+    text(ctx, "Free on the App Store", m, card.footerY + 54, sf(39), ink2)
 }
 
 let img = ctx.makeImage()!

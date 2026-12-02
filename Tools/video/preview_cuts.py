@@ -86,10 +86,6 @@ DEVICES = {
                  songHold=4.3, setRows=680,
                  # Jot is a form sheet in the middle of the map: the screen comes in on it, slowly, across the shot.
                  jotPush=(1.3, 1.45),
-                 # The song take's launch stalls the main thread through its flash (the sidebar, the sort and the
-                 # inspector at once): the flash lands 1.6 s late and white for 200 ms. Beat 0 here is from the
-                 # scroll instead, which starts on beat 4 at 12.8 s. Reshoot with -StarhopTakeLead 5 and drop this.
-                 beat0={"song": 10.9},
                  # The song page is the inspector beside the Library: the screen pushes in on it while the page
                  # settles, so Mixes Into reads. [left, right] in the take's pixels, and the push.
                  songInspector=[1338, 2064], songPush=2.2),

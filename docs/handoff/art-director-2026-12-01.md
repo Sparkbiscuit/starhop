@@ -47,7 +47,8 @@ The start prompt is [art-director-prompt.md](art-director-prompt.md).
   - use `rm -rf "${X:?}"`, never a bare variable;
   - there's no `timeout` command;
   - make complex file edits with a short Python script.
-- **The lead** is the "M2 completion and device support" session. Message it with SendMessage, using the session id from its latest message to you.
+- **The lead** is the "Starhop 1.0.1 release" session (from 2026-12-01, night). Message it with SendMessage, using the session id from its latest message to you.
+- **One branch for 1.0.1** (the lead, 2026-12-01 night): once the share card is verified, `share-card` merges straight into main, and the gate and the shoot run from main. The lead merges main into `ad/m3-design`. Until then, shoot on codex-101 (ec0d040).
   - Put the verdict first, then the commit and the paths.
   - Keep messages short, with no em or en dashes.
 - **Nick** works over Remote Control on his phone.
@@ -150,7 +151,8 @@ It's the one addition to 1.0.1, and the release waits on it.
   - Nick has them, with no comment yet.
   - Read it with fresh eyes before Codex gets far. Anything you'd change, change in the spec and tell the lead.
 - **One ruling to keep or overturn:** the path keeps its keys' colours, as the app draws a lit route. milestones.md and HANDOFF.md now point at the spec for it (8bbaef6).
-- **Codex is building it** from the spec (since Dec 1, night), on branch `share-card` in `.claude/worktrees/codex-share`, with a Debug flag, `-StarhopShareCard <png>` with `-StarhopShareCardRoute` or `-StarhopShareCardSet`. The lead tells you when it's merged into release-1.0.1 and ready for the gate.
+- **Revised and sent, 2026-12-01 night:** the lane at three times the Star Map's strength (the mocks' `"lane": 3`), no `ink3` type, and the chart's sizes follow the zoom (share-card.md, "Revised"). Codex's harness renders drew the chart's discs at 1× at every zoom (bokeh on the set, a thin path on the route) and the lane at 1; those notes went to the lead for Codex.
+- **Codex built it** from the spec (Dec 1, night; uncommitted until the lead verifies it), on branch `share-card` in `.claude/worktrees/codex-share`, with a Debug flag, `-StarhopShareCard <png>` with `-StarhopShareCardRoute` or `-StarhopShareCardSet`. The lead tells you when it's merged into release-1.0.1 and ready for the gate.
 - **The gate on the build:**
   - Shoot the cases in the spec's "Checking it" through that flag on the demo store.
   - Measure them against the mocks: the type's sizes and baselines, the fade, the lane, and the names only on the path.
@@ -247,6 +249,7 @@ Send phone-sized copies (`build/nick-review/` holds the sheets so far). A promo 
 | `node Tools/site/gate-map.mjs site <outdir> desktop\|phone\|reduced\|nojs` | The site hero's gate | Headless Chrome over CDP: the pointer, touch, a vertical drag, Reduce Motion, no script. It prints console errors and frame times. |
 | `Tools/site/shoot.mjs`, `check.py` | Page shots at any width; the site's link, size and privacy checks | |
 | `Tools/icon/sand_icon.py` | The icon: `sheets` for review, `--app` to write it | It imports `round2.py` and `round4_sand.py`; keep all three. |
+| `Tools/promo/review/gate-shots.sh` | Gate shots on the demo store from any checkout's Debug build | `CHECKOUT=<worktree> Tools/promo/review/gate-shots.sh <routes.txt> <out dir>`; lines are `device\|name\|args` (phone, max, ipad, ipad11, duo), and only the first two bars split, so arguments may carry their own. It waits for the demo library before the first shot. |
 | `Tools/promo/review/contact.swift`, `crop.swift` | A contact sheet and a full-size crop, for reviewing frames without ImageMagick or PIL | `swift Tools/promo/review/contact.swift out.png 600 4 a.png b.png …` |
 
 ## 5. The gate
