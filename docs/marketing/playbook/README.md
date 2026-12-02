@@ -10,6 +10,7 @@ Since Dec 1 the @starhopapp profiles are set up and the first post is out (log.m
 1. **operations.md**: what an agent may do alone, what needs Nick's yes, the hard limits, the rules Nick loosened on Dec 1, his taste rules, the weekly rhythm, logging, codes and links. Read it before doing anything.
 2. **strategy.md**: who, the message, the channels, money, the 90 days with checkpoints, targets, product asks, Nick's decisions, risks.
 3. **series.md**: the five video series and the first 12 episodes.
+   **skies.md**: famous sets drawn as Starhop skies, the daily image series (Dec 2).
 4. **research/** as needed:
    - 01-social-platforms-2026.md: how each platform ranks posts now, formats, AI content, creators' prices, Gen Z, music rules
    - 02-indie-app-growth.md: indie iOS case studies, App Store optimization, Apple's tools, subscription benchmarks, measuring without an SDK
