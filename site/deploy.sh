@@ -4,7 +4,8 @@
 #
 # Like web/tools/deploy.sh: it clones Sparkbiscuit/christoforakis-site shallow into a temp folder, copies site/
 # into its starhop/ folder (rsync --delete, and only inside that folder), adds the four Starhop URLs to its
-# sitemap.xml if they're missing, commits and pushes main. It touches nothing else in that repo.
+# sitemap.xml if they're missing, writes the Starhop short links (site/links.txt) into its root _redirects file
+# (only the Starhop block; site/links.py), commits and pushes main. It touches nothing else in that repo.
 # Not run by the session that built it: the lead runs it once the art director has passed the shots.
 #
 # If iCloud sync doesn't ship in 1.0, run it as  STARHOP_SYNC=off site/deploy.sh  : every element marked
@@ -26,7 +27,7 @@ fi
 WORK=$(mktemp -d)
 gh repo clone Sparkbiscuit/christoforakis-site "$WORK/site" -- --depth 1 --quiet
 mkdir -p "$WORK/site/starhop"
-rsync -a --delete --exclude 'deploy.sh' --exclude 'encode-test.mjs' --exclude '.DS_Store' "$SITE/" "$WORK/site/starhop/"
+rsync -a --delete --exclude 'deploy.sh' --exclude 'encode-test.mjs' --exclude 'links.txt' --exclude 'links.py' --exclude '.DS_Store' "$SITE/" "$WORK/site/starhop/"
 cd "$WORK/site"
 
 if [ "${STARHOP_SYNC:-on}" = "off" ]; then
@@ -61,6 +62,10 @@ open(path, "w", encoding="utf-8").write(head + entry + "</urlset>" + tail)
 else
   echo "no sitemap.xml in the repo; leaving the sitemap alone"
 fi
+
+# The short links: christoforakis.com/starhop/<code> to the App Store with that code's campaign token.
+python3 -I "$SITE/links.py" --write _redirects
+git add _redirects
 
 git add starhop
 git status --short

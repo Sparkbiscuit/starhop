@@ -1,0 +1,39 @@
+# Starhop short links: christoforakis.com/starhop/<code> sends people straight to the App Store with that
+# campaign token, so posts and bios carry a short link instead of a long tracking one.
+#
+# One link per line: the code, the campaign token (ct), and optionally a custom product page id (ppid).
+# To add or change one, edit this file and run site/deploy.sh: it turns this list into redirects in the
+# site's _redirects file (302s, so a changed link takes effect on the next deploy). This file isn't published.
+#
+# Codes: lowercase letters, digits and hyphens. They can't be a folder the site already has (s, img, fonts,
+# privacy, support, terms) or one that's planned (mix, press). Log new tokens in docs/marketing/playbook/
+# operations.md, Campaign links.
+
+# code     campaign token        custom product page (optional)
+
+# Profiles and bios
+ig         instagram
+tt         tiktok
+yt         youtube
+x          x
+
+# Stories and Nick's own accounts
+igs        instagram-story
+me         nick-story
+
+# Texts to DJs Nick knows
+hey        friends
+
+# Reddit, one per subreddit
+sp         reddit-sideproject
+ios        reddit-iosapps
+bm         reddit-beatmatch
+djs        reddit-djs
+
+# Campus
+campus     campushub
+
+# The video series, each to its custom product page (the default page until 1.1's pages are approved)
+route      series-route          34a7a5cd-9870-48be-9ff9-8c7ea935dcb9
+notes      series-notes          93b341d1-93d0-4503-90d5-8c29f0f1dfe2
+learn      series-mix            3e7a627e-ed52-484d-b359-aa3c894345ea
