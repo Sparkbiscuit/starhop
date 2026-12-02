@@ -29,6 +29,8 @@ The start prompt is [art-director-prompt.md](art-director-prompt.md).
   - `Tools/storeshots/compose.swift`, telling the lead first because it's shared.
 - **Never edit `App/`.** Read the renderer and the palette, and never change them. A fix that needs App/ goes to the lead, who routes it to Codex.
 - **The lead has Codex** (gpt-6.2-sol) for rote code. Your notes become its brief, so make them exact: numbers, files, and what done looks like.
+- **The take director exists** (video.md, "The take director"; `Tools/video/take.sh`). Every App Preview take is recorded through it, so the app's motion lands on the beat. Never use `recordVideo` and hand taps instead.
+- **Marketing is its own session** ("Starhop marketing strategy", `docs/marketing/playbook/`). Its strategy and words are its own; its pictures come to you for the gate, and it messages you when they're ready.
 
 ### Worktree, branch and messages
 
@@ -74,7 +76,7 @@ Don't reopen these without Nick.
 | **The wordmark: round 5b, the comet off the r** (signed off 2026-12-01 for everything) | `docs/design/wordmark/final/` and its README; [wordmark.md](../design/wordmark.md) | `Tools/promo/identity/build.sh 5b`, then `build/identity/round5b --export docs/design/wordmark/final`. `comet.swift` draws it, and the film compiles the same file. Plain A is retired. |
 | **The face: Starhop Semibold** (Nick's F2) | [face.md](../design/face.md) | `Tools/promo/face/build.sh`, which also makes `build/fontenv`. It's for titles and captions; the site's text stays the system face. |
 | **The rating mark: one star, lit a point at a time** | [rating-mark.md](../design/rating-mark.md), D | In the film (`ratingStar` in `Tools/video/film/ui.swift`), and in the app from 1.0.1. |
-| **Booth v3.1** (the cue sheet, the note as typed, the crossfader) | [booth.md](../design/booth.md) "v3.1"; mocks in `docs/design/booth-v3/` | On release-1.0.1, owed your gate (section 3.2). |
+| **Booth v3.1** (the cue sheet, the note as typed, the crossfader) | [booth.md](../design/booth.md) "v3.1"; mocks in `docs/design/booth-v3/` | On release-1.0.1. The gate's last recheck, of 82612a9, is section 3.1. |
 | **The purchase art, the retention image, Header and Search Results** | `docs/marketing/store/promo/` (`iap-*`, `retention-*`, `header-*`, `search-results-1920.png`) | `Tools/promo/run.sh <piece>`. Nick said yes, and the lead uploads them. |
 | **The store screenshots' look and Frame B** | [visual-system.md](../marketing/store/visual-system.md), `docs/marketing/store/ppo/` | Nick said yes. They're recaptured on 1.0.1 (section 3.3). |
 | **Storyboards v3** (App Preview, trailer, social) | `docs/marketing/store/storyboard/*-v3*`; Nick's own drawings in `storyboard/nick/` | `Tools/promo/storyboard/build.sh`. Nick said yes; they're produced on 1.0.1. |
@@ -84,11 +86,74 @@ Don't reopen these without Nick.
 
 ## 3. Open for 1.0.1, in order
 
-The lead's HANDOFF.md has the whole release. Yours is the gate and the shoot. App Review is aimed at around Thu Dec 10.
+The lead's HANDOFF.md has the whole release. Yours is the share card, the gate and the shoot. **1.0.1 ships as soon as everything has passed** (Nick, Dec 1 at night: "fold it into 1.0.1, and ship it ASAP"). There's no date to aim for, so the gate is the critical path.
 
-### 3.1 Tonight: the social cut's PC render
+### 3.1 Tonight's state (2026-12-01, night)
 
-Nick renders the sky on his PC, an RTX 3090 (video.md, "The PC render"). When he says it's done:
+**The gate's verdicts.** Both are in [booth.md](../design/booth.md), verdict first, with their shots in `build/gate-101/` in this worktree.
+- **"v3.1 and the star's gate"** (release-1.0.1 at d69fdce): Booth went back with three fixes, and the star passed. The take director's sync flash didn't record; it holds 50 ms now (c2149a8) and records.
+- **"v3.1's fixes, the recheck"** (58e67a6), shots in `build/gate-101/shots-fix/`:
+  - Fixes 1 to 3 pass.
+  - Fix 4 fails on the Duo flat: option titles broke inside words. The one-column phone options also lost their width to fix 2.
+  - **iPad: two Show Sidebar buttons.** On iPadOS 27.2 our `RootSidebarButton` showed beside the system's.
+- **The lead's answers are merged on release-1.0.1 at 82612a9.**
+  - **c2bd794, the options:** a "set"-wide leading column in two columns, and titles that shrink before they wrap, never breaking a word.
+    - One departure: where a word doesn't fit at 85%, the whole title scales, not just that line (SwiftUI can't scale one line of a wrapped Text).
+    - Pass it unless a demo title reaches that step.
+  - **504d574, the sidebar:** ours shows only before iPadOS 27.2. 27.0 and 27.1 keep ours, since no simulator exists for them.
+- **Owed, once the lead says 82612a9's tests are green:**
+  - the Duo flat ("Night Ferry" and "Tidewater" on one line, "Lemonade / Lido" broken at the space, no word split);
+  - the 17 Pro in portrait ("Lemonade Lido" whole);
+  - one Show Sidebar on both iPads.
+
+  If that's in booth.md under "the recheck, round 2", it's done; if not, it's your first shoot.
+
+**The App Preview takes,** recorded with `Tools/video/take.sh` (section 4) on the demo store at 126 BPM, then copied to `build/video/raw/<device>/` in this worktree.
+- **The phone** (starhop-shots-max):
+  - `sky-arrive` and `set-kiln`, on 58e67a6.
+  - `song`, `route`, `jot-flames` and `booth-mix`, on de04f72 with the v3 scripts.
+  - Plus `onesong-glasshouse.png`, a still (below).
+  - They stand. Booth's options fit at the default size in that take, so c2bd794 doesn't change it.
+- **The iPad** (starhop-ipad13, 13", portrait): all seven, plus a still of One Song.
+  - **They need reshooting on 82612a9:** every root shows the doubled Show Sidebar.
+  - **Reshoot `song` with `-StarhopTakeLead 5`.** Its take stalled on the main thread, so the flash came 1.6 s late and ran 200 ms. `preview_cuts.py` covers it with `"beat0": {"song": 10.9}` in the iPad's settings; drop that line after the reshoot.
+- **One Song through take.sh draws no tree on shots-max.** Frames stop about 5 s after launch, though a plain launch with the same flags draws the tree by 12 s, and the iPad 13 draws it. The lead has the note. The probable cause is the throwaway first launch's state. Bar 14 uses a still from a plain launch, which reads the same for a 2-second hold.
+
+**The edit.** `Tools/video/preview.sh phone|ipad` cuts storyboard v3 from those takes, with music v3. The drafts are in `build/video/preview/`:
+- `starhop-preview-phone.mp4`, 886 × 1920, about 8 MB;
+- `starhop-preview-ipad.mp4`, 1200 × 1600, about 12 MB.
+
+Both are 29.5 s, H.264 at 30 fps, with AAC at 256k. Nick has both drafts; they're held. The edit:
+- **Why 29.5 s, not the board's 28.2.** The music is bars 7 to 20 of the take, then the 25-second edit's button from bar 21. The button's chord rings until about 29 s, and a fade at 28.2 s cut it mid-chord. It's still under Apple's 30.
+- **The ending fades the app's top and bottom bars** into the sky behind the map, so the lockup sits in clear sky.
+- **Touches** are drawn circles, and Mixed In is a drag along the fader (`tap(b, beat, x, y, x2, y2, d)`).
+- **The iPad's cut list:**
+  - The song inspector is pushed to 2.2× with the Library's date column at the left.
+  - Jot is pushed from 1.3× to 1.45×.
+  - One Song isn't pushed: its tree spans the width.
+  - The route draws on the touch, with no lateness.
+- **When the iPad takes are reshot,** run `Tools/video/preview.sh ipad` again and look at bars 10 to 12 (song) and 17 to 18 (Booth) at full size.
+- **The Mac isn't started.** Decide whether the Mac listing gets a preview at all; the iPhone and iPad ones carry the store.
+
+### 3.2 First: the share card (1.0.1)
+
+It's the one addition to 1.0.1, and the release waits on it.
+- **The design is done:** [share-card.md](../design/share-card.md) and its mocks in `docs/design/share-card/`, commit 1844b7d.
+  - The mocks are SkyBanner renders of the demo store, with the type set by `Tools/promo/share-card/main.swift`.
+  - Nick has them, with no comment yet.
+  - Read it with fresh eyes before Codex gets far. Anything you'd change, change in the spec and tell the lead.
+- **One ruling to keep or overturn:** the path keeps its keys' colours, as the app draws a lit route. milestones.md and HANDOFF.md say "the gold path"; the spec explains why not.
+- **Codex builds it** from the spec, with a Debug flag, `-StarhopShareCard <png>` with `-StarhopShareCardRoute` or `-StarhopShareCardSet`.
+- **The gate on the build:**
+  - Shoot the cases in the spec's "Checking it" through that flag on the demo store.
+  - Measure them against the mocks: the type's sizes and baselines, the fade, the lane, and the names only on the path.
+  - Check both entry points: Find a Path's toolbar, and the set's Share menu.
+  - Run the template test on the whole card first.
+- **Whether a store screenshot or the previews show it is your call.** The lead's note says they don't have to.
+
+### 3.3 The social cut's PC render
+
+Nick renders the sky on his PC, an RTX 3090 (video.md, "The PC render"). The frames hadn't arrived by the night of Dec 1. When he says they're done:
 1. Unzip `starhop-sky-frames.zip` to `build/video/sky-pc`. It's about 1.6 GB; put it in its own empty folder and check what's inside before using it.
 2. Run `SKY=build/video/sky-pc COMP_ONLY=1 Tools/video/build.sh`, which takes a few minutes.
 3. Check it at full size against the gate (section 5). Look hardest at the hops on the drop, the end card's shot, and the sky's grain at 1080 × 1920.
@@ -96,68 +161,60 @@ Nick renders the sky on his PC, an RTX 3090 (video.md, "The PC render"). When he
 
 If the frames don't come, the Mac can render the sky itself: 12½ hours, overnight only, because Nick needs the Mac in the day.
 
-### 3.2 The gate on release-1.0.1: Booth v3.1 and the star
+### 3.4 The store screenshots and Frame B
 
-**Start only after the lead says the verify passed and the UI tests are green.** The build is in `/Users/nichris/Desktop/Starhop/.claude/worktrees/codex-101`, branch `release-1.0.1`: Booth v3.1 on top of the rating star.
-
-- **Shoot your own gate set from that worktree.** Use `Tools/shots/shoot.sh` with a route file of your own:
-  - iPhone in portrait and landscape, with the smallest and the largest phone;
-  - the iPad in landscape (two columns) and portrait;
-  - the Duo in its tabletop;
-  - the Mac's Booth window, when the lead says the Mac is awake.
-  - Each in three states: an Up Next, mid-drag, and just mixed in. Then no Up Next, AX5, Reduce Motion, and the longest titles.
-  - Shoot the star in the Jot sheet and in Booth's Up Next.
-- **Rule on Codex's departures from the mocks.** These are my leanings before seeing the shots. Confirm them on the frames.
-  1. **The fader's field is 96 pt; the mock drew 88.** The spec says 96 ("in a field of 96pt as Mixed In has today"), so the spec wins. Pass it, unless the smallest phone in portrait loses Up Next's note to it.
-  2. **Back and Request are 64 pt tall; the mock drew 52.** Bigger targets are right in a dark booth. Pass, as long as Up Next's out cue and title still sit above the fader on the smallest phone. If they don't, ask for 56.
-  3. **On short landscape screens the band scrolls with the cue sheet, and the controls stay pinned.** That's right: the controls must always be in reach, and the band is context. Pass, if Now's and Up Next's titles show at a scroll of 0.
-  4. **In two columns, the fader sits under the leading column.** That's right if the leading column holds Now and Up Next, since the fader moves one into the other. Back and Request should sit with it. Fail it if the fader ends up under the options.
-- **Send fixes as numbered notes,** most severe first, in the form art-director.md sets. Make number fixes yourself on release-1.0.1 only if the lead agrees. Write every new rule into booth.md.
-- **Then the lead merges release-1.0.1** and uploads an internal TestFlight build. Everything below is shot on that build.
-
-### 3.3 The store screenshots and Frame B
-
+Shoot these on the final 1.0.1 build, after the recheck passes.
 - **Recapture with the star,** for iPhone, iPad and the Mac: `Tools/storeshots/run.sh` (its README covers the devices and the lock). It captures the demo store and composes with `compose.swift` in Starhop Semibold.
 - **Read the raws before composing.** A raw from before 1.0.1 shows the flames. Check each raw's date and look.
 - **Frame B** is the first frame for the Product Page Optimization test: the Song page, "Know what to play next". It's `docs/marketing/store/ppo/frame-b-iphone*.png`. Recompose it from the new raws.
 - **The gate:** the template test, the store's caption rules (visual-system.md), and no "…" in any label. Every label reads whole or isn't drawn.
 
-### 3.4 The App Previews
+### 3.5 The App Previews, finished
 
-Storyboard v3 is the plan: `docs/marketing/store/storyboard/app-preview-v3.pdf`, with music v3, for iPhone, iPad and the Mac (30 s at most each).
-- **The edit is `Tools/video/preview.sh phone`** (2026-12-01). It cuts the v3 board from the takes in `build/video/raw/<device>/` (take.sh's .mov and .yavg.txt, copied from the release worktree) and music v3, from bar 7 through the 25-second edit's button, 29.5 s. The cut list is `Tools/video/preview_cuts.py`, the film `Tools/video/preview/main.swift`. A take not yet shot stands in with the store's raw frame. The iPad needs its own cut list (its sky is `ap-sky-ipad.png`); the Mac isn't started.
-- **The take director's scripts were written to the v2 beat map.** v3 needs Jot's Save, the song page's scroll to Mixes Into, and the route lit from Velvet Static; the notes went to the lead on 2026-12-01, with the v3 launch lines, all at 126 BPM.
-- **Shoot them with the take director.** video.md specifies it ("The take director") so that the app's motion lands on the beat to the frame.
-  - **The lead's call (2026-12-01):** Codex builds `-StarhopTake` to that spec. It works in its own worktree, branched from release-1.0.1 once Booth v3.1 is committed, and its branch merges into release-1.0.1.
-  - If it isn't done when this round ends, it's step 3 in HANDOFF.md for the next lead.
-  - **Don't shoot the previews with `recordVideo` and hand cuts in the meantime.** Taps by UI test jitter by 100 ms or more, and these are the store's most-watched asset.
-  - When it lands, check each take against the table in video.md "What to capture" (its sync flash, its beats, the demo store) before cutting.
-- **App Review wants footage of the app itself.** The previews are captures. A drawn frame may only frame them (v3 floats the screen on the app's own nebula at 82%).
-- **The Jot Saved capture is still owed:** Save turned to a checkmark for half a second (promo.md, the Open note). It needs one tap on the shots simulator.
-- **Pro features** are marked "(Pro)" in the App Preview, as App Review asks. The ads aren't marked.
-- The finished files go to `docs/marketing/store/video/` once they've passed your gate.
+From section 3.1's state:
+1. Reshoot the iPad takes.
+2. Cut both again.
+3. Gate them (video.md, "What to capture"; each take's flash and beats; the demo store).
 
-### 3.5 The social still and the cover
+Then:
+- **App Review wants footage of the app itself.** The previews are captures; the drawn sky only frames them.
+- **Pro features are marked "(Pro)"** (Find a Path and Booth). The ads aren't marked.
+- **The finished files** go to `docs/marketing/store/video/` once they've passed and Nick has said yes.
+
+### 3.6 The social still and the cover
 
 Both were re-rendered on 2026-12-01 in Starhop Semibold with the comet (`Tools/promo/run.sh social-still`, `social-cover`). Before Nick sees them, reshoot them on the 1.0.1 build:
 - the screen on the sky, with no phone body or status bar;
 - no truncated labels;
 - nothing behind the caption (section 6).
 
-### 3.6 After 1.0.1: the trailer
+### 3.7 Marketing's social art
+
+The marketing session made the profile art for @starhopapp. Nick asked for the profiles to be set up on Dec 1, before the gate, so v1 is live on X and YouTube. That's the copy in `docs/marketing/social/`, with `make.swift`. TikTok and Instagram have nothing yet.
+
+**v2 is in `build/social-profile/v2/` in the main checkout, gated on the night of Dec 1:**
+- **The X header and the YouTube banner pass.** They're the app's own render of the links view, with the lit route, over the site's sky with a Lighten blend.
+- **The profile fails.** Its edge fade smears the strands and draws a soft disc inside the round crop, which leans toward an emblem.
+- **The fix sent:** the icon art itself at full bleed, no fade and no sky. Its hop's stars sit at about 0.69 of the radius. Check it at 48 px; v1's 1.16× zoom is the fallback.
+
+Gate the redo when it comes. Nick sees the set before it replaces v1 or goes onto TikTok and Instagram.
+
+### 3.8 After 1.0.1: the trailer
 
 50 s, at 16:9 and 9:16, built on the social cut's pipeline: a Blender galaxy and one forward flight.
 - **video.md's "The trailer (site and social)" section is the old 2D plan** ("One 3D move only…"). Rewrite it to Nick's forward-flight direction (section 6) before any production.
 - Show Nick an EEVEE or low-resolution preview before the Cycles final.
 
-### 3.7 What goes to Nick, and when
+### 3.9 What goes to Nick, and when
 
 He sees each of these before it goes anywhere:
+- the share card's build, at its gate;
 - the social cut;
 - the social still and the cover;
-- the App Previews;
+- the App Previews (he has the drafts);
 - the recaptured screenshots;
-- Frame B.
+- Frame B;
+- marketing's profile redo.
 
 Send phone-sized copies (`build/nick-review/` holds the sheets so far). A promo piece needs his yes before the lead uploads or posts it.
 
@@ -172,6 +229,10 @@ Send phone-sized copies (`build/nick-review/` holds the sheets so far). A promo 
 | `Tools/video/build.sh` | The social cut. `PREVIEW=1` for a preview; `SKY_ONLY=1` or `COMP_ONLY=1` for one half; `SKY=<dir>` for frames rendered elsewhere | `flight.py` (the galaxy and camera path) feeds `blender/sky.py` (the sky in Blender, Cycles), then `film/` (the app's pieces on the flight's cameras), then the encode with music v3. The sky resumes where it stopped. |
 | `Tools/video/pc/make-kit.sh` | The Windows render kit, `build/video/starhop-sky-pc.zip` | The README inside the kit is for whoever runs it. |
 | Blender | | Nick's Steam 5.3.0, headless only: `"/Users/nichris/Library/Application Support/Steam/steamapps/common/Blender/Blender.app/Contents/MacOS/Blender" -b -P <script>`. Never install a second copy. |
+| `Tools/video/take.sh <device> <take> [flags]` | One App Preview take through the take director, on the demo store: the .mov, and a .yavg.txt it checks for the sync flash and beat 0 | Copy the takes to `build/video/raw/<device>/`. `-StarhopTakeLead 5` gives a slow launch room before the flash. |
+| `Tools/video/preview.sh phone\|ipad` | The App Preview, cut from those takes with music v3 | The cut list is `Tools/video/preview_cuts.py` (beats, crops, captions, pushes, touches); the film is `Tools/video/preview/main.swift`. Output in `build/video/preview/`. |
+| SkyBanner (Debug, in App/) | The Star Map as one picture, from the demo store, no chrome: `-StarhopSkyBanner <png>` with Size, Scale, Insets, Route, Fit, Pan and Select (App/Debug/SkyBanner.swift's header) | Writes to the app's tmp folder, then quits. To show only some names, launch it on a copy of the demo JSON whose other titles are invisible (share-card main.swift's header). |
+| `Tools/promo/share-card/main.swift` | The share card's mocks, from a SkyBanner render and a card JSON | Its header has the build line and the two skies' flags. |
 | `Tools/storeshots/run.sh` | The store screenshots | `capture.sh` (the demo store) feeds `compose.swift`. Raws land in `build/storeshots/raw/<device>/`. |
 | `Tools/shots/shoot.sh <routes>` | Gate shots, into the main checkout's `shots/` | Routes are `device\|name\|appearance\|launch args`. Arguments split on spaces, so use one-word matches. **It uses `@seed`, Nick's real library: gate only, never promo.** |
 | `Tools/site/make-sky.sh` | The hero's sky (`site/img/sky-*`) from `sky.swift` | It's deterministic. The WebPs are cwebp at q92, `-sns 0 -f 0 -sharp_yuv`, so the faint stars survive. |
@@ -233,7 +294,11 @@ These are his words, from memory and the desk notes. The app's are in nick-ledge
 | The store raws | `build/storeshots/raw/` (the promo kit reads them) |
 | Sheets made for Nick | `build/nick-review/` |
 | Gate shots | the main checkout's `shots/` (gitignored) |
-| The 1.0.1 build | `.claude/worktrees/codex-101`, branch `release-1.0.1` |
+| The 1.0.1 build | `.claude/worktrees/codex-101`, branch `release-1.0.1`. Its Debug app is in `build/DerivedData` there. |
+| The App Preview takes and drafts | `build/video/raw/phone`, `build/video/raw/ipad` and `build/video/preview/`, in this worktree |
+| The 1.0.1 gate's shots | `build/gate-101/` in this worktree (`shots/`, `shots-ipad/`, `shots-duo/`, `shots-fix/`) |
+| The share card | `docs/design/share-card.md` and `share-card/`; its skies and work files in `build/share-card/` |
+| Marketing's social art | live v1 in `docs/marketing/social/`; v2 in the main checkout's `build/social-profile/v2/` |
 | Scratch work | your session's scratchpad. A reboot clears it, so anything worth keeping goes into the repo, as `gate-map.mjs` and `review/` did. |
 
 ## 8. Traps

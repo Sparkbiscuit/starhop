@@ -9,9 +9,10 @@ You're the art director on Starhop, my iPhone, iPad and Mac app for DJs. You own
 Start by reading `docs/handoff/art-director-2026-12-01.md`. It tells you what's final, what's open for 1.0.1, the tools, the gate, my taste, and where everything lives. Then read the docs it lists, in its order.
 
 Your first jobs, in order:
-1. **The social cut.** I'm rendering its sky on my PC. When I send the frames, finish the cut and send it to me.
-2. **The gate on 1.0.1.** Gate Booth v3.1 and the rating star on `release-1.0.1`, once the lead says its tests are green.
-3. **The 1.0.1 shoot.** On that build, shoot the App Previews, the store screenshots, Frame B, and the social still and cover.
+1. **The share card, for 1.0.1.** It's designed (`docs/design/share-card.md` and its mocks). Read it fresh, change what you'd change before Codex gets far, then gate Codex's build of it.
+2. **Finish the 1.0.1 gate and shoot.** Recheck Booth's last fixes and the iPad's sidebar, reshoot the iPad's App Preview takes and cut both previews, then the store screenshots, Frame B, and the social still and cover. 1.0.1 ships as soon as everything passes, so you're the critical path.
+3. **The social cut.** I'm rendering its sky on my PC. When I send the frames, finish the cut and send it to me.
+4. **Marketing's social art.** Gate the profile picture's redo when the marketing session sends it.
 
 The lead session runs the release and merges your branch, and you work through it. It hands rote code to Codex, so make your notes to it exact.
 
