@@ -471,11 +471,15 @@ struct StarMapChart: View {
     }
 
     /// The names' point size (the model's, which measured them): 11 at the default size, 22 at most. The share
-    /// card's still sky keeps 11.
-    private var labelSize: CGFloat { model.labelFontSize }
+    /// card's still sky keeps 11; a pair card zoomed out past 1x sets it larger in the chart's own units, so the
+    /// picture's scale brings it back to 11 (`NetworkModel.stillNameScale`).
+    private var labelSize: CGFloat { model.labelFontSize * nameScale }
+
+    /// 1, or how much larger a still sky's names are set than its chart (`NetworkModel.stillNameScale`).
+    private var nameScale: CGFloat { model.stillNameScale }
 
     /// The shadow under a name, grown with it (docs/design/map-larger-text.md): 2pt, at most 4.
-    private var shadowRadius: CGFloat { NetworkLabels.shadowRadius(fontSize: Double(labelSize)) }
+    private var shadowRadius: CGFloat { NetworkLabels.shadowRadius(fontSize: Double(model.labelFontSize)) }
 
     @ViewBuilder
     private func labelText(_ label: StarMapScene.Label) -> some View {
@@ -500,8 +504,8 @@ struct StarMapChart: View {
                 .multilineTextAlignment(textAlignment)
                 .lineLimit(2)
                 .fixedSize()
-                .shadow(color: .nightNavy, radius: shadowRadius)
-                .shadow(color: .nightNavy, radius: shadowRadius)
+                .shadow(color: .nightNavy, radius: shadowRadius * nameScale)
+                .shadow(color: .nightNavy, radius: shadowRadius * nameScale)
         } else {
             oneLineLabel(label, id: id, emphasized: emphasized, alignment: alignment)
         }
@@ -526,8 +530,8 @@ struct StarMapChart: View {
             .truncationMode(.tail)
             .fixedSize(horizontal: fullTitles, vertical: false)
             .frame(width: label.spot.size.width, height: label.spot.size.height, alignment: alignment)
-            .shadow(color: .nightNavy, radius: 2)
-            .shadow(color: .nightNavy, radius: 2)
+            .shadow(color: .nightNavy, radius: 2 * nameScale)
+            .shadow(color: .nightNavy, radius: 2 * nameScale)
     }
 
     private func codeText(_ key: CamelotKey) -> some View {

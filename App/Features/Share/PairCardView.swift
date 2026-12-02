@@ -7,6 +7,8 @@ struct PairCardLayout {
     static let verdictBaseline: CGFloat = 420
     static let reasonBaseline: CGFloat = verdictBaseline + 26
     static let reasonPitch: CGFloat = 22
+    /// The reason takes three lines at most.
+    static let reasonLimit = 3
     /// Proven's rating star, and the room between it and the word.
     static let starWidth: CGFloat = 30
     static let starGap: CGFloat = 10
@@ -19,7 +21,7 @@ struct PairCardLayout {
 
     init(_ card: PairCard) {
         questionLines = Self.question(from: card.fromTitle, to: card.toTitle)
-        reasonLines = CardText.lines(card.reason, font: StarMapFont.systemFont(ofSize: 17, weight: .regular), limit: 3)
+        reasonLines = Self.reason(card.reasons, basis: card.basis, font: StarMapFont.systemFont(ofSize: 17, weight: .regular))
         verdictCap = StarMapFont.systemFont(ofSize: 34, weight: .semibold).capHeight
         // From 24 pt under the question's last baseline to 24 pt above the verdict's cap top.
         let top = ShareCardLayout.titleBaseline + CGFloat(questionLines.count - 1) * ShareCardLayout.titlePitch + 24
@@ -47,6 +49,39 @@ struct PairCardLayout {
             fitted(head, mark: aFirst ? markA : markB, name: aFirst ? a : b, font: font),
             fitted(tail, mark: aFirst ? markB : markA, name: aFirst ? b : a, font: font),
         ]
+    }
+
+    /// The reason in up to three lines, built from its clauses (pair-card.md, The verdict and the reason): the
+    /// opening clause first (the trick for Needs a trick, else what set the band, as a rule the tempo), what the
+    /// reasons are based on ("keys estimated", "based on key only") always last, and the clauses between in their
+    /// order while three lines hold. A clause that doesn't fit is left out whole and the next one tried, so
+    /// nothing is cut and there's never an ellipsis. Its first letter is a capital: the line stands on its own.
+    static func reason(_ reasons: [String], basis: [String], font: Any) -> [String] {
+        // The lines with `head`, then `tail`, or nil when they take more than three.
+        func set(_ head: [String], _ tail: [String]) -> [String]? {
+            let line = (head + tail).joined(separator: ", ")
+            return CardText.wrapped(line.prefix(1).uppercased() + line.dropFirst(), font: font, limit: reasonLimit)
+        }
+        var head: [String] = []
+        var tail: [String] = []
+        var lines: [String] = []
+        // The opening clause, then the basis, each only if it fits whole (both always do but for a title that
+        // takes lines on its own); then the rest in their order, each that still fits.
+        if let opening = reasons.first, let next = set([opening], []) {
+            head = [opening]
+            lines = next
+        }
+        for clause in basis {
+            guard let next = set(head, tail + [clause]) else { continue }
+            tail.append(clause)
+            lines = next
+        }
+        for clause in reasons.dropFirst() {
+            guard let next = set(head + [clause], tail) else { continue }
+            head.append(clause)
+            lines = next
+        }
+        return lines
     }
 
     /// `line` with `name` in place of `mark`, the name cut at its end with an ellipsis until the line fits.
@@ -93,9 +128,11 @@ struct PairCardView: View {
             verdict
                 .onCardBaseline(PairCardLayout.verdictBaseline)
             ForEach(layout.reasonLines.indices, id: \.self) { index in
+                // Measured to fit when it was set, so never cut to an ellipsis.
                 Text(verbatim: layout.reasonLines[index])
                     .font(.system(size: 17))
                     .foregroundStyle(Color.ink2)
+                    .fixedSize()
                     .onCardBaseline(PairCardLayout.reasonBaseline + CGFloat(index) * PairCardLayout.reasonPitch)
             }
             CardFooter()

@@ -20,12 +20,22 @@ struct PairCard: Hashable {
     let verdict: Verdict
     /// The verdict as the app says it: the band's word ("Needs a trick"), or "Proven".
     let word: String
-    /// The line under the verdict: the band's reason; for a proven pair its technique ("Echo Out"), or nothing.
-    let reason: String
+    /// The line under the verdict, clause by clause, in lower case as the mix check says them: the band's reasons,
+    /// the trick first for Needs a trick; for a proven pair its technique ("Echo Out"), or nothing. The card sets
+    /// as many as its three lines hold (`PairCardLayout.reason`).
+    let reasons: [String]
+    /// What the reasons are based on, when the app says so ("based on key only", "keys estimated"): always last.
+    let basis: [String]
     /// The two songs as a path: what the message's link carries (`ShareCard.link`).
     let path: ShareCard
 
     var songIDs: [String] { [fromID, toID] }
+
+    /// The whole reason as the Try Next row says it, with a capital: on the card it's a line of its own.
+    var reason: String {
+        let line = (reasons + basis).joined(separator: ", ")
+        return line.prefix(1).uppercased() + line.dropFirst()
+    }
 
     /// "Will Glasshouse mix into Low Orbit?"
     var title: String { String(localized: .pairCardTitle(fromTitle, toTitle)) }
@@ -45,16 +55,14 @@ struct PairCard: Hashable {
     /// about, and for a proven one, which a saved transition says itself (`make(_:in:)`).
     init?(from: Song, to: Song, result: MixCheckResult) {
         guard result.band != .proven, let word = MixCheckText.bandWord(result) else { return nil }
-        // The row's reason follows "Needs a trick: "; on the card it's a line of its own, so it starts with a
-        // capital, as the mix check's line does when it stands alone (`MixCheckText.line`).
-        let reason = MixCheckText.reason(result, from: from, to: to)
+        let clauses = MixCheckText.reasonClauses(result, from: from, to: to)
         self.init(
             from: from, to: to, verdict: .band(result.band), word: String(localized: word),
-            reason: reason.prefix(1).uppercased() + reason.dropFirst()
+            reasons: clauses.reasons, basis: clauses.basis
         )
     }
 
-    private init?(from: Song, to: Song, verdict: Verdict, word: String, reason: String) {
+    private init?(from: Song, to: Song, verdict: Verdict, word: String, reasons: [String], basis: [String] = []) {
         guard let path = ShareCard(path: [from, to]) else { return nil }
         fromID = from.id
         toID = to.id
@@ -62,7 +70,8 @@ struct PairCard: Hashable {
         toTitle = to.display.title
         self.verdict = verdict
         self.word = word
-        self.reason = reason
+        self.reasons = reasons
+        self.basis = basis
         self.path = path
     }
 
@@ -88,10 +97,10 @@ struct PairCard: Hashable {
     @MainActor
     private static func make(_ transition: StarhopCore.Transition, from: Song, to: Song, in library: LibraryModel) -> PairCard? {
         if MapText.isProven(transition) {
-            let technique = transition.technique.map { String(localized: Technique.title($0)) } ?? ""
+            let technique = transition.technique.map { [String(localized: Technique.title($0))] } ?? []
             return PairCard(
                 from: from, to: to, verdict: .proven(rating: transition.rating.value),
-                word: String(localized: .pairCardProven), reason: technique
+                word: String(localized: .pairCardProven), reasons: technique
             )
         }
         var context = library.mixContext

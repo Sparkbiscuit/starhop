@@ -430,6 +430,10 @@ final class NetworkModel {
     /// The names' point size, from the canvas's Dynamic Type (`setLabelFontSize`): 11 at the default size, 22
     /// at most. A still sky (the share card) keeps 11.
     private(set) var labelFontSize: CGFloat = 11
+    /// How much larger than the chart's zoom a still sky draws its names, in the chart's own units: 1, except on
+    /// a pair card zoomed out past 1x, whose names keep their 1x size (`CardCamera.frame`'s `namesKeepSize`), so
+    /// they're measured, placed and drawn at 1 ÷ its zoom here and the picture's scale brings them back to 11pt.
+    private(set) var stillNameScale: CGFloat = 1
     /// Each title as set at the widest a name may be drawn (which differs by arrangement and size); nil for one
     /// too long for two lines, which isn't drawn.
     @ObservationIgnored private var labelTexts: [LabelTextKey: LabelText?] = [:]
@@ -437,6 +441,7 @@ final class NetworkModel {
     private struct LabelTextKey: Hashable {
         let title: String
         let maximum: Double
+        let fontSize: CGFloat
     }
 
     init(device: MapDevice, isStill: Bool = false) {
@@ -1894,8 +1899,11 @@ final class NetworkModel {
 
     /// The card fits star centres into its band. Its zoom limits are relative to the chart's usual
     /// fit for these stops in the full portrait viewport. The camera draws at 1× in a virtual viewport
-    /// and the caller scales the picture into the card, taking line widths, glints and labels with it.
-    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool, zoomsOutFreely: Bool) -> CGFloat {
+    /// and the caller scales the picture into the card, taking line widths, glints and labels with it; with
+    /// `namesKeepSize` (the pair card) the names hold their 1x size below 1x (`CardCamera.frame`).
+    func setStillRoute(
+        _ ids: [String], in band: CGRect, showNames: Bool, zoomsOutFreely: Bool, namesKeepSize: Bool = false
+    ) -> CGFloat {
         route = ids
         routeIndices = ids.compactMap { indexByID[$0] }
         routeProgress = Double(max(0, routeIndices.count - 1))
@@ -1903,7 +1911,10 @@ final class NetworkModel {
             zoom = 1
             return 1
         }
-        let scale = frameStill(routeIndices, named: showNames ? routeIndices : [], in: band, zoomsOutFreely: zoomsOutFreely)
+        let scale = frameStill(
+            routeIndices, named: showNames ? routeIndices : [], in: band, zoomsOutFreely: zoomsOutFreely,
+            namesKeepSize: namesKeepSize
+        )
         updateEmphasis(immediately: true)
         if showNames { relabel(immediately: true, routeOnly: true) }
         return scale
@@ -1938,46 +1949,36 @@ final class NetworkModel {
     }
 
     /// Frames the stars at `indices` into a card's `band`, with the names of the stars at `named` inside its
-    /// margins, and returns the picture's scale.
-    private func frameStill(_ indices: [Int], named: [Int], in band: CGRect, zoomsOutFreely: Bool) -> CGFloat {
+    /// margins (`CardCamera.frame`), and returns the picture's scale.
+    private func frameStill(
+        _ indices: [Int], named: [Int], in band: CGRect, zoomsOutFreely: Bool, namesKeepSize: Bool = false
+    ) -> CGFloat {
         let box = Self.bounds(of: indices.map { positions[$0] })
         let cardSize = viewport.size
         let usual = NetworkCamera.fit(
             box, visible: MapSize(width: cardSize.width, height: cardSize.height), margin: fitMargin,
             maximumZoom: fitMaximumZoom
         ).zoom
-        // The lit stars sit 30 pt in from the sides and 24 pt from the band's top and bottom, so a name under the
-        // lowest star clears the list (the art director's gate, 2026-12-01).
-        let room = band.insetBy(dx: 30, dy: 24)
-        var horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
-        // A path's names sit centred under or over their stars and are always drawn, so the names, not only the
-        // stars, have to fit inside the card's 22 pt margins: a long name on an end star ran off the card's edge
-        // (the Nick pass, 2026-12-01). Names scale with the card, so the fit is on the names' extent too, and the
-        // camera centres that extent. In the camera's units at zoom 1: a star at x * usual, its name w wide.
-        var midX = box.midX
-        if !named.isEmpty {
-            var extents = named.map { i -> (Double, Double) in
-                let half = Double(labelText(titles[looks[i].id] ?? "")?.size.width ?? 0) / 2
-                return (positions[i].x * usual - half, positions[i].x * usual + half)
-            }
-            // Stars framed without names (the week card's sky) hold their place in the extent too.
-            if indices != named { extents.append((box.minX * usual, box.maxX * usual)) }
-            let left = extents.map(\.0).min() ?? 0
-            let right = extents.map(\.1).max() ?? 0
-            if right > left {
-                horizontal = min(horizontal, Double(band.width - 2 * ShareCardLayout.margin) / (right - left))
-                midX = (left + right) / 2 / usual
-            }
+        // The names' widths at 1x, measured at the chart's own size; the relabel that follows sets them at the
+        // framing's.
+        stillNameScale = 1
+        let names = named.map { i in
+            CardCamera.Name(star: positions[i], width: Double(labelText(titles[looks[i].id] ?? "")?.size.width ?? 0))
         }
-        let vertical = box.height > 0 ? room.height / (box.height * usual) : 1.2
-        let scale = min(1.2, max(zoomsOutFreely ? 0 : 0.65, min(horizontal, vertical)))
+        let framing = CardCamera.frame(
+            box: box, usual: usual, names: names,
+            band: MapRect(x: band.minX, y: band.minY, width: band.width, height: band.height),
+            margin: ShareCardLayout.margin, zoomsOutFreely: zoomsOutFreely, namesKeepSize: namesKeepSize
+        )
+        let scale = framing.scale
+        stillNameScale = framing.nameScale
         viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))
         displayScale *= scale
         stillBaseZoom = usual
         zoom = 1
         center = MapPoint(
-            x: midX - (band.midX / scale - viewport.safeCenter.x) / usual,
-            y: box.midY - (band.midY / scale - viewport.safeCenter.y) / usual
+            x: framing.center.x - (band.midX / scale - viewport.safeCenter.x) / usual,
+            y: framing.center.y - (band.midY / scale - viewport.safeCenter.y) / usual
         )
         return scale
     }
@@ -2698,9 +2699,10 @@ final class NetworkModel {
     /// for bigger names (docs/design/map-larger-text.md).
     private var labelMaximumWidth: Double {
         let size = Double(labelFontSize)
-        return arrangement == .wheel
+        let width = arrangement == .wheel
             ? NetworkLabels.wheelMaximumWidth(fontSize: size)
             : NetworkLabels.maximumWidth(fontSize: size, mapWidth: Double(visibleRect.width))
+        return width * Double(stillNameScale)
     }
 
     /// A title's label on screen, at the widest a name is drawn now (`labelMaximumWidth`). At the default size:
@@ -2711,9 +2713,9 @@ final class NetworkModel {
     /// week card's sky read "Tidewater (Extende…" (the art director's gate, 2026-12-02).
     func labelText(_ title: String) -> LabelText? {
         let maximum = labelMaximumWidth
-        let key = LabelTextKey(title: title, maximum: maximum)
+        let key = LabelTextKey(title: title, maximum: maximum, fontSize: labelFontSize * stillNameScale)
         if let known = labelTexts[key] { return known }
-        let font = StarMapFont.systemFont(ofSize: labelFontSize, weight: .medium)
+        let font = StarMapFont.systemFont(ofSize: labelFontSize * stillNameScale, weight: .medium)
         func measure(_ string: String) -> Double {
             let width = NSAttributedString(string: string, attributes: [.font: font])
                 .boundingRect(
