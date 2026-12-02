@@ -27,7 +27,7 @@ Sizes, canvases and the pipeline are in the visual system.
 | 7 | Jot with "Velvet Static > Dovetail" typed, both ends picked | Save a transition in seconds | 28 |
 | 8 | Star Map, Keys, the wheel full | Your library on the key wheel | 29 |
 | 9 | Paste Notes with five lines read into transitions | Paste the notes you already have | 32 |
-| 10 | The Library sorted by BPM | Your library, sorted your way | 29 |
+| 10 | Read Screenshots: a notes screenshot and a tracklist read into transitions (1.1; was the Library sorted by BPM until the lead's swap, 2026-12-02) | Read a tracklist from a screenshot | 34 |
 
 Why this order works for the search thumbnail: frame 1 is the picture nobody else has, frame 2 is the reason to pay, and frame 3 answers the first question every DJ asks of a music app (does it know BPM and key?).
 

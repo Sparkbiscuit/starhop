@@ -57,6 +57,11 @@ while IFS= read -r line || [[ -n $line ]]; do
 done < "${SHOTS_FILE:-$here/shots.txt}"
 [[ ${#routes[@]} -gt 0 ]] || { log "no shots to take"; exit 2; }
 
+# Read Screenshots' frames read pictures of the demo library's made-up songs (page_sources.py): draw them first.
+if [[ " ${routes[*]} " == *StarhopReadScreenshots* ]]; then
+  /usr/bin/python3 "$here/page_sources.py" "$ss_build_dir/sources" || { log "page_sources.py failed"; exit 1; }
+fi
+
 # "banner" lines run on the phone simulator (the sky banner renders in the app and quits; see App/Debug/SkyBanner.swift).
 has_device() { local r; for r in "${routes[@]}"; do [[ ${r%%|*} == "$1" ]] && return 0; done; return 1; }
 has_phone_work() { has_device phone || has_device banner || has_device phonemax; }

@@ -23,7 +23,9 @@ phone|06-set|9|-StarhopSet "Friday at Kiln"
 phone|07-jot|10|-StarhopJot "Velvet Static > Dovetail" -StarhopJotRating 4 -StarhopJotNote "Swap the hats first, then the bass on the drop" -StarhopJotFocus notes
 phone|08-keys|9|-StarhopMapMode keys
 phone|09-paste|10|-StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll transitions -StarhopPasteNotesText "Everything After > Long Way Back 🔥🔥🔥|Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
-phone|10-library|9|-StarhopSection library -StarhopSort bpm
+# Frame 10 is Read Screenshots (1.1, the lead's swap, 2026-12-02): it reads two pictures page_sources.py draws (made-up
+# songs, never another app's look), which capture.sh makes first. Absolute paths: $ss_root is the checkout (lib.sh).
+phone|10-screens|24|-StarhopReadScreenshots "$ss_root/build/storeshots/sources/mixes.png|$ss_root/build/storeshots/sources/tracklist-1.png" -StarhopPasteNotesScroll transitions
 # The website's booth frame (1300x598): Booth on an iPhone in landscape, a request three hops away, its route lit.
 phone|site-booth|14|-StarhopOrientation landscape -StarhopBooth "Everything After" -StarhopBoothRequest "Velvet Static" -StarhopBoothClock "11:41 PM"
 

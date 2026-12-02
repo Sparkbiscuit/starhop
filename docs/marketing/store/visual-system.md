@@ -77,7 +77,7 @@ The first three carry the listing: search shows them, so each must make sense al
 | 7 | Jot with "Velvet Static > Dovetail" typed, both ends picked | Jot open with text | Capture slot |
 | 8 | Star Map, Keys, the wheel full | `-StarhopMapMode keys` | Harmonic slot |
 | 9 | Paste Notes with five lines read into transitions | Paste Notes, demo text | Import slot |
-| 10 | The Library sorted by BPM | the Library | Library slot |
+| 10 | Read Screenshots: the review of a notes screenshot and a tracklist, scrolled to the transitions (1.1) | `-StarhopReadScreenshots` with page_sources.py's pictures | Import slot |
 
 ## The iPad set (eight)
 

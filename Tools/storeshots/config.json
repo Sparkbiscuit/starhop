@@ -25,7 +25,7 @@
         { "name": "07-jot", "caption": "Save a transition in seconds", "starX": 0.42 },
         { "name": "08-keys", "caption": "Your library on the key wheel", "starX": 0.64 },
         { "name": "09-paste", "caption": "Paste the notes you already have", "starX": 0.38 },
-        { "name": "10-library", "caption": "Your library, sorted your way", "starX": 0.70 }
+        { "name": "10-screens", "caption": "Read a tracklist from a screenshot", "starX": 0.70 }
       ]
     },
     "iphone-69": {
@@ -48,7 +48,7 @@
         { "name": "07-jot", "caption": "Save a transition in seconds", "starX": 0.42 },
         { "name": "08-keys", "caption": "Your library on the key wheel", "starX": 0.64 },
         { "name": "09-paste", "caption": "Paste the notes you already have", "starX": 0.38 },
-        { "name": "10-library", "caption": "Your library, sorted your way", "starX": 0.70 }
+        { "name": "10-screens", "caption": "Read a tracklist from a screenshot", "starX": 0.70 }
       ]
     },
     "ipad": {
