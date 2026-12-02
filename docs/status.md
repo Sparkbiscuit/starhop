@@ -2,6 +2,32 @@
 
 Newest at the top.
 
+## 2026-12-02, morning: 1.1 is nearly whole
+
+**For Nick:** two calls, both in docs/plans/1.1.md under "Needs Nick". First, the three custom product pages: the art director sent you the review sheets, and each set uploads to its page on your yes. Second, iPhone frame 10: swap the Library sorted by BPM for Read Screenshots in Thursday's reshoot, or keep the set as it is. Everything else is moving. iOS 1.0.1 is still Waiting for Review (it releases itself) and Mac 1.0 is still In Review.
+
+**Passed the art director's gate and merged overnight:**
+- the pair card;
+- Larger Text on the Star Map, the Wheel, the nameplate and Booth at AX3;
+- the week card;
+- the sample sky (the iPad 13" title, the inspector, the flags, Sets' "+" back to the toolbar tint, no source captions on a sample song);
+- Read Screenshots: transitions pass through whole, a title over its artist joins as "Title - Artist", and a row whose number Vision missed still reads;
+- Try Next's reasons in whole clauses within their two lines, never "...";
+- the pair card's question on a third line.
+
+**Also fixed and merged:**
+- **The onboarding regression (5a8b05d8).** At accessibility sizes onboarding swapped in a second set of views, and Apple's audit read the old ones. It now keeps the same views and drops only the sky behind them. 36 before-and-after shots are pixel-identical. The rule is in lessons.md.
+- **The VoiceOver and Voice Control walk** on iPhone and iPad, including what iOS 27's own VoiceOver found. VoiceOver, Voice Control and Larger Text can be published in App Accessibility once 1.1 is live. The Mac needs its own walk.
+- **What's New for 1.1** is final (docs/design/whats-new-1.1.md).
+
+**Tests:** `verify --full` on main (500d7e6a) passed the package tests, the builds, the Mac smoke and seven of seven phone UI batches but one test. That test, the set page's Edit at AX5, looked for Edit in the bar, but at that size iOS puts Booth and Edit in the bar's More. The test now goes through More, as a person would. The iPad half is next.
+
+**In flight:**
+- **Whole names (docs/design/whole-names.md):** no "..." in a name on Paste Notes' review and Link Them in Order, the Song page's Try Next rows, the transition header and Jot. The builder is in its UI tests on branch `whole-names`; the art director's gate follows.
+- **A last polish lane:** the art director is choosing from art gaps 2, 3, 7 and 13.
+
+**Left before the Thursday submission (cut 18:00):** the full verify on the final candidate, a Nick pass and a fresh review of v1.0.1..candidate, the main store set reshot on final code, the custom product pages on your yes, the store build, What's New, then submit with automatic release (your yes for 1.1 was "ship 1.1 within three days").
+
 ## 2026-12-02, early morning: 1.1's gates, round two
 
 **For Nick:** nothing waits on you. iOS 1.0.1 and Mac 1.0 are still in review (1.0.1 releases itself on approval).
