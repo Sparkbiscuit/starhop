@@ -48,6 +48,7 @@ import SwiftUI
 ///   `-StarhopRouteHopSeconds <seconds>` sets the Star Map's route to that many seconds per hop.
 /// - `-StarhopSkyBanner <png>` (with the demo store): renders the sky with no chrome to that file and quits, for the
 ///   store's Header art, the site and the Open Graph card (`SkyBanner` lists its size, view, scale, insets and route flags).
+/// - `-StarhopShareCard <png>` (with the demo store): writes a share-card PNG and quits (`ShareCardDebug` lists the route and set flags).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
@@ -292,6 +293,9 @@ enum DebugLaunch {
         for flag in windowFlags {
             guard let value = DebugFlags.string(flag) else { continue }
             await apply(flag, value: value, app: app, library: library, importer: importer, player: player)
+        }
+        if ShareCardDebug.isRequested {
+            await ShareCardDebug.run(library: library)
         }
         // The sky banner: renders the Star Map with no chrome to a PNG and quits (App/Debug/SkyBanner.swift).
         if SkyBanner.isRequested {

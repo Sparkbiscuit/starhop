@@ -27,6 +27,7 @@ struct RouteSheet: View {
     @Environment(\.proGate) private var proGate
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
 
     @State private var fromID: String?
     @State private var toID: String?
@@ -39,6 +40,7 @@ struct RouteSheet: View {
     /// The path on show. It's found again when the ends, Songs Between or the seed change, not when the
     /// library's transitions do, so jotting a link leaves the path (and its words) where they are.
     @State private var shown: ShownPath?
+    @State private var preparedShareCard: PreparedShareCard?
     /// The links jotted from this sheet: their Jot reads "Jotted".
     @State private var jotted: Set<RoutePair> = []
     /// A search is under way: the gap says nothing yet.
@@ -82,6 +84,7 @@ struct RouteSheet: View {
     }
 
     var body: some View {
+        let share = shareRequest
         Group {
             #if os(iOS)
             NavigationStack {
@@ -92,7 +95,8 @@ struct RouteSheet: View {
                         ToolbarItem(placement: .cancellationAction) {
                             Button(role: .close) { dismiss() }
                         }
-                        ToolbarItem(placement: .primaryAction) {
+                        ToolbarItemGroup(placement: .primaryAction) {
+                            sharePath(share)
                             showInStarMap
                         }
                     }
@@ -115,6 +119,8 @@ struct RouteSheet: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
+                    sharePath(share)
+                        .buttonStyle(.glass)
                     // The system's glass button (2026-11-29; a bare glyph until then).
                     showInStarMap
                         .buttonStyle(.glass)
@@ -132,6 +138,7 @@ struct RouteSheet: View {
         .background(Color.nightNavy)
         .onAppear(perform: start)
         .task(id: query) { await findPath(query) }
+        .prepareShareCard(share, in: library, result: $preparedShareCard)
         .sheet(item: $picking) { end in
             GoToSongView(style: .sheet) { id in
                 if end == .from { fromID = id } else { toID = id }
@@ -363,6 +370,27 @@ struct RouteSheet: View {
         if let shown { seen.append(shown.route.songIDs) }
         seed &+= 1
         Haptics.selection()
+    }
+
+    private var shareRequest: ShareCardRequest? {
+        guard let ids = shown?.route.songIDs, let card = ShareCard(path: ids.compactMap({ library.song($0) })) else { return nil }
+        return ShareCardRequest(card: card, libraryRevision: library.revision, locale: locale)
+    }
+
+    private func sharePath(_ request: ShareCardRequest?) -> some View {
+        Group {
+            if let image = preparedShareCard?.matching(request) {
+                ShareLink(item: image, message: image.message, preview: image.preview) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+            } else {
+                Button {} label: { Image(systemName: "square.and.arrow.up") }
+                    .disabled(true)
+            }
+        }
+        .accessibilityLabel(Text(.shareSet))
+        .help(Text(.shareCardShareHelp))
+        .accessibilityIdentifier("route.share")
     }
 
     /// The toolbar's hop glyph: draws the path on the sky (the app says "Star Map" everywhere, usability-2, 7).

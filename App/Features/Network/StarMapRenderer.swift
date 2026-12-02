@@ -166,10 +166,10 @@ enum StarMapSymbol: Hashable {
 /// the dial, the hub, the lines, the blooms, the cores, the spikes and rings, then the labels, culled to
 /// the visible area.
 enum StarMapRenderer {
-    static func draw(_ s: StarMapScene, in context: inout GraphicsContext) {
+    static func draw(_ s: StarMapScene, in context: inout GraphicsContext, includesNebulae: Bool = true) {
         guard !s.looks.isEmpty, s.positions.count == s.looks.count else { return }
         let cull = s.visible.insetBy(dx: -60, dy: -60)
-        drawNebulae(s, in: &context)
+        if includesNebulae { drawNebulae(s, in: &context) }
         var codeRects: [CGRect] = []
         if let r = s.wheelRadius, s.dialFade > 0.001 || s.dialTrim > 0.001 {
             codeRects = drawDial(s, radius: r * s.zoom, in: &context)
@@ -207,7 +207,7 @@ enum StarMapRenderer {
 
     /// The nebulae (docs/design/desk/2026-11-17-nebula.md): pre-rendered images through the camera, added
     /// together, under everything else. Off under Increase Contrast, half strength with Reduce Transparency.
-    private static func drawNebulae(_ s: StarMapScene, in context: inout GraphicsContext) {
+    static func drawNebulae(_ s: StarMapScene, in context: inout GraphicsContext) {
         guard s.nebulaStrength > 0 else { return }
         func draw(_ field: NebulaField?, _ alpha: Double) {
             guard let field, alpha > 0.003 else { return }
@@ -589,6 +589,11 @@ enum StarMapRenderer {
     }
 
     // MARK: - Labels
+
+    static func drawLabels(_ s: StarMapScene, in context: inout GraphicsContext) {
+        let points = s.positions.map { CGPoint(x: s.origin.x + $0.x * s.zoom, y: s.origin.y + $0.y * s.zoom) }
+        drawLabels(s, points: points, in: &context)
+    }
 
     private static func drawLabels(_ s: StarMapScene, points: [CGPoint], in context: inout GraphicsContext) {
         for label in s.labels {

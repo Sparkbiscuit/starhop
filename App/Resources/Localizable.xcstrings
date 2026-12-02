@@ -8403,6 +8403,240 @@
         }
       }
     },
+    "share.starMap" : {
+      "comment" : "The set Share menu's item for the card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star Map (Image)"
+          }
+        }
+      }
+    },
+    "shareCard.madeWith" : {
+      "comment" : "Before the Starhop wordmark at the card's foot. The wordmark follows on the same line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with"
+          }
+        }
+      }
+    },
+    "shareCard.message" : {
+      "comment" : "The text sent with the image; the store link follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with Starhop. Free on the App Store:"
+          }
+        }
+      }
+    },
+    "shareCard.more" : {
+      "comment" : "Plural. The last row of a long set's list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.pathMixes" : {
+      "comment" : "Plural. When a tempo is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mix"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mixes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.pathSummary" : {
+      "comment" : "Plural on the mixes. The first song's BPM, then the last's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@mixes@, %2$@ to %3$@ BPM"
+          },
+          "substitutions" : {
+            "mixes" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mix"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mixes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.setSongs" : {
+      "comment" : "Plural. When tempos are unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.setSummary" : {
+      "comment" : "Plural on the songs. Lowest BPM, then highest.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@songs@, %2$@ to %3$@ BPM"
+          },
+          "substitutions" : {
+            "songs" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg song"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg songs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.setSummaryOne" : {
+      "comment" : "Plural. Every song at one tempo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@songs@, %2$@ BPM"
+          },
+          "substitutions" : {
+            "songs" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg song"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg songs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.shareHelp" : {
+      "comment" : "Help and tooltip on Find a Path's Share button; it shares the path as a picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share as an image"
+          }
+        }
+      }
+    },
+    "shareCard.store" : {
+      "comment" : "Under \"Made with Starhop\" on the shared image.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free on the App Store"
+          }
+        }
+      }
+    },
     "sidebar.importing.left" : {
       "comment" : "iPad and Mac sidebar, beside Add Songs while songs are found or read: how many are left. %lld is a number.",
       "extractionState" : "manual",

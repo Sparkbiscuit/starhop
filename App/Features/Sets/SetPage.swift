@@ -113,6 +113,7 @@ private struct SetPageContent: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.proGate) private var proGate
+    @Environment(\.locale) private var locale
     @State private var isRenaming = false
     @State private var draftName = ""
     @State private var nameSelection: TextSelection?
@@ -121,6 +122,7 @@ private struct SetPageContent: View {
     @State private var afterMemo = AfterMemo()
     /// The set on its way to Apple Music as a playlist (the title menu's Share), until it's saved.
     @State private var appleMusicExport: ExportedSet?
+    @State private var preparedShareCard: PreparedShareCard?
     #if os(macOS)
     @FocusState private var listFocused: Bool
     #else
@@ -161,6 +163,9 @@ private struct SetPageContent: View {
     var body: some View {
         let entries = entries
         let songs = entries.map(\.song)
+        let share = ShareCard(setlist: setlist, songs: songs).map {
+            ShareCardRequest(card: $0, libraryRevision: library.revision, locale: locale)
+        }
         #if DEBUG
         let pageList = takeList(entries: entries, songs: songs)
         #else
@@ -191,7 +196,9 @@ private struct SetPageContent: View {
                 } label: {
                     SetLabel(.commandDuplicate, "plus.square.on.square")
                 }
-                SetShareMenu(setlist: setlist) { appleMusicExport = $0 }
+                SetShareMenu(setlist: setlist, hasStarMap: share != nil, starMap: preparedShareCard?.matching(share)) {
+                    appleMusicExport = $0
+                }
                 Button(role: .destructive) {
                     app.requestDeleteSet(setlist.id)
                 } label: {
@@ -200,6 +207,7 @@ private struct SetPageContent: View {
             }
             .renameAction { beginRename() }
             .modifier(AppleMusicPlaylistExport(request: $appleMusicExport))
+            .prepareShareCard(share, in: library, result: $preparedShareCard)
             #if os(iOS)
             // The title is a menu there, so it stays inline.
             .navigationBarTitleDisplayMode(.inline)

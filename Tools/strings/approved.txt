@@ -881,3 +881,16 @@ ideas.footer.click
 command.deleteSong
 library.deleteSong.message
 library.deleteSong.messageTransitions
+
+# Share cards
+share.starMap
+shareCard.madeWith
+shareCard.message
+shareCard.more
+shareCard.pathMixes
+shareCard.pathSummary
+shareCard.setSongs
+shareCard.setSummary
+shareCard.setSummaryOne
+shareCard.shareHelp
+shareCard.store

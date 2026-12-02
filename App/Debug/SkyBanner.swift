@@ -39,35 +39,23 @@ enum SkyBanner {
             .split(separator: ",").compactMap { Double($0) }
         let fractions = insets.count == 4 ? insets : [0.05, 0.15, 0.30, 0.15]
 
-        let model = NetworkModel(device: .window(regularWidth: true))
-        model.displayScale = scale
-        model.reduceMotion = false
-        let titles = Dictionary(library.songs.map { ($0.id, $0.display.title) }, uniquingKeysWith: { first, _ in first })
-        model.setLibrary(
-            songs: library.songs, transitions: library.transitions, titles: titles, graph: library.graph,
-            aliases: library.aliases
-        )
-        model.setShow(.all)
-        model.setArrangement(wheel ? .wheel : .constellations, animated: false)
-        model.viewport = MapViewport(
+        let viewport = MapViewport(
             size: logical,
             insets: EdgeInsets(
                 top: logical.height * fractions[0], leading: logical.width * fractions[1],
                 bottom: logical.height * fractions[2], trailing: logical.width * fractions[3]
             )
         )
-        model.enter()
-        model.appeared()
-        model.viewportChanged()
-        for _ in 0..<100 where !model.isPlaced { try? await Task.sleep(for: .milliseconds(50)) }
-        guard model.isPlaced else {
+        let model = StarMapSnapshot.model(
+            library: library, device: .window(regularWidth: true), viewport: viewport, scale: scale,
+            arrangement: wheel ? .wheel : .constellations
+        )
+        guard await StarMapSnapshot.place(model) else {
             NSLog("StarhopSkyBanner: the sky never placed")
             return
         }
         if let text = DebugFlags.string("StarhopSkyBannerRoute") {
-            model.setRoute(text.split(separator: "|").compactMap { model.songID(matching: String($0)) })
-            // The route draws on hop by hop, and the camera frames it.
-            try? await Task.sleep(for: .seconds(4))
+            await StarMapSnapshot.light(text.split(separator: "|").compactMap { model.songID(matching: String($0)) }, on: model)
         }
         // `-StarhopSkyBannerFit "<x0>,<y0>,<x1>,<y1>"` (fractions of the picture): the stars' bounding box is zoomed and
         // moved to fill that rectangle. Fit stops at the map's own zoom for a sky this size, which leaves the chart
