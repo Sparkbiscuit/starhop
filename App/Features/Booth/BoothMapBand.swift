@@ -13,7 +13,15 @@ struct BoothMapBand: View {
     @Environment(BoothModel.self) private var booth
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A name on the band: 13pt medium, growing with `.footnote` to 26 (docs/design/map-larger-text.md).
+    @ScaledMetric(relativeTo: .footnote) private var nameScaled: CGFloat = 13
+    /// The request mark over a star: 10pt, growing with `.caption2` to 20.
+    @ScaledMetric(relativeTo: .caption2) private var markScaled: CGFloat = 10
     @State private var chart: Chart?
+
+    /// A name's default size, and the most it grows: twice that.
+    static let nameSize: CGFloat = 13
+    static let markSize: CGFloat = 10
 
     private struct Input: Equatable {
         let night: BoothNight
@@ -21,10 +29,15 @@ struct BoothMapBand: View {
         let revision: Int
         let size: CGSize
         let highContrast: Bool
+        let nameSize: CGFloat
+        let markSize: CGFloat
     }
 
     var body: some View {
-        let input = Input(night: night, plan: plan, revision: library.revision, size: size, highContrast: contrast == .increased)
+        let input = Input(
+            night: night, plan: plan, revision: library.revision, size: size, highContrast: contrast == .increased,
+            nameSize: min(nameScaled, 2 * Self.nameSize), markSize: min(markScaled, 2 * Self.markSize)
+        )
         ZStack {
             if let chart {
                 chartView(chart)
@@ -69,22 +82,35 @@ struct BoothMapBand: View {
             for index in chart.requestStops {
                 let point = chart.scene.positions[index]
                 if let mark = context.resolveSymbol(id: RequestStop(index: index)) {
-                    context.draw(mark, at: CGPoint(x: point.x, y: point.y - 19))
+                    context.draw(mark, at: CGPoint(x: point.x, y: point.y - Self.markLift(chart.markSize)))
                 }
             }
         } symbols: {
             ForEach(chart.scene.labels, id: \.symbolID) { label in
-                Text(verbatim: chart.titles[label.index] ?? "")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color.boothInk2)
-                    .lineLimit(1)
-                    .frame(maxWidth: label.spot.size.width)
-                    .shadow(color: .nightNavy, radius: 2)
-                    .tag(StarMapSymbol.label(label.index))
+                if let text = label.spot.text {
+                    // A grown name: as measured, on one line or two, never cut (docs/design/map-larger-text.md).
+                    Text(verbatim: text)
+                        .font(.system(size: chart.nameSize, weight: .medium))
+                        .foregroundStyle(Color.boothInk2)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .fixedSize()
+                        // Its shadow grows with it, as the map's names' do: 2pt, at most 4.
+                        .shadow(color: .nightNavy, radius: min(2 * chart.nameSize / Self.nameSize, 4))
+                        .tag(StarMapSymbol.label(label.index))
+                } else {
+                    Text(verbatim: chart.titles[label.index] ?? "")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(1)
+                        .frame(maxWidth: label.spot.size.width)
+                        .shadow(color: .nightNavy, radius: 2)
+                        .tag(StarMapSymbol.label(label.index))
+                }
             }
             ForEach(chart.requestStops, id: \.requestSymbolID) { index in
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                    .font(.booth(10, weight: .semibold))
+                    .font(.booth(chart.markSize, weight: .semibold))
                     .foregroundStyle(Color.boothInk2)
                     .tag(RequestStop(index: index))
             }
@@ -99,12 +125,19 @@ struct BoothMapBand: View {
 
     private struct RequestStop: Hashable { let index: Int }
 
+    /// How far above its star a request mark's middle sits: 19pt for the 10pt mark, more for a bigger one.
+    private static func markLift(_ markSize: CGFloat) -> CGFloat {
+        9 + markSize
+    }
+
     private struct Chart {
         let now: BoothNight.Played
         let scene: StarMapScene
         let titles: [Int: String]
         let requestStops: [Int]
         let hop: StarMapGeometry.Curve?
+        let nameSize: CGFloat
+        let markSize: CGFloat
     }
 
     private func makeChart(_ input: Input) -> Chart? {
@@ -145,19 +178,52 @@ struct BoothMapBand: View {
             scene.lineWidths.append(alpha > 0.5 ? 2.4 : style == .dashed ? 1.2 : 1.6)
         }
 
-        func label(_ index: Int, title: String, offset: Double) {
+        // Now's name goes under its star, the next star's over it (docs/design/booth.md, v3). A name under a
+        // star that would reach the band's last 12pt, over the cue sheet's type, goes over its star instead.
+        // Grown names (docs/design/map-larger-text.md) are wider, and take two lines before they'd be cut; one
+        // that won't go in two isn't drawn.
+        let grown = input.nameSize > Self.nameSize
+        var requestStops: [Int] = []
+        func label(_ index: Int, title: String, below: Bool) {
             let point = scene.positions[index]
-            let width = min(190, max(0, 2 * min(point.x - 4, input.size.width - point.x - 4)))
+            let room = max(0, 2 * min(point.x - 4, input.size.width - point.x - 4))
+            var width = min(190, room)
+            var height = 16.0
+            var text: String?
+            if grown {
+                let font = StarMapFont.systemFont(ofSize: input.nameSize, weight: .medium)
+                func measure(_ string: String) -> Double {
+                    let w = NSAttributedString(string: string, attributes: [.font: font])
+                        .boundingRect(
+                            with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
+                            options: [.usesLineFragmentOrigin], context: nil
+                        )
+                        .width
+                    return Double(ceil(w) + 1)
+                }
+                let widest = min(190 * input.nameSize / Self.nameSize, room)
+                guard let set = NetworkLabels.lines(title, width: widest, measure: measure) else { return }
+                width = set.width
+                height = ceil(Double(set.lines.count) * StarMapFont.lineHeight(font))
+                text = set.lines.joined(separator: "\n")
+            }
+            // Over the star: its foot 14pt over the star's middle, or over the request mark when there's one.
+            let isRequest = requestStops.contains(index)
+            let overFoot = isRequest ? Self.markLift(input.markSize) + input.markSize * 0.6 + 2 : 14
+            let under = 17.0
+            let goesOver = !below || point.y + under + height > input.size.height - 12
             scene.labels.append(.init(
                 index: index,
-                spot: LabelSpot(offset: CGPoint(x: -width / 2, y: offset), size: CGSize(width: width, height: 16), alignment: .center),
+                spot: LabelSpot(
+                    offset: CGPoint(x: -width / 2, y: goesOver ? -overFoot - height : under),
+                    size: CGSize(width: width, height: height), alignment: .center, text: text
+                ),
                 alpha: 1
             ))
             titles[index] = title
         }
 
         let trail = Array(input.night.played.suffix(4))
-        var requestStops: [Int] = []
         for (index, entry) in trail.enumerated() {
             let back = trail.count - 1 - index
             let edge = index > 0 ? library.graph.bestEdge(from: trail[index - 1].songID, to: entry.songID) : nil
@@ -170,13 +236,13 @@ struct BoothMapBand: View {
         }
         scene.routeProgress = Double(trail.count - 1)
         let current = trail.count - 1
-        if let song = library.song(now.songID) { label(current, title: song.display.title, offset: 17) }
+        if let song = library.song(now.songID) { label(current, title: song.display.title, below: true) }
 
         var nextIndex: Int?
         if let next = input.night.upNext, let song = library.song(next.songID) {
             let star = add(song.id, x: 290, y: 104, links: 2, key: input.plan.upNextLink?.nextKey)
             line(from: current, to: star, link: input.plan.upNextLink, style: .solid, alpha: 0.9)
-            label(star, title: song.display.title, offset: -30)
+            label(star, title: song.display.title, below: false)
             nextIndex = star
         }
 
@@ -227,7 +293,10 @@ struct BoothMapBand: View {
                 rb: scene.looks[next].magnitude.coreDiameter / 2 * scene.starScale
             )
         }
-        return Chart(now: now, scene: scene, titles: titles, requestStops: requestStops, hop: hop)
+        return Chart(
+            now: now, scene: scene, titles: titles, requestStops: requestStops, hop: hop, nameSize: input.nameSize,
+            markSize: input.markSize
+        )
     }
 }
 
