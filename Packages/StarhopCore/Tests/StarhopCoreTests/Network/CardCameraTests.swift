@@ -1,0 +1,134 @@
+import Testing
+import StarhopCore
+
+/// A card's camera (docs/design/share-card.md and pair-card.md, The map band). The pairs are the demo store's, as
+/// `-StarhopPairCard` frames them on starhop-phone (2026-12-01): each star's layout position and its name's width
+/// at 1x, first song first, and the sky's usual zoom for the two. Every one of these questions takes two lines, so
+/// the band runs from 152 pt to 24 pt above the verdict's cap top.
+@Suite("A card's camera")
+struct CardCameraTests {
+    struct Pair: CustomTestStringConvertible, Sendable {
+        let title: String
+        let usual: Double
+        let names: [CardCamera.Name]
+
+        var testDescription: String { title }
+
+        var box: MapRect {
+            let xs = names.map(\.star.x), ys = names.map(\.star.y)
+            return MapRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+        }
+
+        init(_ title: String, usual: Double, _ a: (Double, Double, Double), _ b: (Double, Double, Double)) {
+            self.title = title
+            self.usual = usual
+            names = [a, b].map { CardCamera.Name(star: MapPoint(x: $0.0, y: $0.1), width: $0.2) }
+        }
+    }
+
+    static let band = MapRect(x: 0, y: 152, width: 360, height: 220.0439)
+    static let margin = 22.0
+
+    /// Far pairs the art director's gate caught running out of the band at the share card's 0.65x floor (2026-12-01):
+    /// "Holiday Mode" on "Hard", "Parking Lot Prom" on "Needs a trick".
+    static let farPairs = [
+        Pair("Bis die Sonne kommt into Satellite Hearts", usual: 0.911782,
+             (60.260352, -395.470096, 114), (-97.259153, 124.390856, 84)),
+        Pair("Copper Sun into Holiday Mode", usual: 0.635391,
+             (352.563762, -128.603638, 65), (12.615730, 491.864854, 75)),
+        Pair("Parking Lot Prom into Saltwater Radio", usual: 1.5,
+             (-227.947759, 196.347595, 93), (-137.796427, -104.438150, 86)),
+    ]
+
+    static let glasshouse = Pair(
+        "Glasshouse into Low Orbit", usual: 1.5, (251.455822, 81.316023, 64), (122.762638, 91.308500, 53)
+    )
+    static let tidewater = Pair(
+        "Tidewater into Night Ferry", usual: 1.328215, (355.994804, 27.359330, 55), (193.370538, 182.826336, 62)
+    )
+
+    private static func frame(_ pair: Pair, pairCard: Bool = true) -> CardCamera.Framing {
+        CardCamera.frame(
+            box: pair.box, usual: pair.usual, names: pair.names, band: band, margin: margin,
+            zoomsOutFreely: pairCard, namesKeepSize: pairCard
+        )
+    }
+
+    /// Whether, at `framing`, the stars sit 30 pt in from the band's sides and 24 pt from its top and bottom, and
+    /// the names, as drawn (`nameScale` times the card's zoom), between the card's margins.
+    private static func fits(_ pair: Pair, _ framing: CardCamera.Framing) -> Bool {
+        let slack = 1e-9
+        return pair.names.allSatisfy { name in
+            let x = band.midX + framing.scale * pair.usual * (name.star.x - framing.center.x)
+            let y = band.midY + framing.scale * pair.usual * (name.star.y - framing.center.y)
+            let half = name.width * framing.scale * framing.nameScale / 2
+            return x >= band.minX + 30 - slack && x <= band.maxX - 30 + slack
+                && y >= band.minY + 24 - slack && y <= band.maxY - 24 + slack
+                && x - half >= band.minX + margin - slack && x + half <= band.maxX - margin + slack
+        }
+    }
+
+    /// Whether the stars' spread and the names' extent, the names at 1x, still fit the band at `scale`, wherever
+    /// the camera puts them.
+    private static func spansFit(_ pair: Pair, scale: Double) -> Bool {
+        let xs = pair.names.map { scale * pair.usual * $0.star.x }
+        let left = zip(xs, pair.names).map { $0 - $1.width / 2 }.min()!
+        let right = zip(xs, pair.names).map { $0 + $1.width / 2 }.max()!
+        return scale * pair.usual * pair.box.width <= band.width - 60
+            && scale * pair.usual * pair.box.height <= band.height - 48
+            && right - left <= band.width - 2 * margin
+    }
+
+    @Test("At the share card's 0.65x floor a far pair's stars run out of the band", arguments: farPairs)
+    func floorOverflows(_ pair: Pair) {
+        let framing = Self.frame(pair, pairCard: false)
+        #expect(framing.scale == CardCamera.minimumScale)
+        #expect(framing.nameScale == 1)
+        #expect(!Self.fits(pair, framing))
+    }
+
+    @Test("The pair card zooms a far pair out until both stars and both names, at 1x, sit inside the band", arguments: farPairs)
+    func farPairFits(_ pair: Pair) {
+        let framing = Self.frame(pair)
+        #expect(framing.scale < CardCamera.minimumScale)
+        // The names are drawn at 1 ÷ the zoom in the chart's units: 11 pt on the card.
+        #expect(abs(framing.scale * framing.nameScale - 1) < 1e-12)
+        #expect(Self.fits(pair, framing))
+        // And no farther out than it takes.
+        #expect(Self.spansFit(pair, scale: framing.scale))
+        #expect(!Self.spansFit(pair, scale: framing.scale * 1.001))
+    }
+
+    @Test("A near pair frames as before: 1.2x, its names zooming with it")
+    func nearPair() {
+        let pair = Self.glasshouse
+        let framing = Self.frame(pair)
+        #expect(framing.scale == CardCamera.maximumScale)
+        #expect(framing.nameScale == 1)
+        #expect(framing == Self.frame(pair, pairCard: false))
+        #expect(Self.fits(pair, framing))
+    }
+
+    @Test("A pair its stars hold between 0.65x and 1x keeps its zoom; only its names come up to 1x")
+    func namesComeUpToOneX() {
+        let pair = Self.tidewater
+        let framing = Self.frame(pair)
+        let before = Self.frame(pair, pairCard: false)
+        #expect(before.scale > CardCamera.minimumScale && before.scale < 1)
+        #expect(framing.scale == before.scale)
+        #expect(abs(framing.nameScale - 1 / framing.scale) < 1e-12)
+        #expect(Self.fits(pair, framing))
+    }
+
+    @Test("Without names it frames the stars alone, between the floor and 1.2x")
+    func noNames() {
+        let pair = Self.farPairs[2]
+        let framing = CardCamera.frame(
+            box: pair.box, usual: pair.usual, names: [], band: Self.band, margin: Self.margin, zoomsOutFreely: true,
+            namesKeepSize: true
+        )
+        #expect(framing.nameScale == 1)
+        #expect(framing.center == pair.box.center)
+        #expect(abs(framing.scale * pair.usual * pair.box.height - (Self.band.height - 48)) < 1e-9)
+    }
+}
