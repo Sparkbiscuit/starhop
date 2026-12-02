@@ -200,11 +200,14 @@ final class JotAnywhereTests: StarhopUITestCase {
                     return !row.exists || row.frame.minY > bottom - 20
                 }
                 for _ in 0..<14 where below() {
+                    // From inside the list, between the Into field and the keyboard (whose bar sits above its frame).
                     let keyboard = into.keyboards.firstMatch
-                    let bottom = keyboard.exists ? keyboard.frame.minY : into.windows.firstMatch.frame.height * 0.8
+                    let bottom = keyboard.exists ? keyboard.frame.minY - 50 : into.windows.firstMatch.frame.height * 0.8
+                    let field = byID(into, "jot.into")
+                    let y = field.exists ? min(bottom, field.frame.maxY + 110) : bottom
                     let origin = into.coordinate(withNormalizedOffset: .zero)
-                    let start = origin.withOffset(CGVector(dx: into.frame.width / 2, dy: bottom - 30))
-                    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -110)))
+                    let start = origin.withOffset(CGVector(dx: into.frame.width / 2, dy: y))
+                    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -100)))
                     pause(0.6)
                 }
                 XCTAssertTrue(row.exists, "a row reading “\(text)” in Into's list (\(name))")

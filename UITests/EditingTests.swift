@@ -47,8 +47,15 @@ final class EditingTests: StarhopUITestCase {
             let into = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.glasshouse + ", ")).firstMatch
             XCTAssertTrue(from.exists && into.exists, "both ends of the header")
             let window = app.windows.firstMatch.frame
-            XCTAssertTrue(window.contains(from.frame) && window.contains(into.frame), "both ends whole on screen: \(from.frame), \(into.frame)")
+            XCTAssertTrue(window.contains(from.frame), "From's end whole on screen: \(from.frame)")
             attachShot("whole-names-transition-\(name)")
+            // Stacked at the larger sizes, Into's end can sit below the fold until the editor scrolls.
+            if !window.contains(into.frame) {
+                scrollIntoView(app, into, "Into's end of the header (\(name))")
+                attachShot("whole-names-transition-\(name)-into")
+            }
+            XCTAssertTrue(window.contains(into.frame), "Into's end whole on screen: \(into.frame)")
+            try assertNamesWhole(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "the header's Into (\(name))")
             app.terminate()
         }
     }
