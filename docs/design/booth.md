@@ -326,6 +326,17 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### The recheck, round 3 (2026-12-01, night): Booth v3.1 passes
+
+**Verdict: pass.** With round 2's sidebar and long titles, every fix from v3.1's gate is seen working. Booth v3.1 is cleared for 1.0.1.
+
+Shots in the art director's worktree, `build/gate-101/shots-fix3/`, from release-1.0.1 at ec0d040 on the demo library, shot with `Tools/promo/review/gate-shots.sh` (routes `build/gate-101/recheck3.txt`, `recheck3-duo.txt`), which waits for the demo library before the first shot.
+
+- **"Lemonade Lido" whole on the 17 Pro** (`phone-upnext.png`): passes. "Night Ferry", "Tidewater" and "Lemonade Lido" each on one line at full size; the round 2 miss was the empty first launch, not Booth.
+- **The Duo flat** (`duo-flat.png`, the inner screen, 2853 × 2007): passes. "Night Ferry" and "Tidewater" on one line, "Lemonade / Lido" broken at the space, no word split anywhere (round 1's "Tidewate / r" is gone). The Duo was opened with the simulator tool's `set_posture` first and closed again after; its screenshot needs `--display=3`, the inner screen (gate-shots.sh does it). Up Next's note doesn't show at this height, as in rounds 1 and 2.
+- **The long set on the 17 Pro** (`phone-long.png`): as round 2, "Slow Motion Su…" and "Spätkauf Roma…" cut at full size because they don't fit even at 85%. The rule as built.
+- **Polish, later:** on the phone, the lit line into Now's star runs under the start of its name on the band ("Paper Lanterns"). Into art-gaps.md.
+
 ### The recheck, round 2 (2026-12-01, night), part done
 
 Shots in the art director's worktree, `build/gate-101/shots-fix2/`, from release-1.0.1 at ec0d040 (82612a9's fixes, c2bd794 and 504d574) on the demo library. The lead asked for a hold partway, so the round stopped. **Verdict so far: the sidebar passes and the phone's long titles follow the rule. The Duo flat and "Lemonade Lido" on the 17 Pro are still owed.**

@@ -9,7 +9,9 @@
 #
 # device is phone (starhop-shots, the 17 Pro), max (starhop-shots-max), ipad (starhop-ipad13, 27.2), ipad11
 # (starhop-ipad, 26.5) or duo (starhop-duo). Each simulator shoots in the orientation and posture it was left in:
-# turn it first with the iOS Simulator tool (rotate, set_posture) and check the sizes this prints.
+# turn it first with the iOS Simulator tool (rotate, set_posture) and check the sizes this prints. The Duo has two
+# displays, so its screenshot names one: DUO_DISPLAY=3 (the inner screen, 2007x2853, open or half open; the default)
+# or 1 (the outer, 1398x2034, closed). `xcrun simctl io <udid> screenshot x.png` with no display lists them.
 #
 # It uses CHECKOUT's Tools/storeshots/lib.sh: the shared lock (build/shots.lock in the main checkout, one device
 # at a time), booting and holding the simulator, the demo library and covers. It doesn't build: build the checkout
@@ -71,7 +73,8 @@ for device in "${devices[@]}"; do
     tmo 30 xcrun simctl terminate "$udid" "$ss_bundle" >/dev/null 2>&1 || true
     tmo 60 xcrun simctl launch "$udid" "$ss_bundle" "${common[@]}" ${words[@]+"${words[@]}"} >/dev/null
     sleep "$wait"
-    tmo 60 xcrun simctl io "$udid" screenshot "$png" >/dev/null 2>&1
+    display=(); [[ $device == duo ]] && display=(--display="${DUO_DISPLAY:-3}")
+    tmo 60 xcrun simctl io "$udid" screenshot ${display[@]+"${display[@]}"} "$png" >/dev/null 2>&1
     tmo 30 xcrun simctl terminate "$udid" "$ss_bundle" >/dev/null 2>&1 || true
     if [[ -s $png ]]; then
       echo "$png $(sips -g pixelWidth -g pixelHeight "$png" | awk '/pixelWidth/{w=$2} /pixelHeight/{h=$2} END{print w"x"h}')"
