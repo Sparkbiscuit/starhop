@@ -276,7 +276,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 
 | Piece | What's owed |
 |---|---|
-| Social still and cover | Re-rendered 2026-12-01 in Starhop Semibold with the comet. The reshoot is owed before he sees them: the screen on the sky with no phone body or status bar, and the truncated labels (ad-handoff.md 1 and 2). |
+| Social still and cover | Redrawn after the 1.0.1 build lands (art director's call, 2026-12-01 night). The old pair puts a phone-shaped screen with its status bar on the sky, and its route raw cuts labels ("Bis die Sonne k…", labels sliced by the nameplate). Nick's rule for social is no phone screens at all, so the redo has no screen: the Star Map's own render (SkyBanner) with the route lit, names only on the path's stars and the lane as the share card draws it, on the sky, the caption straight on the picture; the cover adds the lockup. From main's build, since the share card's second pass touches the renderer. |
 | Social cut (9:16, 24.9 s) | The final render runs on the PC tonight (video.md, The PC render); then it goes to him. |
 
 **Settled**
