@@ -95,10 +95,8 @@ The latest state; 3.1 onwards is the first art director's account, kept for its 
 - **Booth v3.1: passed** (booth.md, "The recheck, round 3", af2a9cd). The Duo's screenshot needs `--display=3`.
 - **The App Previews: done** (826a0f2, filed in `docs/marketing/store/video/`). Nick asked for more motion design, then go; the lead uploads them.
 - **The Mac's six store frames: shot** from d532254 while Nick's Mac was free (`.claude/worktrees/ad-mac/build/storeshots/raw/mac/`), not yet composed. The demo's four long titles were shortened (5de3b91) because Keys cut them; reshoot nothing on the Mac unless a frame fails composing.
-- **The share card:** the spec revised (94dd209, cb6cc1c); Codex's second pass (the lane at 3, ink2, the sky stack at zoom 1 rendered at 3 x k, plus the lead's review fixes) lands on main, then the gate is mine through the Debug flag.
-- **Before the store shoot:** SSIM main against ec0d040 (`build/gate-101/ssim/`, baselines shot: phone sky, route, onesong, keys, booth; max and ipad booth-take; ipad route). The lead's Booth fix touches BoothMapBand's labels.
-- **The store screenshots and Frame B:** shoot iPhone and iPad from main once the card lands. The Mac needs Nick's Mac unlocked for 15 minutes; if not before submission, the Mac keeps 1.0's frames.
-- **The social still and cover:** redrawn with no screen (promo.md): SkyBanner's lit route on the sky, from main's build.
+- **The share card: passed** (share-card.md, "The gate"); its fixes landed at 0004344, and 40391ef keeps paths at the 0.65x floor.
+- **The store screenshots, Frame B and the social pair: passed and with Nick** (2026-12-01, late night; sheets in `build/nick-review/1.0.1/`). Composed in `build/storeshots/out/` (iPhone 6.3 and 6.9, iPad 13, Mac); the lead uploads on his yes. Owed: the iPad's 03-set again once the favourite heart is on main (rating-mark.md, the star means the rating only).
 - **take.sh's throwaway wait,** 8 s to 15, once take.sh is on main (it's mine; the lead merges).
 
 ### 3.1 Tonight's state (2026-12-01, night)

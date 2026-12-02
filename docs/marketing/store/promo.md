@@ -268,7 +268,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 | Piece | Where it stands |
 |---|---|
 | Purchases, retention image, Header and Search Results | Nick's yes; the lead uploads them. |
-| Store screenshots, Frame B, storyboards v3 | Nick's yes; recaptured, shot and produced on 1.0.1 (Frame B as the Product Page Optimization test). |
+| Store screenshots, Frame B, storyboards v3 | Recaptured on 1.0.1 and passed the gate (2026-12-01, late night); the new set is with Nick for his yes before upload. Frame B is `ppo/`. |
 | App Previews (iPhone, iPad) | Done: Nick asked for more motion design, then go; the motion pass passed the gate and is filed in `video/`. The lead uploads them. |
 | The share card | Spec and mocks done (docs/design/share-card.md); Codex built it; the gate runs on the real build once it's on main. |
 
@@ -276,7 +276,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 
 | Piece | What's owed |
 |---|---|
-| Social still and cover | Redrawn after the 1.0.1 build lands (art director's call, 2026-12-01 night). The old pair puts a phone-shaped screen with its status bar on the sky, and its route raw cuts labels ("Bis die Sonne k…", labels sliced by the nameplate). Nick's rule for social is no phone screens at all, so the redo has no screen: the Star Map's own render (SkyBanner) with the route lit, names only on the path's stars and the lane as the share card draws it, on the sky, the caption straight on the picture; the cover adds the lockup. From main's build, since the share card's second pass touches the renderer. |
+| Social still and cover | Redrawn and passed (e1a7358): the Star Map's own render, the route lit with only its names, the caption in clear night above, no phone screen. With Nick for his yes. |
 | Social cut (9:16, 24.9 s) | The final render runs on the PC tonight (video.md, The PC render); then it goes to him. |
 
 **Settled**
