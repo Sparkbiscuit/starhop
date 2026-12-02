@@ -52,7 +52,7 @@ Apple: nearly 65% of downloads happen right after a search. The page is the only
 - **Product Page Optimization:** the Frame B test Nick approved starts with 1.0.1, 30 days.
 - **Promotional text** rotates (app-store/listing.md has launch, New Year's Eve and semester versions).
 - **Ratings:** the in-app prompt already waits for a good moment (research/06). Nick personally asks the first real users, his DJ friends included, to rate honestly, with nothing in return. Target: 10 ratings averaging 4.5+ in 30 days.
-- **Student offer:** the public `STUDENT` code, live since Dec 1: "Two weeks free, then $14.99 for your first year" (Pro Yearly, about half price). In bios, captions and, after Nick's yes on the deploy, the site, instead of emailing support. Redeem link and terms: operations.md.
+- **Student offer:** the public `STUDENT` code, live since Dec 1: "Two weeks free, then $14.99 for your first year" (Pro Yearly, about half price). In bios, captions and on the site (live Dec 1), instead of emailing support. Redeem link and terms: operations.md.
 - **Featuring:** after Dec 8 to 15, nominate the 1.0.1 update (or the January update) two or more weeks ahead, with the student-developer angle, the Star Map, iPad and Mac, and accessibility.
 
 ### 5.2 Nick's short videos (rank 2; $0; about 15 minutes of his time a week, an hour if on camera)
