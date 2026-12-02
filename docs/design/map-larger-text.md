@@ -75,4 +75,7 @@ The share card's set framed about 70% of its 1.0.1 size at the default size, so 
   - The share card's set is back to its gated size: a nameless card keeps no room for names.
   - Booth still to fix: "8 bars" never breaks between the number and its unit, and at accessibility sizes Up Next gives up its last line whole rather than drawing it half inside the fade above the fader.
 - **Booth at main e31e308: passes, and with it the whole spec.** "8 bars" holds together. At accessibility sizes Up Next gives up whole lines (the note, then the technique and star) and ends clear of the fade; only the options pass under it. Larger Text waits only on the VoiceOver walk.
-
+- **The card-names gate (2026-12-02, at main 6ad4b04c): the nameplate passes on iOS 26.5.**
+  - Docked, the key and BPM ride in the artwork row, so the 44-character title fits at AX5 without scrolling.
+  - The 70 scrolls, its words fading over their last 24 pt at the fold, and at the top once scrolled. The system's soft edge drew nothing there on 26.5, so our own fade does it.
+  - The iOS 27.2 shots (ui-ios27/) are the last look, in case the system edge and the fade stack there.

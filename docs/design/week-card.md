@@ -86,3 +86,4 @@ At main a53e960 (ad-m3/build/gate-11/m/wk-*). The layout passes: title, dates, t
 - **The re-gate at main ec0b1b2: passes.** The sky's dust never draws finer than on a route card, so a whole-library sky keeps its ground. Names take two lines, never "…". The best mix's names are at 1× (11 pt). A long best mix lifts the count, at least 24 pt clear of the footer. The demo flag moves the demo's dates up to the card's day.
 
 - **The card-names gate at main e3ffeb3e: the best-mix line passes, the sky's names change.** Two 45s go in three lines a point smaller. Two wide 45s take four lines at 15 pt, 24 pt clear of "Made with". A pair past five lines leaves the line out whole, with the stars lit. On the sky, the best mix is named only when each name fits one line (Names, above).
+- **The re-gate at main 6ad4b04c: passes.** week-44 and week-45-45-four-lines leave the names off the sky; the best-mix line names both songs whole.

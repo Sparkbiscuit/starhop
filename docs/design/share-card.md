@@ -153,3 +153,12 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `
 - Universal links, so a shared path opens in Starhop or the App Store.
 - A share from the Star Map's own lit path.
 - The Wheel arrangement as a choice.
+
+**The card-names gate (2026-12-02, at main 6ad4b04c): passes, with one change to the path rows' leading.**
+- A path's title wraps after " to " (the 44 at the end takes three lines); the 44 to the 50 reads "Find a Path".
+- Rows wrap under themselves, and a long set ends after its last whole row with "and 5 more".
+- The lead's three calls, all accepted:
+  - **The 160 pt floor** only limits the room wrapped rows take. A long set under a two-line name keeps its 139 pt band and its rows, as before.
+  - **A chain** (a path saved under its own name) wraps like a set's name; only Find a Path's own title falls back to "Find a Path".
+  - **A row title past three lines** takes the lines it needs. The floor and "and N more" still bound the list.
+- **The change: a path row's own second and third lines sit at 22 pt** (the 17 pt type's leading), not the 28 pt between rows, so a wrapped title reads as one row and not two. Set rows keep 15 pt, already their type's leading. Re-gate: path-44-middle and path-find-a-path.
