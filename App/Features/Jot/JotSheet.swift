@@ -178,24 +178,28 @@ struct JotSheet: View {
             }
         }
     }
-    #endif
 
-    /// The fields take the height of the songs, reason and controls and scroll when they outgrow the sheet.
-    /// Matches use the space below the fields.
+    /// The fields first, the results below in what's left: an even split squeezed a heard pair's footnotes
+    /// into the hop (usability, Listen). At accessibility sizes a heard pair, its footnotes and the details
+    /// outgrow the sheet (the song lines wrap, JotChip), so the fields scroll, as tall as they are until the sheet
+    /// has no more room.
+    @ViewBuilder
     private var fieldsArea: some View {
-        HuggingScroll {
-            ScrollView {
-                fields
-                    .padding(.horizontal, 16)
-                    #if os(iOS)
-                    .padding(.top, 8)
-                    #endif
-                    .padding(.bottom, 12)
+        let padded = fields
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+        if dynamicTypeSize.isAccessibilitySize {
+            HuggingScroll {
+                ScrollView { padded }
+                    .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .layoutPriority(1)
+        } else {
+            padded.layoutPriority(1)
         }
-        .layoutPriority(1)
     }
+    #endif
 
     // MARK: - Mac
 
@@ -209,7 +213,10 @@ struct JotSheet: View {
                 .padding(.top, 16)
                 .padding(.bottom, 10)
                 .accessibilityAddTraits(.isHeader)
-            fieldsArea
+            fields
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+                .layoutPriority(1)
             Divider()
             results(rows)
             Divider()
@@ -694,7 +701,8 @@ struct JotSheet: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let mixCheck {
-                MixCheckSummary(result: mixCheck.result, from: mixCheck.from, to: mixCheck.into)
+                // The sheet has room for up to three lines of reason clauses.
+                MixCheckSummary(result: mixCheck.result, from: mixCheck.from, to: mixCheck.into, lines: 3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("jot.mixCheck")
             }
@@ -1594,8 +1602,9 @@ private struct JotKeyMenu: View {
     }
 }
 
-/// A scroll view as tall as its content, capped by the space it's offered (`JotSheet.fieldsArea`).
-/// Sized in the layout pass so a change of text size never meets a stale height.
+/// A scroll view as tall as its content, or as tall as the room it's offered when that's less: the fields at
+/// accessibility sizes (`JotSheet.fieldsArea`). Sized in the layout pass, so a change of text size never
+/// meets a stale height.
 private struct HuggingScroll: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let scroll = subviews.first else { return .zero }

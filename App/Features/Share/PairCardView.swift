@@ -67,31 +67,12 @@ struct PairCardLayout {
     /// order while three lines hold. A clause that doesn't fit is left out whole and the next one tried, so
     /// nothing is cut and there's never an ellipsis. Its first letter is a capital: the line stands on its own.
     static func reason(_ reasons: [String], basis: [String], font: Any) -> [String] {
-        // The lines with `head`, then `tail`, or nil when they take more than three.
-        func set(_ head: [String], _ tail: [String]) -> [String]? {
-            let line = (head + tail).joined(separator: ", ")
-            return CardText.wrapped(line.prefix(1).uppercased() + line.dropFirst(), font: font, limit: reasonLimit)
+        for clauses in ReasonClauseSelection.candidates(reasons: reasons, basis: basis) {
+            let line = clauses.joined(separator: ", ")
+            let sentence = line.prefix(1).uppercased() + line.dropFirst()
+            if let lines = CardText.wrapped(sentence, font: font, limit: reasonLimit) { return lines }
         }
-        var head: [String] = []
-        var tail: [String] = []
-        var lines: [String] = []
-        // The opening clause, then the basis, each only if it fits whole (both always do but for a title that
-        // takes lines on its own); then the rest in their order, each that still fits.
-        if let opening = reasons.first, let next = set([opening], []) {
-            head = [opening]
-            lines = next
-        }
-        for clause in basis {
-            guard let next = set(head, tail + [clause]) else { continue }
-            tail.append(clause)
-            lines = next
-        }
-        for clause in reasons.dropFirst() {
-            guard let next = set(head + [clause], tail) else { continue }
-            head.append(clause)
-            lines = next
-        }
-        return lines
+        return []
     }
 }
 

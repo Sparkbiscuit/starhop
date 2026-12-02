@@ -196,7 +196,8 @@ struct SetTransitionRow: View {
         }
     }
 
-    /// The band's word and Save Transition lead the row, with the full reason in `ink2` below them.
+    /// The band's word and Save Transition lead the row, with up to two lines of whole reason clauses
+    /// below them (three at accessibility sizes).
     /// Save Transition goes under the band word when the two no longer fit side by side.
     private func unsaved(_ result: MixCheckResult, line: Line) -> some View {
         let large = dynamicTypeSize.isAccessibilitySize
@@ -214,13 +215,10 @@ struct SetTransitionRow: View {
                         save
                     }
                 }
-                let reason = Self.sentence(MixCheckText.reason(result, from: line.from, to: line.to))
-                if !reason.isEmpty {
-                    Text(verbatim: reason)
-                        .font(.footnote)
+                let clauses = MixCheckText.reasonClauses(result, from: line.from, to: line.to)
+                if !clauses.all.isEmpty {
+                    MixCheckReason(clauses: clauses, lines: large ? 3 : 2)
                         .setSecondaryText()
-                        .lineLimit(nil)
-                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -239,11 +237,6 @@ struct SetTransitionRow: View {
                 .lineLimit(nil)
                 .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
         }
-    }
-
-    /// The reason on a line of its own starts as a sentence does: "Ride the pitch, 112 to 118 BPM".
-    private static func sentence(_ words: String) -> String {
-        words.prefix(1).uppercased() + words.dropFirst()
     }
 
     /// Accessibility sizes: the relation and rating, then the technique and note, or Save Transition, on a

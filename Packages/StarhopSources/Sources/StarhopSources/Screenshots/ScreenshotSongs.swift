@@ -13,13 +13,13 @@ public struct ScreenshotSong: Sendable, Hashable {
     public var screenshot: Int
     /// The row was one line, "A - B", which a DJ writes either way round.
     public var mayBeReversed: Bool
+    var isNoteLink = false
 
     /// The review should flag it: Vision wasn't sure, or the row is missing something.
     public var isDoubtful: Bool { confidence < ScreenshotRows.doubtfulBelow }
 
-    /// "Title - Artist", or the title alone: what Paste Notes reads as one song, with nothing in it that
-    /// Paste Notes reads as a link or a mashup (`PasteLine`).
-    public var line: String { PasteLine.song(title: title, artist: artist) }
+    /// The original link line, or the title and artist written as a single song for Paste Notes.
+    public var line: String { isNoteLink ? title : PasteLine.song(title: title, artist: artist) }
 
     /// `line` with the BPM and key after it in parentheses, "Title - Artist (124 BPM, 8A)": Paste Notes keeps
     /// a parenthetical after a song as a note, as it keeps "(in Gflat)".
@@ -58,7 +58,7 @@ public struct ScreenshotSongs: Sendable, Hashable {
             let incoming = rows.map { row in
                 ScreenshotSong(
                     title: row.title, artist: row.artist, bpm: row.bpm, key: row.key, confidence: row.confidence,
-                    screenshot: index, mayBeReversed: row.mayBeReversed
+                    screenshot: index, mayBeReversed: row.mayBeReversed, isNoteLink: row.isNoteLink
                 )
             }
             let overlap = Self.overlap(songs, incoming)
@@ -85,6 +85,7 @@ public struct ScreenshotSongs: Sendable, Hashable {
     }
 
     static func same(_ a: ScreenshotSong, _ b: ScreenshotSong) -> Bool {
+        guard a.isNoteLink == b.isNoteLink else { return false }
         let titleA = ScreenshotText.folded(a.title), titleB = ScreenshotText.folded(b.title)
         guard similar(titleA, titleB) || (titleA.count >= 6 && titleB.count >= 6 && (titleA.hasPrefix(titleB) || titleB.hasPrefix(titleA)))
         else { return false }
@@ -106,41 +107,27 @@ public struct ScreenshotSongs: Sendable, Hashable {
         return b.confidence > a.confidence ? b : a
     }
 
-    /// The lines for Paste Notes' text, one song a line, each with its BPM and key note when it has one.
+    /// Lines for Paste Notes' text, including explicit links and BPM and key notes from song rows.
     public var text: String {
         songs.map(\.noteLine).joined(separator: "\n")
     }
 
-    /// The songs as Paste Notes' parse: one reference a song, in order, each line read by `NotesParser`
-    /// on its own (so a list's first song isn't taken for a note's title, and "Night Bus" and "Night Bus
-    /// Home" stay two songs). With `linkInOrder`, each song links to the next as an idea (a tentative
-    /// transition), carrying the BPM and key note of the song it goes into.
+    /// Parse each row on its own so list titles and prefix matching don't swallow songs.
+    /// With `linkInOrder`, add tentative links between successive songs that have no explicit link between them.
     public func parsedNotes(linkInOrder: Bool) -> ParsedNotes {
-        var refs: [ParsedNotes.Reference] = []
-        var notes: [String?] = []
-        var seen: [String: Int] = [:]
-        for song in songs {
-            guard let parsed = NotesParser.parse(notes: [song.line]).refs.first else { continue }
-            // The same song twice in a list is one song, as in a paste.
-            let key = TextNormalizer.normalize(parsed.query)
-            if seen[key] != nil { continue }
-            seen[key] = refs.count
-            refs.append(ParsedNotes.Reference(
-                id: "r\(refs.count)", raw: parsed.raw, query: parsed.query, titleHint: parsed.titleHint,
-                artistHint: parsed.artistHint, note: 0, line: refs.count, hintsMayBeReversed: parsed.hintsMayBeReversed
+        let parsed = NotesParser.parse(notes: songs.map(\.line))
+        guard linkInOrder else { return parsed }
+
+        let explicitPairs = Set(parsed.links.map { [$0.from, $0.to] })
+        var links = parsed.links
+        for (from, to) in zip(parsed.refs, parsed.refs.dropFirst()) {
+            guard !explicitPairs.contains([from.id, to.id]) else { continue }
+            links.append(ParsedNotes.Link(
+                id: "l-order-\(to.id)", from: from.id, to: to.id, kind: .transition, rating: 0, fires: 0,
+                notes: songs[to.note].note.map { [.text($0)] } ?? [], tentative: true
             ))
-            notes.append(song.note)
         }
-        var links: [ParsedNotes.Link] = []
-        if linkInOrder {
-            for i in refs.indices.dropFirst() {
-                links.append(ParsedNotes.Link(
-                    id: "l\(links.count)", from: refs[i - 1].id, to: refs[i].id, kind: .transition, rating: 0, fires: 0,
-                    notes: notes[i].map { [.text($0)] } ?? [], tentative: true
-                ))
-            }
-        }
-        return ParsedNotes(refs: refs, links: links, skipped: [])
+        return ParsedNotes(refs: parsed.refs, links: links, skipped: parsed.skipped)
     }
 }
 

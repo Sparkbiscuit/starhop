@@ -92,6 +92,24 @@ struct ScreenshotReaderTests {
         }
     }
 
+    @Test("The mixes fixture reaches Transitions even with Link Them in Order off")
+    func readsExplicitLinks() async throws {
+        let fixture = try #require(try Self.fixtures().first { $0.name == "notes-iphone-mixes" })
+        let (_, songs) = try await Self.score(fixture)
+        #expect(songs.songs.map(\.line) == fixture.rows.map(\.line))
+        let parsed = songs.parsedNotes(linkInOrder: false)
+        #expect(parsed.links.count == fixture.rows.count)
+        #expect(parsed.links.allSatisfy { $0.kind == .transition })
+    }
+
+    @Test("The numbered tracklist fixture keeps each title and artist separate")
+    func readsTracklistArtists() async throws {
+        let fixture = try #require(try Self.fixtures().first { $0.name == "tracklist-title-over-artist" })
+        let (_, songs) = try await Self.score(fixture)
+        #expect(songs.songs.map(\.line) == fixture.rows.map(\.line))
+        #expect(songs.parsedNotes(linkInOrder: false).links.isEmpty)
+    }
+
     static func table(_ scores: [Score]) -> String {
         var lines = [
             "| Fixture | Rows | Exact | Near | Missed | Junk | BPM | Key | Seconds |",
@@ -282,7 +300,48 @@ struct ScreenshotLineTests {
     }
 
     func lines(_ page: ScreenTextPage) -> [String] {
-        ScreenshotRows.rows(in: page).map { PasteLine.song(title: $0.title, artist: $0.artist) }
+        ScreenshotSongs(pages: [ScreenshotRows.rows(in: page)]).songs.map(\.line)
+    }
+
+    @Test("Numbered mix notes keep the entire link line, even if OCR separates the number or arrow")
+    func numberedMixes() {
+        let screenshot = page([
+            ([("Mixes that worked", 60)], 1),
+            ([("Friday warm-up", 60)], 0.6),
+            ([("1.", 60), ("Overpass > Firelight", 145)], 1),
+            ([("2) Night Ferry -> Sundial (long blend)🔥", 60)], 1),
+            ([("03 Weekender → Satellite Hearts?", 60)], 1),
+            ([("4.", 60), ("Copper Sun", 145), (">", 375), ("Morning Platform", 408)], 1),
+            ([("5. Low Orbit x Last Tram Home", 60)], 1),
+        ])
+        let expected = [
+            "Overpass > Firelight", "Night Ferry -> Sundial (long blend)🔥",
+            "Weekender → Satellite Hearts?", "Copper Sun > Morning Platform", "Low Orbit x Last Tram Home",
+        ]
+        let songs = ScreenshotSongs(pages: [ScreenshotRows.rows(in: screenshot)])
+        #expect(songs.text == expected.joined(separator: "\n"))
+        let parsed = songs.parsedNotes(linkInOrder: false)
+        #expect(parsed.links.map { link in [parsed.ref(link.from)?.raw, parsed.ref(link.to)?.raw] } == [
+            ["Overpass", "Firelight"], ["Night Ferry", "Sundial"], ["Weekender", "Satellite Hearts"],
+            ["Copper Sun", "Morning Platform"], ["Low Orbit", "Last Tram Home"],
+        ])
+        #expect(parsed.links.map(\.kind) == [.transition, .transition, .transition, .transition, .mashup])
+        #expect(parsed.links[1].notes == [.text("long blend")])
+        #expect(parsed.links[1].rating == 1)
+        #expect(parsed.links[2].tentative)
+        let linked = songs.parsedNotes(linkInOrder: true)
+        #expect(Array(linked.links.prefix(parsed.links.count)) == parsed.links)
+        #expect(linked.links.count == parsed.refs.count - 1)
+    }
+
+    @Test("A complete link is its own signal on a short page, while plain words still need one")
+    func shortMixNotes() {
+        #expect(lines(page([([("1. Overpass > Firelight", 60)], 1), ([("2) Night Ferry > Sundial", 60)], 1)])) == [
+            "Overpass > Firelight", "Night Ferry > Sundial",
+        ])
+        #expect(lines(page([([("Something to try", 60)], 1), ([("Firelight » Night Ferry", 60)], 1)])) == [
+            "Firelight » Night Ferry",
+        ])
     }
 
     @Test("Numbered tracks with a duration keep the artist below the title as its own field")
@@ -291,17 +350,19 @@ struct ScreenshotLineTests {
             ([("1", 60), ("Kalimba Rain", 130), ("3:41", 940)], 1),
             ([("Tunde Akin", 130)], 0.6),
             ([("2. Night Bus Home", 60), ("5:48", 940)], 1),
-            ([("Odd Harbour", 130)], 0.6),
+            ([("Odd Harbour x Mira Vale", 130)], 0.6),
             ([("03 Copper Skyline", 60), ("4:05", 940)], 1),
             ([("2 Many DJs", 130)], 0.6),
         ]
         let rows = ScreenshotRows.rows(in: page(tracks, step: 56))
         let songs = ScreenshotSongs(pages: [rows])
         let expected = [
-            "Kalimba Rain - Tunde Akin", "Night Bus Home - Odd Harbour", "Copper Skyline - 2 Many DJs",
+            "Kalimba Rain - Tunde Akin", "Night Bus Home - Odd Harbour & Mira Vale", "Copper Skyline - 2 Many DJs",
         ]
         #expect(songs.songs.map(\.line) == expected)
+        #expect(songs.text == expected.joined(separator: "\n"))
         #expect(songs.parsedNotes(linkInOrder: false).refs.map(\.raw) == expected)
+        #expect(songs.parsedNotes(linkInOrder: false).links.isEmpty)
         #expect(rows.allSatisfy { !$0.mayBeReversed })
         #expect(lines(page(Array(tracks.prefix(2)), step: 56)) == ["Kalimba Rain - Tunde Akin"])
     }

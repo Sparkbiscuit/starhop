@@ -331,15 +331,17 @@ private struct SongTryNext: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
+                            // Two lines for the title beside the key and BPM: in the iPad's inspector one line
+                            // was predicted cut at the larger sizes ("Glass Elevator", the audit, 2026-11-28).
                             Text(verbatim: other.display.title)
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(Color.primary)
+                                .lineLimit(stacked ? nil : 2)
                             Text(verbatim: other.display.artists)
                                 .font(.system(size: artistSize))
                                 .foregroundStyle(Color.ink2)
+                                .lineLimit(stacked ? nil : 1)
                         }
-                        .lineLimit(nil)
-                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if !stacked {
                             SongRowFacts(song: other)
