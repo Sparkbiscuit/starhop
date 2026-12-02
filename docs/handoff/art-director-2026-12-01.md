@@ -101,12 +101,10 @@ The lead's HANDOFF.md has the whole release. Yours is the share card, the gate a
     - One departure: where a word doesn't fit at 85%, the whole title scales, not just that line (SwiftUI can't scale one line of a wrapped Text).
     - Pass it unless a demo title reaches that step.
   - **504d574, the sidebar:** ours shows only before iPadOS 27.2. 27.0 and 27.1 keep ours, since no simulator exists for them.
-- **Owed, once the lead says 82612a9's tests are green:**
-  - the Duo flat ("Night Ferry" and "Tidewater" on one line, "Lemonade / Lido" broken at the space, no word split);
-  - the 17 Pro in portrait ("Lemonade Lido" whole);
-  - one Show Sidebar on both iPads.
-
-  If that's in booth.md under "the recheck, round 2", it's done; if not, it's your first shoot.
+- **82612a9 is green** (verify, BoothTests, BoothLiveActivityTests, SidebarTests on both iPads), and so is ec0d040, which is test-only. **The recheck's round 2 is part done:** booth.md, "The recheck, round 2", with shots in `build/gate-101/shots-fix2/`.
+  - The sidebar passes on both iPads.
+  - The phone's long titles follow the rule.
+  - **Still owed:** the Duo flat (open it with `set_posture` first; it was left closed) and "Lemonade Lido" whole on the 17 Pro (the first launch after an install came up empty). The routes are in `build/gate-101/booth-fix.txt` and `booth-fix-duo.txt`; booth.md says what each must show.
 
 **The App Preview takes,** recorded with `Tools/video/take.sh` (section 4) on the demo store at 126 BPM, then copied to `build/video/raw/<device>/` in this worktree.
 - **The phone** (starhop-shots-max):
@@ -115,7 +113,16 @@ The lead's HANDOFF.md has the whole release. Yours is the share card, the gate a
   - Plus `onesong-glasshouse.png`, a still (below).
   - They stand. Booth's options fit at the default size in that take, so c2bd794 doesn't change it.
 - **The iPad** (starhop-ipad13, 13", portrait): all seven, plus a still of One Song.
-  - **They need reshooting on 82612a9:** every root shows the doubled Show Sidebar.
+  - **They need reshooting on ec0d040:** every root shows the doubled Show Sidebar. Only `sky-arrive` was retaken on the night of Dec 1 (flash at 8.155 s, beat 0 at 9.107 s, in portrait), in codex-101's `build/video/raw/ipad/`, before the lead's hold. The other six, and the One Song still, are owed.
+  - **The iPad lines,** run from codex-101 with `AFTER=<seconds> Tools/video/take.sh [--no-build] ipad <take> -- <flags>`. Check that the iPad 13 is in portrait first; take.sh records whatever orientation it was left in.
+    - `sky-arrive` (AFTER=16): `-sidebarVisibility hidden -StarhopMapMode links -StarhopTake sky-arrive -StarhopTakeBPM 126`
+    - `song` (AFTER=21): `-StarhopSection library -StarhopSort bpm -StarhopTakeLead 5 -StarhopTake song -StarhopTakeBPM 126`
+    - `route` (AFTER=13): `-sidebarVisibility hidden -StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopRouteHopSeconds 0.4762 -StarhopTake route -StarhopTakeBPM 126`
+    - `jot-flames` (AFTER=16): `-sidebarVisibility hidden -StarhopMapMode links -StarhopJot "Velvet Static|Dovetail" -StarhopJotNote "Swap the hats first, then the bass on the drop" -StarhopTake jot-flames -StarhopTakeBPM 126`
+    - `booth-mix` (AFTER=22): `-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 5 -StarhopBoothUpNext "Kalimba Rain" -StarhopBoothClock "11:41 PM" -StarhopTake booth-mix -StarhopTakeBPM 126`
+    - `set-kiln` (AFTER=11): `-sidebarVisibility hidden -StarhopSet "Friday at Kiln"`
+    - The One Song still: a plain launch with `-sidebarVisibility hidden -StarhopMapMode onesong -StarhopFocus Glasshouse`, about 13 s, then a screenshot saved as `onesong-glasshouse.png`.
+    - The phone's lines are the same without `-sidebarVisibility hidden`, on `phone`.
   - **Reshoot `song` with `-StarhopTakeLead 5`.** Its take stalled on the main thread, so the flash came 1.6 s late and ran 200 ms. `preview_cuts.py` covers it with `"beat0": {"song": 10.9}` in the iPad's settings; drop that line after the reshoot.
 - **One Song through take.sh draws no tree on shots-max.** Frames stop about 5 s after launch, though a plain launch with the same flags draws the tree by 12 s, and the iPad 13 draws it. The lead has the note. The probable cause is the throwaway first launch's state. Bar 14 uses a still from a plain launch, which reads the same for a 2-second hold.
 
@@ -163,9 +170,10 @@ If the frames don't come, the Mac can render the sky itself: 12½ hours, overnig
 
 ### 3.4 The store screenshots and Frame B
 
-Shoot these on the final 1.0.1 build, after the recheck passes.
+Shoot these on the 1.0.1 build, after the recheck passes.
 - **Recapture with the star,** for iPhone, iPad and the Mac: `Tools/storeshots/run.sh` (its README covers the devices and the lock). It captures the demo store and composes with `compose.swift` in Starhop Semibold.
-- **Read the raws before composing.** A raw from before 1.0.1 shows the flames. Check each raw's date and look.
+- **They don't wait for the share card.** The route frame is the Star Map with the path lit, not Find a Path's sheet, and the set's Share button doesn't change when the menu gains an item. They can be shot on ec0d040.
+- **Read the raws before composing.** A raw from before 1.0.1 shows the flames. The current route raw also cuts a map label ("Bis die Sonne k…"), which the store gate doesn't allow. Check each raw's date and look.
 - **Frame B** is the first frame for the Product Page Optimization test: the Song page, "Know what to play next". It's `docs/marketing/store/ppo/frame-b-iphone*.png`. Recompose it from the new raws.
 - **The gate:** the template test, the store's caption rules (visual-system.md), and no "…" in any label. Every label reads whole or isn't drawn.
 

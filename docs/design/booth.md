@@ -326,6 +326,27 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### The recheck, round 2 (2026-12-01, night), part done
+
+Shots in the art director's worktree, `build/gate-101/shots-fix2/`, from release-1.0.1 at ec0d040 (82612a9's fixes, c2bd794 and 504d574) on the demo library. The lead asked for a hold partway, so the round stopped. **Verdict so far: the sidebar passes and the phone's long titles follow the rule. The Duo flat and "Lemonade Lido" on the 17 Pro are still owed.**
+
+**Passes:**
+- **One Show Sidebar on every root shot.** The Star Map with the sidebar hidden and the Library with it showing, on starhop-ipad (26.5, ours) and starhop-ipad13 (27.2, the system's). There's one button each time. The lead's SidebarTests cover both orientations.
+- **iPhone portrait, the long set** (`phone-long.png`):
+  - Up Next's "Gold on / Your Collar" breaks at the space, at 85%.
+  - "Slow Motion Su…" and "Spätkauf Roma…" are cut at full size, the same size as "Treppenhaus" under them. That's the one-column rule as built (full size, then 85% on one line, then the cut), for titles too long even at 85%. Pass.
+- **The iPad 11" in portrait** (`ipad-land-upnext.png`, which came up in portrait): one column, every option title whole at full size.
+
+**Owed:**
+1. **The Duo flat** (`duo|flat` in `build/gate-101/booth-fix-duo.txt`).
+   - This round's shot is black: the Duo was left closed, so its inner display drew nothing.
+   - Open it first with the simulator tool's `set_posture` (`open`), then shoot.
+   - The check: "Night Ferry" and "Tidewater" on one line, "Lemonade / Lido" broken at the space, and no word split anywhere. In round 1 these broke inside words (`shots-fix/duo-flat.png`).
+2. **"Lemonade Lido" whole on the 17 Pro** (`phone|upnext`). This round's shot came up as the empty library's welcome, not Booth.
+   - It was the first launch after a fresh install, and the demo store wasn't in yet.
+   - The second launch, `phone|long`, was fine.
+   - It's likely the same cause as One Song's empty take through take.sh. A throwaway launch first, as take.sh does, or a longer wait, should get past it.
+
 ### v3.1's fixes, the recheck (2026-12-01, evening)
 
 Shots in the art director's worktree, `build/gate-101/shots-fix/`, from release-1.0.1 at 58e67a6 (4556f7a) on the demo library: iPhone 17 Pro portrait (Up Next, a long title, AX5) and landscape (Up Next, none, a long title), the 17 Pro Max, the iPad, and the Duo flat and tabletop. **Verdict: fixes 1 to 3 pass; fix 4 fails on the Duo flat, and fix 2 cost the options their width. Two small fixes.**
