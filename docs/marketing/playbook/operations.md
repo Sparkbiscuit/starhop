@@ -97,7 +97,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 
 ## Campaign links and offer codes
 
-- **Campaign link:** `https://apps.apple.com/app/apple-store/id6835251078?pt=[PROVIDER_TOKEN]&ct=[CAMPAIGN]&mt=8`. The lead gets the provider token from App Store Connect. One `ct` per place: `tiktok-nick`, `ig-nick`, `yt-nick`, `tiktok-starhop`, `web`, `reddit-[sub]`, `discord-[server]`, `creator-[name]`, `press-[outlet]`, `campushub`, `sharecard`. Apple shows a campaign once it has 5 first-time downloads.
+- **Campaign link:** `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=[CAMPAIGN]&mt=8`. The provider token is 129157358 (App Store Connect, Analytics, Campaigns; the lead, Dec 1). One `ct` per place: `tiktok-nick`, `ig-nick`, `yt-nick`, `tiktok-starhop`, `web`, `reddit-[sub]`, `discord-[server]`, `creator-[name]`, `press-[outlet]`, `campushub`, `sharecard`. Apple shows a campaign once it has 5 first-time downloads.
 - **Offer codes** (the lead creates them in App Store Connect; launch-plan.md has the full program):
   - `STUDENT` (public): the current student terms, so nobody has to email. Track redemptions.
   - One per creator for their audience, one per creator for themselves (free year or lifetime), `FOUNDINGDJ` for early testers. No club codes: Nick says DJs adopt tools as individuals and a couple of friends (Dec 1).
