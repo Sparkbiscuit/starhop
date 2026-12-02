@@ -58,48 +58,45 @@ struct ImportMatchingScaleTests {
 
     private final class Reports: @unchecked Sendable {
         private let lock = NSLock()
-        private var times: [Duration] = []
+        private let network: SlowNetwork?
+        private var requestsAtUpdates: [Int] = []
         private var indexes: [Int] = []
         private var failed = 0
-        let clock = ContinuousClock()
-        let start: ContinuousClock.Instant
 
-        init() { start = clock.now }
+        init(network: SlowNetwork? = nil) { self.network = network }
 
         func add(_ index: Int, _ resolution: CatalogResolution) {
             lock.withLock {
-                times.append(clock.now - start)
+                if let network { requestsAtUpdates.append(network.count) }
                 indexes.append(index)
                 if resolution.didFail { failed += 1 }
             }
         }
 
-        var count: Int { lock.withLock { times.count } }
+        var count: Int { lock.withLock { indexes.count } }
         var didFail: Int { lock.withLock { failed } }
-        var first: Duration? { lock.withLock { times.first } }
-        var all: [Duration] { lock.withLock { times } }
+        var requestCounts: [Int] { lock.withLock { requestsAtUpdates } }
         var seen: Set<Int> { lock.withLock { Set(indexes) } }
     }
 
     @Test("150 rows against a slow, rate-limited catalog: the first answers at once and the count moves all the way")
-    func countMoves() async {
+    func countMoves() async throws {
         let network = SlowNetwork()
-        let reports = Reports()
+        let reports = Reports(network: network)
         await CatalogResolver(source: catalog(network)).resolve(references(), concurrency: 3) { index, resolution in
             reports.add(index, resolution)
         }
         #expect(reports.count == 150)
         #expect(reports.seen == Set(0..<150))
-        // The first answers come near the start, not at the end; and it keeps moving, with no wait between
-        // one answer and the next that is a large part of the run. Judged against the run itself, so a busy
-        // machine (the whole suite, other builds) slows both and doesn't fail it; a count held back until
-        // the end would put the first answer and the one long wait at the run's whole length.
-        let times = reports.all.sorted()
-        let total = times.last ?? .zero
-        let first = reports.first ?? .seconds(99)
-        #expect(first < max(.seconds(2), total / 4), "first answer after \(first) of \(total)")
-        let longestGap = zip(times, times.dropFirst()).map { $1 - $0 }.max() ?? .zero
-        #expect(longestGap < max(.seconds(2), total / 3), "the longest wait between answers was \(longestGap) of \(total)")
+        // Count catalog requests as each row reports. A busy Mac can delay either task, but a count held
+        // back until the end would put the first update at the full request count.
+        let counts = reports.requestCounts
+        let total = network.count
+        let first = try #require(counts.first)
+        #expect(first < total / 4, "first answer after \(first) of \(total) requests")
+        #expect(counts.last == total)
+        let longestGap = zip(counts, counts.dropFirst()).map { $1 - $0 }.max() ?? 0
+        #expect(longestGap < total / 3, "the longest gap between answers was \(longestGap) of \(total) requests")
         // The artist fallback can ask up to five times a track; the number asked is what the limiter paces.
         #expect(network.count <= 150 * 5)
     }

@@ -34,13 +34,13 @@ public struct ShareCardDetails: Sendable {
         }
     }
 
-    public static func storeLink(providerToken: String) -> URL {
+    public static func storeLink(providerToken: String, campaign: String = "sharecard") -> URL {
         let base = "https://apps.apple.com/app/"
         guard !providerToken.isEmpty else { return URL(string: base + "id6835251078")! }
         var parts = URLComponents(string: base + "apple-store/id6835251078")!
         parts.queryItems = [
             URLQueryItem(name: "pt", value: providerToken),
-            URLQueryItem(name: "ct", value: "sharecard"),
+            URLQueryItem(name: "ct", value: campaign),
             URLQueryItem(name: "mt", value: "8"),
         ]
         return parts.url!

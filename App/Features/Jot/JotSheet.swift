@@ -1569,6 +1569,8 @@ private struct JotKeyMenu: View {
     private var isShifted: Bool { key != nil && key != song.effectiveKey }
 
     var body: some View {
+        let shownKey = played.map(KeyName.code)
+        let keyText = shownKey.map { Text(verbatim: $0) } ?? Text(.statKey)
         Menu {
             Button { key = nil } label: { Text(.transitionKeyOwn(song.effectiveKey.map(KeyName.code) ?? String(localized: .transitionFactUnknown))) }
             Divider()
@@ -1583,14 +1585,9 @@ private struct JotKeyMenu: View {
                 Image(systemName: "tuningfork")
                 // No key yet: the fork and the word, never a "?" (docs/design/usability-1.md, 2). The fork
                 // alone said nothing to someone new (the 2026-11-24 walk).
-                if let played {
-                    // KeyBadge's face: SF Pro with monospaced digits, not SF Mono.
-                    Text(verbatim: KeyName.code(played))
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                } else {
-                    Text(.statKey)
-                        .font(.subheadline.weight(.semibold))
-                }
+                // KeyBadge's face: SF Pro with monospaced digits, not SF Mono.
+                let font = Font.subheadline.weight(.semibold)
+                keyText.font(shownKey == nil ? font : font.monospacedDigit())
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isShifted ? Color.ink1 : Color.ink2)
@@ -1599,6 +1596,7 @@ private struct JotKeyMenu: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(.jotKeyLabel))
+        .accessibilityInputLabels([keyText, Text(.jotKeyLabel)])
         .accessibilityValue(Text(verbatim: played.map(KeyName.long) ?? ""))
         .accessibilityIdentifier("jot.key")
     }

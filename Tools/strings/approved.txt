@@ -22,6 +22,7 @@ command.openBackup
 command.openInAppleMusic
 command.pausePreview
 command.playPreview
+voiceControl.play
 command.showInspector
 command.showOnMap
 command.zoomIn
@@ -409,6 +410,7 @@ tapTempo.tap
 tapTempo.menu
 share.set
 share.setSheet
+export.setSheet.madeWith
 share.csv
 share.playlist
 share.rekordbox

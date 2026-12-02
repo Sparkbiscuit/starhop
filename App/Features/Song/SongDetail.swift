@@ -375,7 +375,7 @@ private struct SongTryNext: View {
         }
         .accessibilityIdentifier("song.tryNext.\(other.id)")
         .overlay(alignment: .leading) {
-            PreviewButton(song: other, style: .artwork, artSize: 44)
+            PreviewButton(song: other, style: .artwork, artSize: 44, isListRow: true)
         }
     }
 

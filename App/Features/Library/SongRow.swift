@@ -1,6 +1,9 @@
 import StarhopCore
 import StarhopStore
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// One song in the iPhone Library (docs/design/m0-screens.md, SongRow): the art, which plays the preview,
 /// then the title and artists, then the key badge and the BPM in fixed right-aligned columns, so every row
@@ -30,6 +33,9 @@ struct SongRow: View {
     var body: some View {
         HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
             PreviewButton(song: song, style: .artwork, artSize: 48)
+                #if os(iOS)
+                .accessibilityHidden(true, isEnabled: LibraryPreviewAction.usesRowAction)
+                #endif
             Button {
                 app.showSong(song.id)
             } label: {
@@ -44,6 +50,9 @@ struct SongRow: View {
                 .foregroundStyle(Color.primary)
             }
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            #if os(iOS)
+            .accessibilityActions { LibraryPreviewAction(song: song, player: player) }
+            #endif
             .accessibilityAction(named: Text(.commandShowOnMap)) {
                 app.showOnMap(song.id)
             }
@@ -140,6 +149,26 @@ struct SongRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 }
+
+#if os(iOS)
+/// iPad reads the row starting with its title and offers playback in the Actions rotor.
+struct LibraryPreviewAction: View {
+    let song: Song
+    let player: PreviewPlayer
+
+    static var usesRowAction: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    var body: some View {
+        if Self.usesRowAction, player.canPlay(song) {
+            Button {
+                player.toggle(song)
+            } label: {
+                Text(player.toggleLabel(for: song, playing: player.isPlaying(song.id)))
+            }
+        }
+    }
+}
+#endif
 
 /// What a song's context menu offers, in a row or the table: Show on Map, the preview, Add Next… (the Song
 /// Picker), Add to Set ▸, Apple Music, then while it applies Read File Again or Locate File… for its music

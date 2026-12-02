@@ -2701,6 +2701,18 @@
         }
       }
     },
+    "export.setSheet.madeWith" : {
+      "comment" : "The last line of a shared text set sheet. The store link follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with Starhop:"
+          }
+        }
+      }
+    },
     "file.damaged" : {
       "comment" : "Song page, the line under the numbers: the song's music file couldn't be read (state 7). Read Again follows it.",
       "extractionState" : "manual",
@@ -10217,6 +10229,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename Set"
+          }
+        }
+      }
+    },
+    "voiceControl.play" : {
+      "comment" : "Voice Control's spoken name for a row's play button. The song's title follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play %@"
           }
         }
       }
