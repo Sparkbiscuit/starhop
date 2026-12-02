@@ -2,6 +2,22 @@
 
 Newest at the top.
 
+## 2026-12-02, afternoon: 1.0.1 pulled, 1.1 nearly through its gates
+
+**For Nick:** one yes. The full-screen App Previews (iPhone and iPad), re-cut by the art director, are waiting on your look; they upload with 1.1 on your yes.
+
+**1.0.1 was rejected, then pulled.** App Review rejected iOS 1.0.1 at 11:52 on Guideline 2.3.4: the App Preview framed the screen capture. Nick had just asked to pull 1.0.1 and ship it all as 1.1; the submission is cancelled. 1.1 takes the same version record (renamed 1.0.1 → 1.1, the 1.1 build), the purchases' images and the retention message go in again, and the previews are replaced by full-bleed cuts from the same takes (art director, made today). Mac 1.0 is still In Review.
+
+**Passed the art director's gate today:** Booth (Mixed In swaps in sequence, the band's names clear of its lines, a pick after a mix, the sky fading above Now's title); whole names on Paste Notes, the Song page, the transition header and Jot; Go to Song on iPad with the on-screen keyboard; the pair card's long names. The set page's bar (Edit in the title's menu above the default size, so Booth always holds the bar on iOS 26) passes on 26.5 and closes after one run on 27.2.
+
+**Also on main:** the fresh review's fixes (Read Screenshots keeps collaborations one song and mashups mashups, an artist line stays its title's artist, a shared set's places); Try Next's reason line can no longer hit the async-render crash Jot hit; the custom product pages' drafts with their frames and keywords (and the right `ppid`s in the docs; the old ones were version IDs); iPhone frame 10 becomes Read Screenshots in Thursday's reshoot (Nick left it to the lead).
+
+**In flight:** the art director's three card-name changes (the path card's own type never cuts, the nameplate's key and BPM in its artwork row at AX sizes, the week card names its best mix on the sky only on one line); Booth's reason line made crash-safe like Try Next's; the sample sky's "Sample sky" title on the 11-inch iPad upright (iOS 26 drops the title before any button; the 13-inch fix leaned on an iOS 27 API).
+
+**Tests:** the full verify's phone half passed bar one test since fixed; its iPad half found the 11-inch sample-sky bug, and its other four failures pass on rerun (load). The UI simulators run iOS 26.5 and the shots one iOS 27.2: both lessons are in lessons.md.
+
+**Thursday:** the art director reruns run.sh and pages.sh on final code; the lead runs `verify --full`, a fresh review and a Nick pass on the candidate, uploads the store build, the main set (frame 10 swapped), the custom pages' frames and the previews (on Nick's yes), sets What's New, and submits with automatic release, the custom pages with it.
+
 ## 2026-12-02, morning: 1.1 is nearly whole
 
 **For Nick:** two calls, both in docs/plans/1.1.md under "Needs Nick". First, the three custom product pages: the art director sent you the review sheets, and each set uploads to its page on your yes. Second, iPhone frame 10: swap the Library sorted by BPM for Read Screenshots in Thursday's reshoot, or keep the set as it is. Everything else is moving. iOS 1.0.1 is still Waiting for Review (it releases itself) and Mac 1.0 is still In Review.
