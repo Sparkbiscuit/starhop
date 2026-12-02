@@ -315,6 +315,8 @@ struct BoothScreen: View {
                         .frame(minHeight: 44)
                         .scrollIndicators(.hidden)
                         .overlay(alignment: .bottom) { fade(36) }
+                        // Under Up Next: it waits for the old Up Next to fade out before it moves into its room.
+                        .animation(listMove, value: booth.night?.nowID)
                     }
                 }
                 ScrollView {
@@ -647,7 +649,7 @@ struct BoothScreen: View {
             .clipped()
         }
         .frame(width: size.width, height: size.height, alignment: .top)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.now)
+        .animation(nowMove, value: booth.night?.now)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 
@@ -698,7 +700,7 @@ struct BoothScreen: View {
                             // Its top level with Now's label, as Up Next's head would be.
                             .alignmentGuide(.firstTextBaseline) { $0[.top] + (metrics.label * 0.95).rounded() }
                             .accessibilityIdentifier("booth.pickNext")
-                            .transition(.opacity)
+                            .transition(Self.pickNextTransition)
                     }
                 }
                 .padding(.leading, upNextInset)
@@ -914,26 +916,64 @@ struct BoothScreen: View {
             upNext(plan: plan, metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails)
                 .padding(.top, gap)
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.now)
+        .animation(nowMove, value: booth.night?.now)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 
-    /// Mixed In: the new Now slides up from Up Next's place while the old one fades out. Back runs it in
-    /// reverse. Reduce Motion crossfades.
+    /// Mixed In swaps the words in sequence (art-bar.md, 8; art-gaps 17): the old Now, the old Up Next and the
+    /// old options fade out where they are, gone by `mixedInOut`, and only then does anything move into their
+    /// place. The new Now rises from Up Next's place, the options move up and the new ones fade in, and "Pick
+    /// what's next" waits until the new Now has risen past its line (`pickNextTransition`). Nothing reaches a
+    /// line while it's still drawn.
+    private static let mixedInOut = 0.15
+
+    /// Mixed In: once the old Now has faded out where it stands, the new one rises from Up Next's place. Back
+    /// runs it in reverse. Reduce Motion swaps them in sequence without the rise.
     private var nowTransition: AnyTransition {
-        guard !reduceMotion else { return .opacity }
+        guard !reduceMotion else { return Self.swap }
         return booth.lastMove == .forward
-            ? .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity)
+            ? .asymmetric(
+                // The rise is `nowMove`'s, which waits for the old words; the new Now shows as it starts to rise.
+                insertion: .move(edge: .bottom)
+                    .combined(with: .opacity.animation(.easeOut(duration: 0.12).delay(Self.mixedInOut))),
+                removal: .opacity.animation(.easeOut(duration: Self.mixedInOut))
+            )
             : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
     }
 
-    /// A pick lifts into Up Next's slot from the options below; Mixed In carries it up into Now. Back brings
-    /// it down from Now again.
+    /// A pick lifts into Up Next's slot from the options below. On Mixed In the old Up Next fades out where it
+    /// stands while the new Now waits, then rises from its place (`nowTransition`). Back brings it down from Now
+    /// again.
     private var upNextTransition: AnyTransition {
-        guard !reduceMotion else { return .opacity }
+        guard !reduceMotion else { return Self.swap }
         return booth.lastMove == .forward
-            ? .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .move(edge: .top).combined(with: .opacity))
+            ? .asymmetric(
+                insertion: .move(edge: .bottom).combined(with: .opacity),
+                removal: .opacity.animation(.easeOut(duration: Self.mixedInOut))
+            )
             : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// How Now and Up Next move when Now changes: Booth's spring, which on Mixed In waits until the old words have
+    /// faded out (`mixedInOut`).
+    private var nowMove: Animation {
+        if reduceMotion { return .easeInOut(duration: 0.2) }
+        let spring = Animation.spring(response: 0.4, dampingFraction: 0.85)
+        return booth.lastMove == .forward ? spring.delay(Self.mixedInOut) : spring
+    }
+
+    /// "Pick what's next" fades in once the new Now has risen past its line: the Now's rise starts at
+    /// `mixedInOut` and has cleared it by 0.3 s (its spring is 90% there 0.2 s in).
+    private static let pickNextTransition = AnyTransition.asymmetric(
+        insertion: .opacity.animation(.easeIn(duration: 0.15).delay(0.3)),
+        removal: .opacity.animation(.easeOut(duration: mixedInOut))
+    )
+
+    /// On Mixed In the options' list moves up into the room the old Up Next leaves only once it has faded out.
+    private var listMove: Animation? {
+        guard booth.lastMove == .forward else { return nil }
+        let move: Animation = reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85)
+        return move.delay(Self.mixedInOut)
     }
 
     /// Up Next, or with nothing picked one line, "Pick what's next" (28pt, `boothInk2`), and the options rise.
@@ -958,7 +998,7 @@ struct BoothScreen: View {
                 .padding(.leading, metrics.timeColumn)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("booth.pickNext")
-                .transition(.opacity)
+                .transition(Self.pickNextTransition)
         }
     }
 
@@ -1001,62 +1041,70 @@ struct BoothScreen: View {
         plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat, pick: String? = nil
     ) -> some View {
         let couldWork = Array(booth.couldWork(plan).prefix(BoothPlan.couldWorkLimit))
-        return VStack(alignment: .leading, spacing: 0) {
-            if let next = plan.setNext, let song = library.song(next.songID) {
-                let isPick = next.songID == pick
-                BoothOptionRow(
-                    song: song, link: next.link, prediction: nil, metrics: metrics, isKeyed: keyedOption == next.songID,
-                    isSet: true, isPick: isPick
-                ) {
-                    if isPick {
-                        openPick(next.link)
-                    } else {
-                        booth.choose(next.songID, slotID: next.item.itemID, source: .set)
-                    }
-                }
-                .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.set")
-            }
-            if !plan.proven.isEmpty {
-                ForEach(plan.proven) { link in
-                    if let song = library.song(link.songID) {
-                        let isPick = link.songID == pick
-                        BoothOptionRow(
-                            song: song, link: link, prediction: nil, metrics: metrics, isKeyed: keyedOption == link.songID,
-                            isPick: isPick
-                        ) {
-                            if isPick {
-                                openPick(link)
-                            } else {
-                                booth.choose(link.songID, source: .proven)
-                            }
+        // One list per Now: Mixed In fades the old Now's options out where they are, then the new Now's in, so
+        // no row's words cross another's (art-gaps 17).
+        return ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let next = plan.setNext, let song = library.song(next.songID) {
+                    let isPick = next.songID == pick
+                    BoothOptionRow(
+                        song: song, link: next.link, prediction: nil, metrics: metrics, isKeyed: keyedOption == next.songID,
+                        isSet: true, isPick: isPick
+                    ) {
+                        if isPick {
+                            openPick(next.link)
+                        } else {
+                            booth.choose(next.songID, slotID: next.item.itemID, source: .set)
                         }
-                        .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.proven")
                     }
+                    .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.set")
                 }
-            }
-            if !couldWork.isEmpty {
-                ForEach(couldWork) { prediction in
-                    if let song = library.song(prediction.songID) {
-                        let isPick = prediction.songID == pick
-                        BoothOptionRow(
-                            song: song, link: nil, prediction: prediction, metrics: metrics,
-                            isKeyed: keyedOption == prediction.songID,
-                            isPick: isPick
-                        ) {
-                            if isPick {
-                                openPick(nil)
-                            } else {
-                                booth.choose(prediction.songID, source: .predicted)
+                if !plan.proven.isEmpty {
+                    ForEach(plan.proven) { link in
+                        if let song = library.song(link.songID) {
+                            let isPick = link.songID == pick
+                            BoothOptionRow(
+                                song: song, link: link, prediction: nil, metrics: metrics, isKeyed: keyedOption == link.songID,
+                                isPick: isPick
+                            ) {
+                                if isPick {
+                                    openPick(link)
+                                } else {
+                                    booth.choose(link.songID, source: .proven)
+                                }
                             }
+                            .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.proven")
                         }
-                        .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.predicted")
+                    }
+                }
+                if !couldWork.isEmpty {
+                    ForEach(couldWork) { prediction in
+                        if let song = library.song(prediction.songID) {
+                            let isPick = prediction.songID == pick
+                            BoothOptionRow(
+                                song: song, link: nil, prediction: prediction, metrics: metrics,
+                                isKeyed: keyedOption == prediction.songID,
+                                isPick: isPick
+                            ) {
+                                if isPick {
+                                    openPick(nil)
+                                } else {
+                                    booth.choose(prediction.songID, source: .predicted)
+                                }
+                            }
+                            .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.predicted")
+                        }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .id(plan.nowID)
+            .transition(Self.swap)
         }
         .padding(.top, firstTop)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.night?.nowID)
+        // Where the options share a scroll view with Now and Up Next (accessibility sizes), they wait to move up too.
+        .animation(listMove ?? (reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25)), value: booth.night?.nowID)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 

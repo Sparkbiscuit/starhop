@@ -44,6 +44,11 @@ struct BoothMapBand: View {
                 chartView(chart)
                     .id(chart.now)
                     .transition(cameraTransition)
+                // The names ride the same camera but swap in sequence (art-bar.md, 8): the old frame's are gone
+                // before the new frame's show, so a name never crosses one on its way out (art-gaps 17).
+                namesView(chart)
+                    .id(chart.now)
+                    .transition(namesTransition)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -65,21 +70,37 @@ struct BoothMapBand: View {
         .accessibilityHidden(true)
     }
 
-    private var cameraTransition: AnyTransition {
-        guard !reduceMotion else { return .identity }
-        // One hop separates the two frames. Move the incoming frame from where the next star was.
+    /// One hop separates the two frames: the incoming one moves in from where the next star was.
+    private func cameraMove(insertion: Bool) -> AnyTransition {
         let step = booth.lastMove == .forward ? 1.0 : -1.0
         let dx = size.width * 140 / 402 * step
         let dy = size.height * 54 / 270 * step
+        return insertion ? .offset(x: dx, y: -dy) : .offset(x: -dx, y: dy)
+    }
+
+    private var cameraTransition: AnyTransition {
+        guard !reduceMotion else { return .identity }
         return .asymmetric(
-            insertion: .offset(x: dx, y: -dy).combined(with: .opacity),
-            removal: .offset(x: -dx, y: dy).combined(with: .opacity)
+            insertion: cameraMove(insertion: true).combined(with: .opacity),
+            removal: cameraMove(insertion: false).combined(with: .opacity)
+        )
+    }
+
+    /// The camera's move, with the old names faded out by 0.15 s and the new ones fading in after.
+    private var namesTransition: AnyTransition {
+        guard !reduceMotion else { return .identity }
+        return .asymmetric(
+            insertion: cameraMove(insertion: true).combined(with: .opacity.animation(.easeIn(duration: 0.15).delay(0.15))),
+            removal: cameraMove(insertion: false).combined(with: .opacity.animation(.easeOut(duration: 0.15)))
         )
     }
 
     private func chartView(_ chart: Chart) -> some View {
         Canvas { context, _ in
-            StarMapRenderer.draw(chart.scene, in: &context)
+            // The names are drawn over it, in their own layer (`namesView`).
+            var scene = chart.scene
+            scene.labels = []
+            StarMapRenderer.draw(scene, in: &context)
             for index in chart.requestStops {
                 let point = chart.scene.positions[index]
                 if let mark = context.resolveSymbol(id: RequestStop(index: index)) {
@@ -87,19 +108,6 @@ struct BoothMapBand: View {
                 }
             }
         } symbols: {
-            ForEach(chart.scene.labels, id: \.symbolID) { label in
-                // A name as measured, on one line or two, never cut and never smaller (docs/design/map-larger-text.md),
-                // its lines aligned to the side of the star it sits on.
-                Text(verbatim: label.spot.text ?? "")
-                    .font(.system(size: chart.nameSize, weight: .medium))
-                    .foregroundStyle(Color.boothInk2)
-                    .multilineTextAlignment(label.spot.alignment.textAlignment)
-                    .lineLimit(2)
-                    .fixedSize()
-                    // Its shadow grows with it, as the map's names' do: 2pt, at most 4.
-                    .shadow(color: .nightNavy, radius: min(2 * chart.nameSize / Self.nameSize, 4))
-                    .tag(StarMapSymbol.label(label.index))
-            }
             ForEach(chart.requestStops, id: \.requestSymbolID) { index in
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
                     .font(.booth(chart.markSize, weight: .semibold))
@@ -113,6 +121,27 @@ struct BoothMapBand: View {
                 BoothMapHopLayer(
                     curve: hop, motion: motion, highContrast: chart.scene.highContrast, knockouts: chart.scene.lineKnockouts
                 )
+            }
+        }
+    }
+
+    /// Now's and Up Next's names, over the chart and its gold hop.
+    private func namesView(_ chart: Chart) -> some View {
+        Canvas { context, _ in
+            StarMapRenderer.drawLabels(chart.scene, in: &context)
+        } symbols: {
+            ForEach(chart.scene.labels, id: \.symbolID) { label in
+                // A name as measured, on one line or two, never cut and never smaller (docs/design/map-larger-text.md),
+                // its lines aligned to the side of the star it sits on.
+                Text(verbatim: label.spot.text ?? "")
+                    .font(.system(size: chart.nameSize, weight: .medium))
+                    .foregroundStyle(Color.boothInk2)
+                    .multilineTextAlignment(label.spot.alignment.textAlignment)
+                    .lineLimit(2)
+                    .fixedSize()
+                    // Its shadow grows with it, as the map's names' do: 2pt, at most 4.
+                    .shadow(color: .nightNavy, radius: min(2 * chart.nameSize / Self.nameSize, 4))
+                    .tag(StarMapSymbol.label(label.index))
             }
         }
     }
