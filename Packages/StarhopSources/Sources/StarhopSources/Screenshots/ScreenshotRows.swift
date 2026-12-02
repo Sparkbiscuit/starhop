@@ -297,6 +297,7 @@ enum OneLineReading {
             let words = line.cells.filter { $0.kind == .text || $0.kind == .number }
             guard let first = words.first else { return nil }
             var cell = first
+            cell.text = ScreenshotText.withoutTimestamp(cell.text)
             if words.count > 1 {
                 cell.text = words.map(\.text).joined(separator: " ")
                 cell.frame = words.dropFirst().reduce(first.frame) { $0.union($1.frame) }

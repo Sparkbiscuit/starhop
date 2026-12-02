@@ -225,6 +225,23 @@ struct ScreenshotLineTests {
         #expect(cut == "The Longest Night of the Year Kee")
     }
 
+    @Test("A tracklist with times: \"00:00 Artist - Title\" lines are songs, the times go")
+    func timestamps() {
+        let lines = ["Lumen Hall, 28 Nov", "00:00 Mira Vale - Lantern Road", "04:12 Odd Harbour - Night Bus Home",
+                     "09:30 Kasia Wrona - Spätkauf at Six", "[1:02:33] Lumen Hall - Copper Skyline"]
+        let texts = lines.enumerated().map { index, text in
+            ScreenText(
+                text: text, confidence: 1,
+                frame: CGRect(x: 60, y: 300 + CGFloat(index) * 66, width: 800, height: index == 0 ? 90 : 48), contrast: 1
+            )
+        }
+        let rows = ScreenshotRows.rows(in: ScreenTextPage(size: CGSize(width: 1179, height: 2556), texts: texts))
+        #expect(rows.map { PasteLine.song(title: $0.title, artist: $0.artist) } == [
+            "Mira Vale - Lantern Road", "Odd Harbour - Night Bus Home", "Kasia Wrona - Spätkauf at Six", "Lumen Hall - Copper Skyline",
+        ])
+        #expect(ScreenshotText.kind(of: "9:41 Tue 1 Dec") == .chrome)
+    }
+
     @Test("The confidence rule")
     func confidence() {
         #expect(row("Lantern Road", "Mira Vale").confidence == 1)

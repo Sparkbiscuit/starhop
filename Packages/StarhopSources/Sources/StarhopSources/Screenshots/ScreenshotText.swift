@@ -92,7 +92,8 @@ enum ScreenshotText {
     /// 1 hr 32 min"), "Updated Tuesday", a date column's 2026-11-02.
     static func isFurniture(_ text: String) -> Bool {
         let lower = text.lowercased()
-        if lower.firstMatch(of: /^\d{1,2}:\d{2}\b/) != nil { return true }
+        // The status bar's "9:41 Tue 1 Dec"; a tracklist's "00:00 Artist - Title" is a song.
+        if lower.firstMatch(of: /^\d{1,2}:\d{2}\b/) != nil, dashSplit(withoutTimestamp(text)) == nil { return true }
         if lower.firstMatch(of: /^\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}$/) != nil { return true }
         if lower.firstMatch(of: /^\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}$/) != nil { return true }
         if lower.firstMatch(of: /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.? \d{1,2}/) != nil { return true }
@@ -185,6 +186,13 @@ enum ScreenshotText {
               let number = Int(match.1) else { return nil }
         let rest = String(match.2).trimmingCharacters(in: .whitespaces)
         return rest.isEmpty ? nil : (number, rest)
+    }
+
+    /// A tracklist line without the time it starts at: "00:00 Artist - Title", "[1:02:33] Artist - Title".
+    static func withoutTimestamp(_ text: String) -> String {
+        guard let match = text.wholeMatch(of: /[\[(]?\d{1,2}:\d{2}(?::\d{2})?[\])]?\s+(.+)/),
+              dashSplit(String(match.1)) != nil else { return text }
+        return String(match.1)
     }
 
     /// The two sides of "A - B" (a hyphen, en dash or em dash with a space on each side), at the first one.
