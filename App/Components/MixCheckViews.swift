@@ -24,16 +24,31 @@ enum MixCheckText {
     /// ("ride the pitch, 126 to 133 BPM (+5.5%), …"; a key shift's clause already leads the line), then the
     /// reasons, starting in lower case.
     static func reason(_ result: MixCheckResult, from: Song, to: Song) -> String {
-        let line = line(result, from: from, to: to, capitalized: false)
-        guard result.band == .needsTrick else { return line }
+        reasonClauses(result, from: from, to: to).all.joined(separator: ", ")
+    }
+
+    /// `reason`'s clauses: the trick first for Needs a trick, then the line's (the pair card sets as many as fit).
+    static func reasonClauses(_ result: MixCheckResult, from: Song, to: Song) -> Clauses {
+        var clauses = Self.clauses(result, from: from, to: to)
+        guard result.band == .needsTrick else { return clauses }
         let trick: LocalizedStringResource? = switch result.trick {
         case .pitch?: .boothMixTrickPitch
         case .cut?: .boothMixTrickCut
         case .keyShift?, nil: nil
         }
-        guard let trick else { return line }
-        let words = String(localized: trick)
-        return line.isEmpty ? words : words + ", " + line
+        guard let trick else { return clauses }
+        clauses.reasons.insert(String(localized: trick), at: 0)
+        return clauses
+    }
+
+    /// A line's clauses, in lower case: the reasons, then what they were based on.
+    struct Clauses: Hashable {
+        /// "126 to 128 BPM (+1.6%)", "8A to 9A", "energy up one": what set the band first, then the rest.
+        var reasons: [String]
+        /// "based on tempo and key only" when something's missing, "keys estimated" for an estimate: always last.
+        var basis: [String]
+
+        var all: [String] { reasons + basis }
     }
 
     /// The band's words, with the trick for "Needs a trick" (which always has one). Nil for proven and
@@ -77,6 +92,12 @@ enum MixCheckText {
     /// is cut off, the part still showing explains the band (desk 2026-11-18-mixcheck). Its first letter is a
     /// capital unless `capitalized` is false (after a band's colon).
     static func line(_ result: MixCheckResult, from: Song, to: Song, capitalized: Bool = true) -> String {
+        let line = clauses(result, from: from, to: to).all.joined(separator: ", ")
+        return capitalized ? line.prefix(1).uppercased() + line.dropFirst() : line
+    }
+
+    /// `line`'s clauses, before they're joined.
+    static func clauses(_ result: MixCheckResult, from: Song, to: Song) -> Clauses {
         let reasons = result.reasons
         var clauses: [(lead: MixCheckResult.Lead, text: String)] = []
         if let tempo = reasons.tempo {
@@ -126,16 +147,15 @@ enum MixCheckText {
         if let lead = result.lead, let index = clauses.firstIndex(where: { $0.lead == lead }) {
             clauses.insert(clauses.remove(at: index), at: 0)
         }
-        var parts = clauses.map(\.text)
+        var based: [String] = []
         if reasons.isPartial, let basis = basis(reasons) {
-            parts.append(String(localized: basis))
+            based.append(String(localized: basis))
         }
         // An estimate counts in full for the band from 0.5 up, so the line says so instead.
         if reasons.key?.isEstimated == true {
-            parts.append(String(localized: .mixcheckReasonKeysEstimated))
+            based.append(String(localized: .mixcheckReasonKeysEstimated))
         }
-        let line = parts.joined(separator: ", ")
-        return capitalized ? line.prefix(1).uppercased() + line.dropFirst() : line
+        return Clauses(reasons: clauses.map(\.text), basis: based)
     }
 
     /// "another genre, 10 years apart", for a pair in Needs a trick, Worth a try or Hard whose genre and era

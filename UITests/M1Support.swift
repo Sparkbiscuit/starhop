@@ -86,6 +86,16 @@ extension StarhopUITestCase {
         pause(0.5)
     }
 
+    /// As `connectHardwareKeyboard`, with two Shifts a second apart: ⌘O and the arrow keys were still lost now and
+    /// then right after one (2026-11-18, iPad, two class runs in four), with the launch busier than it was.
+    /// KeyboardTests and SampleSkyTests (⌘2 and ⌘5 between places) use it.
+    func connectKeyboard(_ app: XCUIApplication) {
+        app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
+        pause(0.5)
+        app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
+        pause(1)
+    }
+
     /// ⌘Z, and ⇧⌘Z for redo, as a hardware keyboard sends them to the window's undo manager.
     func undoWithKeyboard(_ app: XCUIApplication, redo: Bool = false) {
         app.typeKey("z", modifierFlags: redo ? [.command, .shift] : .command)
