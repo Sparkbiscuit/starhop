@@ -20,7 +20,8 @@ struct ScreenshotFixtureWriter {
         for drawn in ScreenshotFixtures.make() {
             var fixture = drawn.fixture
             for (index, canvas) in drawn.images.enumerated() {
-                let name = drawn.images.count == 1 ? "\(fixture.name).png" : "\(fixture.name)-\(index + 1).png"
+                let suffix = drawn.imageSuffixes?[index] ?? (drawn.images.count == 1 ? "" : "-\(index + 1)")
+                let name = "\(fixture.name)\(suffix).png"
                 let data = canvas.png()
                 try data.write(to: Self.folder.appending(path: name))
                 fixture.images.append(name)
