@@ -72,3 +72,22 @@ At main b5748e6, on Free (ad-m3/build/gate-11/n/ss-*, mac-ss-*):
 **The 11-inch iPad's bar (2026-12-02, at main f0fa36b6): passes, with one word.** On iPadOS 26.5, upright beside the sidebar, the bar keeps Star Map with "Sample sky", Use My Songs, More and the capsule; Go to Song and the view control give way into More, in the order this spec set. The 13-inch on 27.2 and every landscape keep the whole bar.
 - **Accepted:** the views stay one tap away with their checkmark, and on ⌥⌘1 to ⌥⌘3. Knowing you're in the sample matters more on a first-run screen than seeing the views at a glance. Use My Songs stays in the bar, since it's the way out.
 - **The word:** More's first item reads "Go to Song…" (`command.goToSong`, the menu command's own string), not "Go to Song". It opens a search, as "Find a Path…" under it opens a sheet, and an item that asks for more gets the ellipsis. No new string.
+
+## The bar when it's short of room (2026-12-02, evening, from the Nick pass on 81ae3383)
+
+This replaces the 11-inch ruling above, which let the view control go into More against Nick's N15 ("The map's views are one control with words, always in view"). That was my miss: N15 is Nick's rule and the view control never leaves the bar. The iPhone's "Star M…" (N4, N8) is the same problem. One order on every iPhone and iPad, measured from the bar's room (`MapToolbarRoom.sampleGivesWay`):
+
+**Never leave:** the view control (iPad; on iPhone it's below the map), Use My Songs (the sample's gold mark and its way out), Jot, and More.
+
+**Give way, in this order, each whole:**
+1. **Go to Song** goes into More as its first item, "Go to Song…", with ⌘K and ⌘F, as now.
+2. **"Star Map"** leaves the title. "Sample sky" stays as the bar's one line, in its subtitle style. The tab bar or the sidebar's selected row names the place, and the app's own bar already leaves the title out on this iPad outside the sample.
+3. **"Sample sky"** leaves too. Use My Songs still marks the sample.
+4. **iPad only: the inspector button** goes into More, as "Show Inspector" / "Hide Inspector" (`command.showInspector`, `command.hideInspector`).
+
+Nothing is ever cut with "…".
+
+**The gate:**
+- iPhone 17 Pro at the default size, xLarge and AX1: the title whole or left out, never "Star M…".
+- The 11-inch iPad on 26.5, upright beside the sidebar: Keys, Links and One Song in view with Use My Songs.
+- The 13-inch on 27.2 upright, and landscape: unchanged, the whole bar.

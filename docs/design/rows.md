@@ -119,3 +119,12 @@ The departures:
 ## Strings
 
 None new.
+
+## The saved line at large sizes (2026-12-02, evening, from the Nick pass)
+
+At xxxLarge on the iPhone, a set's saved line read "Same key, ≈−11% ★ I": its last part, "In G♭", was cut to one letter with no ellipsis. The parts of the saved line give way whole from the end, as Try Next's reasons do (ReasonClauseSelection):
+- the relation and the rating star never go;
+- a fact (the technique) shows whole or not at all;
+- the person's own note may end in "…" at a word, but only if at least one whole word fits before it; otherwise it's left out.
+
+**Gate:** the set page at xxxLarge and AX1 on the iPhone 17 Pro, with a technique and a note on the same pair.

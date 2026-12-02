@@ -66,3 +66,11 @@ At main 6fd054a, on the demo store with the engine's fixtures (ad-m3/build/gate-
 - **To see at the re-gate:** Link Them in Order, and the Mac's Add Songs with djay in its first screen.
 - **The re-gate at main fb2fb22: passes.** A screenshot's "A > B" lines land in Transitions whole; a title over its artist reads "Title - Artist"; Link Them in Order, on and off, rests on Transitions with the chain under it.
 
+## When nothing is found (2026-12-02, evening, from the Nick pass)
+
+"Choose Other Screenshots…" under "Starhop couldn't find songs in that" was plain white body text, so the page read as a dead end (N24, N9). It becomes the page's in-page action, set as "Add Next…" and "Add Songs…" are:
+- its glyph `photo.on.rectangle.angled` and the words in `goldText`, 17 pt;
+- 24 pt under the line, leading-aligned with it;
+- its 44 pt target.
+
+No new string.

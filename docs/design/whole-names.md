@@ -51,3 +51,9 @@ Already in hand: "Mashu / p" at AX1 (the builder).
 - Facts sit beside the title when what's drawn fits.
 - Jot's relation has its own line, the idea row has no empty line, Into has its 12 pt, and Mashup is whole.
 - No "…" in a name on the four screens. The 1.2 density pass takes the rest.
+
+## N8 (2026-12-02, evening)
+
+The Nick pass is right that this spec runs against Nick's own rule. N8 (nick-ledger.md, 2026-11-16) and art-bar.md rule 1 say "one line over a wrap; a name ends in an ellipsis". I wrote "a name reads whole or isn't drawn" from the store frames' gate, and carried it into the app's rows without checking the ledger. The lead has put it to Nick.
+- **If he keeps N8:** these four screens' rows go back to one line with "…" for 1.1. Key and BPM sit in one trailing column, and the facts don't move below the names. Kept from this work: the one row order, Jot's relation on its own line, and the idea row's empty line gone.
+- **The cards and the map's sky keep whole names either way.** They aren't rows. A card is a picture for people with no tap to finish a cut name, and on the map a cut label is itself a finding (N12).

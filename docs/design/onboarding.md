@@ -223,3 +223,11 @@ Ruled:
 - **Still unchecked from group C:** the Mac sidebar's selection is blue (`gate/mac-map-empty.png`). Check that the Mac target gets the asset catalogue's AccentColor. If it does, the blue comes from this Mac's accent setting.
 
 **Owed on the Mac** (routes in `Tools/shots/routes/owed/plans-gate-mac.txt`): Plans scrolled, page 1 and Paste Notes. I gate them when they land.
+
+## Page 4 with six ways in (2026-12-02, evening, from the Nick pass)
+
+Read Screenshots and Explore a Sample Sky made page 4's list six rows, which pushed "Bring your songs." up onto the sky's names ("Glasshouse", "Blue Hour Drive" between the heading and its line). Page 4's sky is texture, not content (The sky, page 4), so:
+- **Its names and the wheel's key codes fade out** over the same 0.6 s as the stars fall to 25%. Only stars and lines stay.
+- **The camera frames the sky above the words:** between the status bar and 16 pt above the heading's cap top, however far that means easing out. On the iPhone 17 Pro that's about 0.7× of page 3's framing, not 0.85×.
+- At accessibility sizes the 34% sky and the scrolling words hold, as now.
+- **Gate:** page 4 on the iPhone 17 Pro and the 6.1-inch iPhone at the default size, and at AX1. No word on a star, a line or another word.

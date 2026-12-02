@@ -64,7 +64,7 @@ With the gate passed and the VoiceOver walk done, Larger Text goes to Yes for iP
 At main a53e960, iPhone 17 Pro from L to AX5, iPad at AX3 (ad-m3/build/gate-11/m/ax-*). The default size is unchanged; AX1 passes. Five fixes:
 1. **The nameplate at AX5:** it stacks at accessibility sizes (the artwork and chevron on top, the words at full width), and words never break inside themselves.
 2. **The docked nameplate:** it docks at the top when the selected star or its name would be within 12 pt of it.
-3. **The Wheel's centre readout** is an obstacle for the label pass.
+3. **The Wheel's centre readout** is an obstacle for the label pass. **So are the ring's twelve key codes** (2026-12-02, evening, from the Nick pass: a selected star near the rim drew "9BGlasshouse"). It's the same mechanism, at every size, in 1.1. A name that would touch a code takes its star's next placement. Gate: the sample's Keys view with Glasshouse selected, and every star near the rim, at the default size and AX3.
 4. **Booth's rating star** stays with its last word.
 5. **At AX sizes** the view control and the tab bar are obstacles for labels.
 
