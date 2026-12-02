@@ -262,7 +262,7 @@ art-director.md "Pass and fail" and art-bar.md "The gate" are the rules. On top 
 - **Video:**
   - Probe the camera path for any reversal of travel, and measure the peak turn rate.
   - App moments hold about half a second to read.
-  - Every cut ends on "Download on the App Store".
+  - Every social and trailer cut ends on "Download on the App Store"; the App Previews end on the lockup alone.
   - Social cuts run 25 s at most, and the drop lands in the first 5 s.
   - No sparkles, lens flares or comet tails, and no phone outline in social or ad cuts.
 - **The site:** run gate-map.mjs at 1440, 1920, 1024, 820, 701, 700 and 390 wide. Expect no console errors, frames at about 16.7 ms, and the badge above the fold at 1440 × 900.
