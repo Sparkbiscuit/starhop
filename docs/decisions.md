@@ -153,3 +153,13 @@ Engineering calls, the lead's brief and docs/research/2026-11-28-presubmission.m
 - **No Mac App Preview for 1.0.1.** The iPhone and iPad previews carry the store; the Mac listing keeps screenshots only.
 - **The share card stays out of the store screenshots and the App Previews** for 1.0.1. It ships in the app and in What's New.
 - **App Previews:** both pass the art director's gate (iPhone and iPad, 29.5 s, storyboard v3, music v3) and wait for Nick's yes before they go to docs/marketing/store/video/ and App Store Connect.
+
+## 2026-12-01, late night: Nick's yeses for 1.0.1 and 1.1
+
+Nick: "Yeah, you have my okay on all of that. Go for it."
+- **1.0.1 releases automatically** on approval.
+- **The store frames** for 1.0.1 (iPhone 6.9 and 6.3, iPad 13; the Mac's wait for its 1.0.1 version), Frame B and the social still and cover.
+- **Share links' site files:** the apple-app-site-association file at christoforakis.com's root (live, christoforakis-site a64bab9), the share page under /starhop/s, one sentence on the privacy page, and the STUDENT code on the site.
+- **The sample sky's Pro call:** Booth and Find a Path work on the sample for everyone; the person's own library keeps the plans.
+- **The friend gift:** `DJFRIEND`, two weeks of Pro Monthly free (monetization.md).
+- **1.1 ships within three days** ("we're shipping 1.1 within the next three days"): docs/plans/1.1.md.
