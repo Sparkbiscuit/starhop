@@ -68,4 +68,5 @@ The share card's set framed about 70% of its 1.0.1 size at the default size, so 
   - The Wheel's readout is an obstacle; names stay above the view control.
   - The share card's set is back to its gated size: a nameless card keeps no room for names.
   - Booth still to fix: "8 bars" never breaks between the number and its unit, and at accessibility sizes Up Next gives up its last line whole rather than drawing it half inside the fade above the fader.
+- **Booth at main e31e308: passes, and with it the whole spec.** "8 bars" holds together. At accessibility sizes Up Next gives up whole lines (the note, then the technique and star) and ends clear of the fade; only the options pass under it. Larger Text waits only on the VoiceOver walk.
 
