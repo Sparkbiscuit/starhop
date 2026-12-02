@@ -59,23 +59,24 @@ Space them out: one subreddit a day in launch week, never the same text twice. S
 
 ### r/iosapps (with the "Dev - Self Promotion" flair)
 
+Updated Dec 2 for the push. Nick pastes it (agents can't open Reddit). Link token `reddit-iosapps`.
+
 > **Title:** I made Starhop, a transition map for DJs (iPhone, iPad and Mac)
 >
-> I'm a college DJ, and Starhop is the app I wanted: it remembers every transition that works and shows you where to go next.
+> Dev here, I made this. I'm a college student learning to DJ, and Starhop is the app I wanted: it remembers every transition that worked and shows you where to go next.
 >
-> - Jot a Transition from anywhere: a widget, Control Center, the Action button, Siri. Type "A > B" and both songs fill in.
-> - Listen: Shazam names the songs at a party and saves the pair.
-> - The Star Map: your library as key-colored stars, by key or by the transitions you've saved.
-> - BPM and key on every song, read for you or set in a tap.
-> - Booth: big type, a Live Activity on the Lock Screen, and routes to any request. (Pro)
+> - Save a transition in a few seconds, or paste the "A > B" lines from your notes app and it reads them as they are
+> - The Star Map: your library as stars, laid out by key or by the transitions you've saved
+> - BPM and key on every song, and Try Next says what should mix next and why
+> - Booth (Pro): big type for mid-set, a Live Activity on the Lock Screen, and a route from what's playing to any request
 >
-> Free to start, with every Apple Music feature free. Pro is $29.99 a year with two weeks free, $4.99 a month, or $79.99 once. Nothing's ever locked if Pro ends. No account, no tracking.
+> Free to start: 20 transitions, one set, the whole map and every Apple Music feature. Pro is $4.99 a month, $29.99 a year with two weeks free, or $79.99 once. No account, nothing collected.
 >
-> Students: code STUDENTDJ gives two weeks free, then $14.99 for the first year.
+> Students: the code STUDENT gives you two weeks free, then $14.99 for your first year.
 >
-> [LINK]
+> https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=reddit-iosapps&mt=8
 >
-> Built in SwiftUI. Happy to answer anything about it.
+> Happy to answer anything.
 
 ### r/macapps (tagged as the sidebar asks)
 
@@ -93,22 +94,44 @@ Space them out: one subreddit a day in launch week, never the same text twice. S
 
 ### r/SideProject (the build story)
 
-> **Title:** I'm a college DJ, and I built the app I wanted for my transition notes
+Updated Dec 2 for the push. Nick pastes it. Link token `reddit-sideproject`.
+
+> **Title:** I'm learning to DJ, so I built an app that remembers which transitions worked
 >
-> My transitions lived in my notes app: "Song A > Song B 🔥🔥" lines with no BPM, no key and no way to find them mid-set. So I made Starhop.
+> I made this, so grain of salt. I'm pretty new to DJing, and every blend that worked went into my notes app as "Song A > Song B". Mid-set I could never find them, and I had no idea why some worked and others didn't.
 >
-> What it does: save transitions in seconds (or paste your old notes), see your library as a star map, get BPM and key on every song, and route from what's playing to any request.
+> So I built Starhop (iPhone, iPad and Mac). You save a transition in a few seconds, or paste your old notes and it reads them as they are. It puts your library on a star map by key, gives every song its BPM and key, and Try Next tells you what should mix next and why.
 >
-> What I learned:
-> 1. Start from what people already do. Paste Notes reads my old notes as they are.
-> 2. Free should be useful. Every Apple Music feature is free, and nothing locks if you stop paying.
-> 3. Ship on every device you use. I DJ from a Mac and prep on my phone.
+> A few things I learned shipping it:
+> 1. Start from what people already do. Paste Notes exists because that's where everyone's transitions already live.
+> 2. Free should be useful on its own: 20 transitions, the whole map and every Apple Music feature, no account.
+> 3. My own data beat my guesses. The first version called any tempo jump past 10% a no, then my own saved transitions jumped 11 to 13%, so the rules changed.
 >
-> [LINK]
+> https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=reddit-sideproject&mt=8
 >
-> I'd love feedback, especially on the first five minutes.
+> I'd love feedback on the first five minutes, especially from anyone who DJs.
 
 `[Nick to check.]` An alternative title, only if Nick wants to tell that story: "I'm a college DJ who doesn't write code, and I shipped a native iPhone, iPad and Mac app with Claude." It would draw a crowd on r/SideProject, but it's his story to tell or not.
+
+### r/Beatmatch (a question, no app)
+
+Dec 2. Participation before any launch post there. Post only if it's true for Nick; edit it to what he actually wonders. No link, no app mention.
+
+> **Title:** How long before key mixing actually clicked for you?
+>
+> Pretty new here (one pregame so far, FLX4, mostly house). I get the wheel in theory, same number or one step over, but sometimes a "safe" pair still sounds off to me and a pair that should clash sounds fine. Did it click at some point, or did you just train your ear and stop looking at keys?
+
+## Texts
+
+### To the two or three DJs Nick knows (Dec 2)
+
+Nick sends these himself, as separate texts. No code in the same message: nothing may look like a trade for a rating. Link token `friends`.
+
+> Hey, my DJ app is finally out
+> It's called Starhop, it remembers which transitions worked and maps your songs by key
+> Lmk what's confusing, I want the honest version
+> And if you end up using it, an honest rating on the App Store would lowkey help a ton
+> https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=friends&mt=8
 
 ## Discord
 
