@@ -22,7 +22,7 @@ Twice, both at first launch, never in Add Songs (that place is for their songs):
 
 Everywhere the sample shows, it says so, in Starhop's own parts (no banner, chip or bar):
 - **Every root's subtitle** (the Star Map, the Library, Sets; `navigationSubtitle` on iPhone, iPad and the Mac): `sample.subtitle` "Sample sky", in `ink2`, in place of the counts the iPad and Mac show there.
-- **One gold word in every root's toolbar,** trailing, before the other glyphs: `sample.useMine` "Use My Songs". It opens Add Songs. It's the roots' one gold action while the sample shows.
+- **One gold word in every root's toolbar,** trailing, before the other glyphs: `sample.useMine` "Use My Songs". It opens Add Songs. It's the toolbar's one gold word while the sample shows; the glyphs (Jot, search, …, +) keep the toolbar's tint, as everywhere.
 - **Nothing shares from it.** The share card, the pair card, share links, the set's Share menu and its exports aren't drawn in the sample: a sample is never sent anywhere as someone's own.
 - **No Live Activity or widget** reads the sample.
 
@@ -59,5 +59,5 @@ At main b5748e6, on Free (ad-m3/build/gate-11/n/ss-*, mac-ss-*):
 - **The marks:** "Sample sky" and the gold Use My Songs on every root, on the iPhone, the iPad and the Mac.
 - **Booth** opens free on the sample.
 - **The welcome** offers Explore a Sample Sky last; Add Songs doesn't.
-- **One fix:** Sets' "+" takes `ink1` while the sample shows, so Use My Songs is its one gold action (the Jot pencil keeps its gold everywhere).
+- **One call, then reversed (b24d1fd):** Sets' "+" briefly took `ink1`. The rule is one gold word in the toolbar, Use My Songs; the glyphs keep the tint, so the "+" went back. The empty Sets screen's New Set stays gold in the sample: it's that screen's own action.
 - **Still to see:** the Song page and Find a Path on the sample, in the lead's UI test.

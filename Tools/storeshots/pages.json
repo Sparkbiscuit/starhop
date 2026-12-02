@@ -1,0 +1,369 @@
+{
+  "_": "The three custom product pages' sets (docs/marketing/app-store/screenshots.md, Custom product pages), composed by compose.swift with --config Tools/storeshots/pages.json --raw build/storeshots/pages/raw --out build/storeshots/out-pages. Each device takes its look from config.json's (canvas, screen, caption sizes); the hop line runs through each page's own three frames. The store screenshots' composition (docs/marketing/store/visual-system.md). Every size is a fraction of the canvas, and the type and the hop line scale with the canvas width (the spec's pixel sizes are on a 1320-wide canvas). Captions are docs/marketing/app-store/screenshots.md's, as written; one that ends in ' (Pro)' is drawn without those words and with the Pro tag. 'line' is the hop line's height, as a fraction of the canvas height, at each frame's edge: frame N's exit is frame N+1's entry, so there is one more height than frames. 'dip' is the height of the line's arch under the caption; 'starX' is where along the frame the star sits on it (0 to 1). 'break' is a manual line break (an \\n in the caption works too).",
+  "ink1": "#E8ECF4",
+  "nightNavy": "#060911",
+  "starGold": "#F7B83D",
+  "surface3": "#232B3C",
+  "devices": {
+    "requests-iphone": {
+      "raw": "phone",
+      "canvas": [
+        1206,
+        2622
+      ],
+      "screen": {
+        "width": 0.84,
+        "top": 0.24,
+        "radius": 0.137
+      },
+      "captionArea": 0.21,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 140,
+      "dip": 0.04,
+      "line": [
+        0.6,
+        0.52,
+        0.68,
+        0.5
+      ],
+      "shots": [
+        {
+          "name": "11-request",
+          "caption": "Take any request mid-set (Pro)",
+          "starX": 0.55
+        },
+        {
+          "name": "02-route",
+          "caption": "Find the way to any request (Pro)",
+          "starX": 0.62
+        },
+        {
+          "name": "06-set",
+          "caption": "Plan the set, check every mix",
+          "starX": 0.4
+        }
+      ]
+    },
+    "requests-iphone-69": {
+      "raw": "phonemax",
+      "canvas": [
+        1320,
+        2868
+      ],
+      "screen": {
+        "width": 0.84,
+        "top": 0.24,
+        "radius": 0.137
+      },
+      "captionArea": 0.21,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 140,
+      "dip": 0.04,
+      "line": [
+        0.6,
+        0.52,
+        0.68,
+        0.5
+      ],
+      "shots": [
+        {
+          "name": "11-request",
+          "caption": "Take any request mid-set (Pro)",
+          "starX": 0.55
+        },
+        {
+          "name": "02-route",
+          "caption": "Find the way to any request (Pro)",
+          "starX": 0.62
+        },
+        {
+          "name": "06-set",
+          "caption": "Plan the set, check every mix",
+          "starX": 0.4
+        }
+      ]
+    },
+    "requests-ipad": {
+      "raw": "ipad",
+      "canvas": [
+        2064,
+        2752
+      ],
+      "screen": {
+        "width": 0.86,
+        "top": 0.22,
+        "radius": 0.0405
+      },
+      "captionArea": 0.2,
+      "captionSize": 0.062,
+      "captionWidth": 0.84,
+      "stars": 190,
+      "dip": 0.035,
+      "line": [
+        0.62,
+        0.5,
+        0.7,
+        0.48
+      ],
+      "shots": [
+        {
+          "name": "11-request",
+          "caption": "Take any request mid-set (Pro)",
+          "starX": 0.55
+        },
+        {
+          "name": "02-route",
+          "caption": "Find the way to any request (Pro)",
+          "starX": 0.62
+        },
+        {
+          "name": "03-set",
+          "caption": "Plan the set, check every mix",
+          "starX": 0.4
+        }
+      ]
+    },
+    "notes-iphone": {
+      "raw": "phone",
+      "canvas": [
+        1206,
+        2622
+      ],
+      "screen": {
+        "width": 0.84,
+        "top": 0.24,
+        "radius": 0.137
+      },
+      "captionArea": 0.21,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 140,
+      "dip": 0.04,
+      "line": [
+        0.6,
+        0.52,
+        0.68,
+        0.5
+      ],
+      "shots": [
+        {
+          "name": "09-paste",
+          "caption": "Paste the notes you already have",
+          "starX": 0.45
+        },
+        {
+          "name": "12-screens",
+          "caption": "Read a tracklist from a screenshot",
+          "starX": 0.6
+        },
+        {
+          "name": "01-sky",
+          "caption": "Your transitions, mapped",
+          "starX": 0.3
+        }
+      ]
+    },
+    "notes-iphone-69": {
+      "raw": "phonemax",
+      "canvas": [
+        1320,
+        2868
+      ],
+      "screen": {
+        "width": 0.84,
+        "top": 0.24,
+        "radius": 0.137
+      },
+      "captionArea": 0.21,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 140,
+      "dip": 0.04,
+      "line": [
+        0.6,
+        0.52,
+        0.68,
+        0.5
+      ],
+      "shots": [
+        {
+          "name": "09-paste",
+          "caption": "Paste the notes you already have",
+          "starX": 0.45
+        },
+        {
+          "name": "12-screens",
+          "caption": "Read a tracklist from a screenshot",
+          "starX": 0.6
+        },
+        {
+          "name": "01-sky",
+          "caption": "Your transitions, mapped",
+          "starX": 0.3
+        }
+      ]
+    },
+    "notes-ipad": {
+      "raw": "ipad",
+      "canvas": [
+        2064,
+        2752
+      ],
+      "screen": {
+        "width": 0.86,
+        "top": 0.22,
+        "radius": 0.0405
+      },
+      "captionArea": 0.2,
+      "captionSize": 0.062,
+      "captionWidth": 0.84,
+      "stars": 190,
+      "dip": 0.035,
+      "line": [
+        0.62,
+        0.5,
+        0.7,
+        0.48
+      ],
+      "shots": [
+        {
+          "name": "07-paste",
+          "caption": "Paste the notes you already have",
+          "starX": 0.45
+        },
+        {
+          "name": "12-screens",
+          "caption": "Read a tracklist from a screenshot",
+          "starX": 0.6
+        },
+        {
+          "name": "01-sky",
+          "caption": "Your transitions, mapped",
+          "starX": 0.3
+        }
+      ]
+    },
+    "beginners-iphone": {
+      "raw": "phone",
+      "canvas": [
+        1206,
+        2622
+      ],
+      "screen": {
+        "width": 0.84,
+        "top": 0.24,
+        "radius": 0.137
+      },
+      "captionArea": 0.21,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 140,
+      "dip": 0.04,
+      "line": [
+        0.6,
+        0.52,
+        0.68,
+        0.5
+      ],
+      "shots": [
+        {
+          "name": "13-trynext",
+          "caption": "Will these two mix? Here's why",
+          "starX": 0.4
+        },
+        {
+          "name": "03-song",
+          "caption": "Every song gets its BPM and key",
+          "starX": 0.62
+        },
+        {
+          "name": "08-keys",
+          "caption": "Your library on the key wheel",
+          "starX": 0.35
+        }
+      ]
+    },
+    "beginners-iphone-69": {
+      "raw": "phonemax",
+      "canvas": [
+        1320,
+        2868
+      ],
+      "screen": {
+        "width": 0.84,
+        "top": 0.24,
+        "radius": 0.137
+      },
+      "captionArea": 0.21,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 140,
+      "dip": 0.04,
+      "line": [
+        0.6,
+        0.52,
+        0.68,
+        0.5
+      ],
+      "shots": [
+        {
+          "name": "13-trynext",
+          "caption": "Will these two mix? Here's why",
+          "starX": 0.4
+        },
+        {
+          "name": "03-song",
+          "caption": "Every song gets its BPM and key",
+          "starX": 0.62
+        },
+        {
+          "name": "08-keys",
+          "caption": "Your library on the key wheel",
+          "starX": 0.35
+        }
+      ]
+    },
+    "beginners-ipad": {
+      "raw": "ipad",
+      "canvas": [
+        2064,
+        2752
+      ],
+      "screen": {
+        "width": 0.86,
+        "top": 0.22,
+        "radius": 0.0405
+      },
+      "captionArea": 0.2,
+      "captionSize": 0.062,
+      "captionWidth": 0.84,
+      "stars": 190,
+      "dip": 0.035,
+      "line": [
+        0.62,
+        0.5,
+        0.7,
+        0.48
+      ],
+      "shots": [
+        {
+          "name": "13-trynext",
+          "caption": "Will these two mix? Here's why",
+          "starX": 0.4
+        },
+        {
+          "name": "06-library",
+          "caption": "Every song gets its BPM and key",
+          "starX": 0.62
+        },
+        {
+          "name": "05-keys",
+          "caption": "Your library on the key wheel",
+          "starX": 0.35
+        }
+      ]
+    }
+  }
+}
