@@ -149,11 +149,42 @@ final class Layer {
     func focus(alpha: Double, blur: Double, scale k: Double = 1, centre: CGPoint, rect: CGRect, _ body: () -> Void) {
         if alpha <= 0.002 { return }
         if blur < 0.3 { piece(alpha: alpha, scale: k, centre: centre, body); return }
+        guard let (img, r) = offscreen(blur: blur, rect: rect, body) else { return }
+        ctx.saveGState()
+        ctx.setAlpha(alpha)
+        ctx.concatenate(CGAffineTransform(translationX: centre.x, y: centre.y).scaledBy(x: k, y: k).translatedBy(x: -centre.x, y: -centre.y))
+        drawImage(ctx, img, in: r)
+        ctx.restoreGState()
+    }
+
+    /// Draws `body` as a pane the camera flies through: out of focus by `blur`, then summed over the frame's shutter,
+    /// one sample per scale about `centre` (where the flight is heading), each at 1/n, so it streaks outward as it
+    /// rushes past the lens: a zoom blur that is the motion itself, not an effect laid on it.
+    func focusZoom(alpha: Double, blur: Double, scales: [Double], centre: CGPoint, rect: CGRect, _ body: () -> Void) {
+        if alpha <= 0.002 || scales.isEmpty { return }
+        guard let (img, r) = offscreen(blur: blur, rect: rect, body) else { return }
+        ctx.saveGState()
+        ctx.setAlpha(alpha)
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        ctx.setBlendMode(.plusLighter)
+        for k in scales {
+            ctx.saveGState()
+            ctx.setAlpha(1 / Double(scales.count))
+            ctx.concatenate(CGAffineTransform(translationX: centre.x, y: centre.y).scaledBy(x: k, y: k).translatedBy(x: -centre.x, y: -centre.y))
+            drawImage(ctx, img, in: r)
+            ctx.restoreGState()
+        }
+        ctx.endTransparencyLayer()
+        ctx.restoreGState()
+    }
+
+    /// `body` drawn on its own and taken out of focus by `blur` pixels: the picture and where it goes.
+    private func offscreen(blur: Double, rect: CGRect, _ body: () -> Void) -> (CGImage, CGRect)? {
         let m = (blur * 3.2 + 4).rounded(.up)
         let r = rect.insetBy(dx: -m, dy: -m).integral
         let w = Int(r.width), h = Int(r.height)
         guard w > 0, h > 0, let off = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: sRGB,
-                                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+                                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         off.translateBy(x: 0, y: Double(h)); off.scaleBy(x: 1, y: -1)
         off.translateBy(x: -r.minX, y: -r.minY)
         let frame = ctx
@@ -161,18 +192,16 @@ final class Layer {
         body()
         ctx = frame
         // The shared blur (kit.swift), on the piece's premultiplied pixels, so its edges darken nothing.
-        let n = w * h * 4, bytes = off.data!.assumingMemoryBound(to: UInt8.self)
-        let fl = UnsafeMutablePointer<Float>.allocate(capacity: n)
-        defer { fl.deallocate() }
-        for i in 0..<n { fl[i] = Float(bytes[i]) }
-        blurRGBA(fl, w: w, h: h, sigma: blur)
-        for i in 0..<n { bytes[i] = UInt8(max(0, min(255, fl[i] + 0.5))) }
-        guard let img = off.makeImage() else { return }
-        ctx.saveGState()
-        ctx.setAlpha(alpha)
-        ctx.concatenate(CGAffineTransform(translationX: centre.x, y: centre.y).scaledBy(x: k, y: k).translatedBy(x: -centre.x, y: -centre.y))
-        drawImage(ctx, img, in: r)
-        ctx.restoreGState()
+        if blur >= 0.3 {
+            let n = w * h * 4, bytes = off.data!.assumingMemoryBound(to: UInt8.self)
+            let fl = UnsafeMutablePointer<Float>.allocate(capacity: n)
+            defer { fl.deallocate() }
+            for i in 0..<n { fl[i] = Float(bytes[i]) }
+            blurRGBA(fl, w: w, h: h, sigma: blur)
+            for i in 0..<n { bytes[i] = UInt8(max(0, min(255, fl[i] + 0.5))) }
+        }
+        guard let img = off.makeImage() else { return nil }
+        return (img, r)
     }
 }
 
@@ -253,21 +282,57 @@ func captionLines(_ s: String, _ f: CTFont, _ maxW: Double) -> [String] {
 }
 /// One size for every caption, the size the widest one-line caption fits at.
 let captionSize = 0.074 * 1080
+/// A caption's words come into focus one after another, a 32nd note apart at the music's 126 BPM (about 60 ms): fast
+/// enough to read as one line arriving, slow enough to feel played in. The App Previews' captions do the same.
+let captionStagger = 60.0 / 126.0 / 8
+/// A pane the camera flies through on the drop: the scale of each sample over the frame's shutter, how much of it is
+/// left, its blur, and where the flight is heading (main.swift, `through`).
+struct Through { var scales: [Double]; var alpha, blur: Double; var centre: CGPoint }
 extension Layer {
     /// Big, in the face, straight on the picture: no band, no plate, a faint soft drop shadow (Nick, twice). 9:16:
-    /// under the apps' top bar, centred at a fifth of the height. It comes into focus at `t0` and goes out at `t1`.
-    func caption(_ s: String, _ t: Double, _ t0: Double, _ t1: Double) {
-        let l = lens(t - t0, out: t - t1, blur: 26 * p1, inTime: 0.55, outTime: 0.4, grow: 0.025)
-        guard l.alpha > 0.002 else { return }
+    /// under the apps' top bar, centred at a fifth of the height. Its words come into focus from `t0`, one after
+    /// another, each rising a little as it sharpens; it goes out of focus as one at `t1`, or, given `through`, the
+    /// camera flies through it.
+    func caption(_ s: String, _ t: Double, _ t0: Double, _ t1: Double, through: Through? = nil) {
+        guard t > t0 else { return }
         let size = captionSize * p1, f = face(size), lh = size * 1.08
         let ls = captionLines(s, f, Wd * 0.86)
         let cy = Hd * 0.2
         let rect = CGRect(x: 0, y: cy - lh * 1.4, width: Wd, height: lh * 2.8)
-        focus(alpha: l.alpha, blur: l.blur, scale: l.scale, centre: CGPoint(x: Wd / 2, y: cy), rect: rect) {
-            ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.03), blur: size * 0.14, color: CGColor(gray: 0, alpha: 0.4))
-            let asc = CTFontGetAscent(f), desc = CTFontGetDescent(f)
-            var y = cy - Double(ls.count) * lh / 2 + (lh - (asc + desc)) / 2 + asc
-            for ln in ls { text(ctx, ln, Wd / 2, y, f, white, align: 0.5); y += lh }
+        let asc = CTFontGetAscent(f), desc = CTFontGetDescent(f)
+        let y0 = cy - Double(ls.count) * lh / 2 + (lh - (asc + desc)) / 2 + asc
+        // Each word where the whole line would set it, so the line reads exactly as it would drawn at once.
+        var words: [(s: String, x: Double, y: Double)] = []
+        for (k, ln) in ls.enumerated() {
+            let x0 = Wd / 2 - width(ln, f) / 2
+            var lead = ""
+            for w in ln.split(separator: " ").map(String.init) {
+                words.append((w, x0 + (lead.isEmpty ? 0 : width(lead + " ", f)), y0 + Double(k) * lh))
+                lead = lead.isEmpty ? w : lead + " " + w
+            }
+        }
+        let shadow = { (c: CGContext) in
+            c.setShadow(offset: CGSize(width: 0, height: -size * 0.03), blur: size * 0.14, color: CGColor(gray: 0, alpha: 0.4))
+        }
+        if let z = through, z.scales.contains(where: { $0 > 1.0001 }) {
+            focusZoom(alpha: z.alpha, blur: z.blur, scales: z.scales, centre: z.centre, rect: rect) {
+                shadow(ctx)
+                for w in words { text(ctx, w.s, w.x, w.y, f, white) }
+            }
+            return
+        }
+        for (k, w) in words.enumerated() {
+            let tw = t0 + Double(k) * captionStagger
+            let l = lens(t - tw, out: t - t1, blur: 22 * p1, inTime: 0.5, outTime: 0.4, grow: 0)
+            guard l.alpha > 0.002 else { continue }
+            // Up into place a sixth of the type's size, on the lens's own ease, as it comes into focus.
+            let dy = size / 6 * (1 - Bezier(0.2, 0, 0, 1)(clamp((t - tw) / 0.5)))
+            let ww = width(w.s, f)
+            let r = CGRect(x: w.x - size * 0.2, y: w.y + dy - asc - size * 0.2, width: ww + size * 0.4, height: asc + desc + size * 0.5)
+            focus(alpha: l.alpha, blur: l.blur, centre: CGPoint(x: w.x + ww / 2, y: w.y), rect: r) {
+                shadow(ctx)
+                text(ctx, w.s, w.x, w.y + dy, f, white)
+            }
         }
     }
 }

@@ -323,6 +323,25 @@ func requestPage(_ L: Layer, _ t: Double) {
     }
 }
 
+// MARK: - The drop: through the glass
+
+/// On the drop the camera flies on through the Jot sheet and the first caption, as through a pane between it and the
+/// sky. Each grows about the sheet's middle as 1 over its distance, which closes at a constant rate from just before
+/// the beat to almost nothing, so it leaves on the beat and only speeds up, reaching ten times its size; summed over
+/// the shutter (focusZoom), it streaks outward as it passes the lens. The caption, above the middle, is thrown off
+/// the top. Gone in under a third of a second.
+let tThrough = tDrop - 0.03, throughLen = 0.3
+/// The pane's middle: the frame's centre line, at the sheet's centre once it has risen into place.
+let paneMiddle = CGPoint(x: Wd / 2, y: 0.3 * Hd + sheetSize.height / 2)
+func through(_ t: Double) -> Through? {
+    let shutter = 0.5 / FPS, k = 12
+    guard t + shutter / 2 > tThrough else { return nil }
+    func scale(_ s: Double) -> Double { 1 / (1 - 0.9 * clamp((s - tThrough) / throughLen)) }
+    let scales = (0..<k).map { i in scale(t + shutter * (Double(i) / Double(k - 1) - 0.5)) }
+    let u = clamp((t - tThrough) / throughLen)
+    return Through(scales: scales, alpha: 1 - smooth(ramp(u, 0.45, 1)), blur: 8 * p1 * u, centre: paneMiddle)
+}
+
 // MARK: - The cut, frame by frame
 
 let skyDir = arg("--sky") ?? "build/video/sky"
@@ -374,22 +393,26 @@ func compose(_ layer: Layer, _ n: Int) {
 
     // The app's pieces.
     let sheetIn = spring(t - tSheet, response: 0.55, damping: 0.88)
-    let sheetOut = spring(t - tDrop + 0.02, response: 0.45)
-    let sheetShown = ease(ramp(t, tSheet, tSheet + 0.25)) * (1 - Bezier(0.4, 0, 1, 1)(ramp(t, tDrop - 0.02, tDrop + 0.28)))
-    if t > tSheet && sheetShown > 0.002 {
-        // It rises into place; on the drop the camera flies on through it, so it grows past the lens as it goes.
+    let sheetShown = ease(ramp(t, tSheet, tSheet + 0.25))
+    if t > tSheet && t < tThrough + throughLen {
+        // It rises into place; on the drop the camera flies on through it.
         let sl = lens(t - tSheet, blur: 18 * p1, inTime: 0.45, grow: 0)
         let top = 0.3 * Hd + Y(170) * (1 - sheetIn)
-        let grow = 1 + 0.35 * sheetOut
         let r = CGRect(x: (Wd - sheetSize.width) / 2, y: top, width: sheetSize.width, height: sheetSize.height).insetBy(dx: -Y(90), dy: -Y(110))
-        layer.focus(alpha: sheetShown, blur: sl.blur + 30 * p1 * sheetOut, scale: grow, centre: CGPoint(x: Wd / 2, y: top + sheetSize.height / 2), rect: r) {
-            layer.jotSheet(t, top: top, alpha: 1, points: pointTimes, saved: tSave)
+        if let z = through(t) {
+            layer.focusZoom(alpha: sheetShown * z.alpha, blur: sl.blur + z.blur, scales: z.scales, centre: z.centre, rect: r) {
+                layer.jotSheet(t, top: top, alpha: 1, points: pointTimes, saved: tSave)
+            }
+        } else {
+            layer.focus(alpha: sheetShown, blur: sl.blur, centre: CGPoint(x: Wd / 2, y: top + sheetSize.height / 2), rect: r) {
+                layer.jotSheet(t, top: top, alpha: 1, points: pointTimes, saved: tSave)
+            }
         }
     }
     if t > tBooth && t < T(19, 2) { boothPage(layer, t) }
     if t > tReq && t < T(19, 2) { requestPage(layer, t) }
     // The words.
-    layer.caption("Never lose a mix that worked", t, 0.08, tDrop + 0.05)
+    layer.caption("Never lose a mix that worked", t, 0.08, .infinity, through: through(t))
     layer.caption("Your transitions, mapped", t, T(13, 2), T(15, 3.5))
     layer.caption("Your next mix, mid-set", t, T(16, 0.25), T(17, 3.5))
     layer.caption("Find the way to any request", t, T(18, 0.25), T(20, 3.25))

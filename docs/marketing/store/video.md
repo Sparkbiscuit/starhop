@@ -119,11 +119,11 @@ Nick on the fourth pass's preview: "The most visually impressive part is the hop
 
 | Time (s) | Bar | What happens |
 |---|---|---|
-| 0.00 | 10, beat 4 | The kick. Low over a spiral arm, flying in toward the run's five stars. "Never lose a mix that worked". |
+| 0.00 | 10, beat 4 | The kick. Low over a spiral arm, flying in toward the run's five stars. "Never lose a mix that worked", a word every 32nd note. |
 | 1.43 | 11, beat 3 | Jot a Transition rises; the lens pulls to it and the sky goes to soft discs. |
 | 2.38 to 3.57 | 12 | The rating's star lights a point on beats 1, 2, 3 and the and of 3. |
 | 3.81 | 12, beat 4 | Save. |
-| 4.29 | 13 | The drop. The sheet goes as the camera flies through it, and the saved hop lights, Velvet Static to Dovetail. "Your transitions, mapped". |
+| 4.29 | 13 | The drop. The camera flies through the sheet and the caption, streaking past the lens in 0.3 s, and the saved hop lights, Velvet Static to Dovetail. "Your transitions, mapped". |
 | 5.24, 6.19, 7.14 | 13 to 14 | The light runs on through the saved mixes, each hop on the beat: Iron Bloom, Overpass, Signal Fire. The camera chases it. |
 | 8.10 | 15 | The camera lifts over the map as its lines trace out; a few of the library's names. |
 | 10.00 | 16 | Down over Tidewater and Glasshouse; Booth comes into focus under them. "Your next mix, mid-set". |
@@ -179,3 +179,18 @@ The sky is the only long step. The Mac takes about 60 s a frame at the final's 1
   - its no-GPU stop works;
   - `sky.py`'s device choice works on the Mac (Metal) and stops cleanly when none is found.
 - **Not checked:** the Windows-only parts (the registry, the keep-awake call, `tar.exe`). They fail safe or fall back.
+
+## The final (2026-12-01, night)
+
+Nick's PC rendered the sky (747 frames, 1080 × 1920, 32 samples, OptiX). Back on the Mac they went to `build/video/sky-pc`. Its frames match the Mac's preview sky frame for frame: the same mean colour within 1%, and opaque. `flight.py` rebuilds the kit's `flight.json` except for four star names (the demo's shortened titles), and the compositor draws names, not the sky, so every name still sits on its star. Composited with `SKY=build/video/sky-pc COMP_ONLY=1 Tools/video/build.sh`, about a minute.
+
+Two motion passes in the compositor (`Tools/video/film`), on Nick's "flex the motion" for the App Previews:
+- **Through the glass on the drop.** The camera flies on through the Jot sheet and the first caption. Each grows about the sheet's middle as 1 over a distance that closes at a constant rate from just before the beat, so it leaves on the beat and only speeds up, reaching 10× in 0.3 s. It's summed over a 180° shutter in 12 samples (`focusZoom`), so it streaks outward as it passes the lens, and the caption is thrown off the top. Before this, the sheet blurred to 1.35× and the caption stayed sharp across the drop.
+- **Captions a word at a time.** Each word comes into focus a 32nd note after the last (60 ms at 126 BPM) and rises a sixth of its size as it sharpens, as the App Previews' captions do. Each caption still goes out of focus as one. The words sit where the whole line would set them.
+
+The files, held for Nick, not in git:
+- `build/video/social/starhop-social.mp4`: the master, CRF 16, 27.8 MB.
+- `starhop-social-phone.mp4`: CRF 21, 14.7 MB, for sending.
+
+Both are 24.9 s, H.264 High BT.709 with AAC 256k, at -14.1 LUFS with a true peak of -2.0 dBTP.
+
