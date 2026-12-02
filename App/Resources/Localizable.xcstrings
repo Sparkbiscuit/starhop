@@ -6474,25 +6474,13 @@
       }
     },
     "pairCard.share" : {
-      "comment" : "Try Next row's context menu: shares the pair as a picture. The Mac's Transition menu has it with an ellipsis (pairCard.shareMenu).",
+      "comment" : "Try Next row's context menu and the Mac's Transition menu (a submenu of share services there, so no ellipsis): shares the pair as a picture.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share as Image"
-          }
-        }
-      }
-    },
-    "pairCard.shareMenu" : {
-      "comment" : "The Mac's Transition menu: shares the selected transition as a picture. pairCard.share with an ellipsis.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share as Image…"
           }
         }
       }

@@ -930,7 +930,6 @@ pairCard.message
 pairCard.name
 pairCard.proven
 pairCard.share
-pairCard.shareMenu
 pairCard.title
 
 # The sample sky (docs/design/sample-sky.md, Words), the art director's words, 2026-12-01.
