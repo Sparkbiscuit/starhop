@@ -871,6 +871,11 @@ about.plan.lifetime
 about.plan.pro
 about.plan.lapsed
 about.plan.lapsedUndated
+# Give a Friend Two Weeks of Pro (docs/design/gift-pro.md), for 1.1, 2026-12-01: About's row under the plan line,
+# the Mac's About panel and Starhop menu, and what the share sheet sends.
+gift.title
+gift.message
+gift.preview
 
 # Group F (the app audit's placeholder art, empty states and the empty sky), 2026-11-29.
 network.empty.line
