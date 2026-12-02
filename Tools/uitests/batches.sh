@@ -46,6 +46,7 @@ MapInspectorTests             5    60
 MixCheckUITests             30    60
 OnboardingTests            240   300
 PlansScreenTests           240   300
+PairCardTests               45    90
 PlaybackTests              100   200
 ReviewShotsTests            40     5
 ProGateTests               120   240
