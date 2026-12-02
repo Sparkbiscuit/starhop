@@ -28,6 +28,16 @@ The board is `storyboard/app-preview-v3.pdf` (Nick said yes, 2026-12-01). The cu
 
 **Canvases.** iPhone 6.9", 886 × 1920, from `starhop-shots-max` (1320 × 2868). iPad 13", 1200 × 1600, from `starhop-ipad13` in portrait (2064 × 2752). The screen floats on the app's own nebula, and the top and bottom bars fade into the sky behind the map at the end, so the lockup sits in clear sky. Touches are drawn circles; Mixed In is a drag along the fader. The Duo has no preview slot and uses the iPhone's. **The Mac gets no preview for 1.0.1** (art director's call, 2026-12-01; Nick may overrule): its capture needs his Mac awake and unlocked through a whole shoot, its canvas is a new cut, and the iPhone and iPad previews carry the store. Revisit after 1.0.1.
 
+### The motion (2026-12-01, night)
+
+Nick on the first cuts: "They could be a little bit more polished ... a little motion design skill", within what Apple allows. The footage stays the app's own capture, untouched (App Review 2.3.4); the craft is all in the frame (`Tools/video/preview/main.swift`, "Motion"):
+- **A cut between screens is a hop.** The old screen lifts away; the new one comes in along a short arc from below and lands 0.32 s after the downbeat, with no overshoot and a real shutter (six samples across half a frame).
+- **Into and out of the Star Map, the window morphs,** as the app grows a card into the focus. On the drop the page grows to the frame, landing on the beat, and the map shows through it. On bar 14 the map pulls back into One Song's screen.
+- **The sky flies forward and takes the song's colour.** It surges 1.6% on each cut into a sky shot, over its slow drift. Its colour washes to the key of the song on screen: 12A on Jot, 9A on Glasshouse, 12A to 8A as the route lights, 10A on Booth (swelling once on Mixed In), 7B on the set.
+- **Captions come in a word at a time** from the beat, each rising a third of its size over 0.42 s, 45 ms apart. The old caption leaves in the 0.12 s before its cut, so no frame shows two (art-bar.md rule 8).
+- **The lockup takes the comet's shot,** as the social cut's end card does: the star leaves the r 0.42 s after bar 21 and brakes to rest.
+- `FRAMES=a-b build/video/preview-film <cuts.json>` renders only those frames, for a quick look at one cut.
+
 ### The takes
 
 Each take is recorded by `Tools/video/take.sh [--no-build] <phone|ipad> <take> -- <flags>` on the demo store, which adds `-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopAppearance dark`, takes the shots lock, makes a throwaway launch, records, and reports the sync flash, beat 0 and the longest gap. Copy each take to `build/video/raw/<device>/` in the art director's worktree. Check the iPad is in portrait first: take.sh records whatever orientation it was left in.

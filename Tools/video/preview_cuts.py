@@ -191,8 +191,17 @@ def main(device, raw, out):
              move=dict(a=bar(21), b=DURATION, **{"from": 1.1}, to=1.0, x=W / 2, y=H * 0.55, ease="out"),
              dim=[bar(21), bar(21) + 0.6, 0.45], mask=[H * d["ringout"][0], H * d["ringout"][1], H * d["ringout"][2], H * d["ringout"][3]]),
     ]
+    # The sky takes the colour of the song on screen (Tools/video/preview/main.swift, Motion): Velvet Static's 12A on Jot,
+    # Glasshouse's 9A on its page and in One Song, the route from 12A to Tidewater's 8A as it lights across 16, Kalimba
+    # Rain's 10A on Booth, swelling on Mixed In, and Lemonade Lido's 7B on the set's first rows.
+    washes = {"jot-flames": dict(wash=["12A"]), "song": dict(wash=["9A"]), "onesong-glasshouse": dict(wash=["9A"]),
+              "route": dict(wash=["12A", "8A"], washAt=[bar(16), bar(17)]),
+              "booth-mix": dict(wash=["10A"], swell=[bar(18)]), "set-kiln": dict(wash=["7B"])}
     for s in shots:
         s.setdefault("taps", [])
+        name = os.path.splitext(os.path.basename(s.get("movie") or s.get("still") or ""))[0]
+        if s["place"] == "sky" and name in washes:
+            s.update(washes[name])
     cuts = dict(size=d["size"], fps=30, duration=DURATION, sky=d["sky"], touch=d["touchRadius"], screen=d["screen"],
                 caption=d["caption"], shots=shots, lockup=dict(at=bar(21), **d["lockup"]), fadeOut=[DURATION - 0.9, DURATION])
     with open(out, "w") as f:
