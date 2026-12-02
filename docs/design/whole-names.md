@@ -23,7 +23,7 @@ Four screens. Each change stays inside its rows, and each screen is gated on the
 
 ## In 1.2, with a density pass
 
-The Library rows on iPhone, the iPad and Mac Library table, the song picker, set rows, the live Star Map's names at the default size (120 pt in Constellations, 96 in the Wheel), and Booth's Could Work and options. These set the density of the whole app and Booth's four layouts. Each needs its own spec for how many rows a screen shows, and a measured pass on every device. The live map takes map-larger-text.md's "two lines before none" at the default size too.
+The Library rows on iPhone, the iPad and Mac Library table, the song picker, set rows (and the iPad sidebar's set names at accessibility sizes, "Lon…" at AX5), the live Star Map's names at the default size (120 pt in Constellations, 96 in the Wheel), and Booth's Could Work and options. These set the density of the whole app and Booth's four layouts. Each needs its own spec for how many rows a screen shows, and a measured pass on every device. The live map takes map-larger-text.md's "two lines before none" at the default size too.
 
 ## The gate (2026-12-02, morning): not yet
 

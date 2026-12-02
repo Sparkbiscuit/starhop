@@ -78,3 +78,13 @@ At main 7860d984, from the builder's gate (booth-11 worktree, build/gate-booth-1
   - **Golden Mile's tie stands:** over its star, ties in the present order. The stub left at the far option's star lines up with the rest of its line, so the line reads as passing behind the name, as it would on a printed map. No new tie-break.
   - **The two-line fallback stays.** It's the Star Map's "two lines before none" (map-larger-text.md): a whole name on two lines, clear of every option, beats hiding one. The order is one line clear, then two lines clear, then covering an option as the last resort.
   - 15 and 17 close.
+
+## polish-11 gate (2026-12-02, at main 17bd1db6)
+
+- **3, Go to Song on iPad: passes.** With the on-screen keyboard up, the field sits under the title and four whole results show above the keyboard. Closes.
+- **20, the set page's bar: passes on iOS 26.5, with the iOS 26 change accepted.** On iOS 26 the bar folds every trailing button into More once they don't all fit, Booth included, and visibilityPriority doesn't exist there. So from xLarge up on iPhone, Edit is the first item in the title's menu, above Rename; Booth holds the bar alone; while editing, Done takes its place. At the default size nothing changes.
+  - The title's menu is the set's own menu (Rename, Duplicate, Share, Delete), so Edit belongs there.
+  - Done stays visible the whole time you're editing.
+  - **Booth keeps its word at AX5:** the bar caps its own type, and with More gone the word fits. That beats the glyph. VoiceOver, Voice Control and the Large Content Viewer all say "Booth".
+  - Closes once the same test (`GateShotsFinal.testSetPageBarAtLargeSizes`, xLarge to AX5, plus a `-done`) has run on `starhop-shots`, the iPhone 17 Pro on iOS 27.2, where most people are now, and looks the same. If iOS 27's bar keeps Booth and Edit both, the default-size layout may hold further up there; either is fine, as long as nothing goes into More.
+- **For the 1.2 density pass (whole-names.md):** the iPad sidebar's set names at accessibility sizes ("Lon…" at AX5).
