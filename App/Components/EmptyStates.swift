@@ -116,8 +116,8 @@ struct MapEmptyState: View {
     }
 }
 
-/// The Library with no songs: "No songs yet", the line under it, and the ways in. Follows the system
-/// appearance. On a sideways iPhone, the Map's two columns (art-gaps 19).
+/// The Library with no songs: "No songs yet", the line under it, and the ways in, on the night as all of Starhop
+/// is (N7). On a sideways iPhone, the Map's two columns (art-gaps 19).
 struct LibraryEmptyState: View {
     var body: some View {
         UprightOrSideways {
