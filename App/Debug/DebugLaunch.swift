@@ -264,7 +264,7 @@ enum DebugLaunch {
         "StarhopDemoStore", "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoEmptySet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopInspector",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopReadScreenshots", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
         "StarhopPlans", "StarhopAbout", "StarhopTapTempo", "StarhopPicker", "StarhopIdeaLookup",
     ]
@@ -530,6 +530,12 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(500))
                 app.isPasteNotesPresented = true
             }
+        case "StarhopReadScreenshots":
+            // `-StarhopReadScreenshots "a.png|b.png"`: Read Screenshots with these images (paths, or names in
+            // the app's tmp folder), as if picked; the package's test fixtures are made for it
+            // (Packages/StarhopSources/Tests/StarhopSourcesTests/Screenshots/Fixtures).
+            try? await Task.sleep(for: .milliseconds(500))
+            app.readScreenshots(value.split(separator: "|").compactMap { try? Data(contentsOf: fileURL(String($0))) })
         case "StarhopRoute":
             // `-StarhopRoute "<title>|<title>"`: Find a Path between two songs.
             let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }

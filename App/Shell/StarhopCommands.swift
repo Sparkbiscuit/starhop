@@ -196,6 +196,13 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("v", modifiers: [.command, .shift])
             .disabled(!canEdit)
+            // Read Screenshots… after Paste Notes…, with no shortcut (docs/design/screenshot-import.md).
+            Button {
+                app?.isScreenshotPickerPresented = true
+            } label: {
+                Text(.addReadScreenshots)
+            }
+            .disabled(!canEdit)
             #if os(macOS)
             Button {
                 importer?.presentImporter()

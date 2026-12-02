@@ -55,7 +55,7 @@ Accessibility identifiers the app sets, and what each lands on (`byID` and `byID
 | `set.row.<itemID>`, `set.between.<itemID>`, `set.after.add.<songID>` | A song's line (one element, not a button), the line under it, the After list's add button |
 | `ideas.libraryRow`, `ideas.list`, `ideas.new`, `ideas.field`, `ideas.row.<id>` | iPhone's Ideas row in the Library, the list, New Idea, its field, a row |
 | `importHome.ways`, `importHome.dropLine` | Add Songs' list of ways in (each a button, `empty.<way>`) and the drop line under it (iPad and the Mac) |
-| `empty.jot`, `empty.appleMusic`, `empty.pasteNotes`, `empty.file`, `empty.djay` (Mac) | The ways in on Add Songs and in the Map's and Library's empty states, one `WayInRow` each |
+| `empty.jot`, `empty.appleMusic`, `empty.pasteNotes`, `empty.screenshots`, `empty.file`, `empty.djay` (Mac) | The ways in on Add Songs and in the Map's and Library's empty states, one `WayInRow` each |
 | `song.tryNext.<songID>`, `jot.mixCheck` | A Try Next row on the Song page (a tap opens Jot with both songs in); the mix check's line in Jot (MixCheckUITests) |
 | `library.fits`, `library.fits.clear` | The Library's "Fits Wasted" token and its button that shows every song again |
 | `library.filesNotice`, `library.filesNotice.dismiss`, `library.unread`, `library.unread.clear` | The notice about files that couldn't be read (one button, "4 files couldn't be read, Show") and its ✕ (iPad and the Mac); the "Couldn't Read · 4" token and its Show All Songs |

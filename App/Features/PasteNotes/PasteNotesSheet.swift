@@ -42,6 +42,10 @@ struct PasteNotesSheet: View {
     /// The pages pushed over the text, last on top.
     @State private var pages: [Page] = []
     @FocusState private var isEditing: Bool
+    /// Choose Other Screenshots…: the picker, over the sheet.
+    @State private var isPickingScreenshots = false
+    /// Screenshots that came while the review was up: read once the pages have gone back to the start.
+    @State private var screenshotsAfterReset: [Data]?
 
     enum Page: Hashable {
         case review
@@ -99,7 +103,22 @@ struct PasteNotesSheet: View {
         }
         // Back to the text: matching stops and the review goes.
         .onChange(of: pages) { _, pages in
-            if pages.isEmpty { model.reset() }
+            guard pages.isEmpty else { return }
+            model.reset()
+            if let images = screenshotsAfterReset {
+                screenshotsAfterReset = nil
+                model.readScreenshots(images, music: music, library: library)
+            }
+        }
+        // Screenshots picked from Add Songs or a menu, or dropped on the window, wait in the app model.
+        .onChange(of: app.pendingScreenshots?.id, initial: true) { takeScreenshots() }
+        // Screenshots read, with songs: on to the review, as Read Notes goes.
+        .onChange(of: screenshotsReadWithSongs) { _, ready in
+            guard ready, pages.isEmpty else { return }
+            withAnimation(Motion.standard.current) { pages = [.review] }
+        }
+        .screenshotPicker(isPresented: $isPickingScreenshots) { images in
+            readScreenshots(images)
         }
     }
 
@@ -108,14 +127,16 @@ struct PasteNotesSheet: View {
     #if os(iOS)
     private var phone: some View {
         NavigationStack(path: $pages) {
-            notesPage
-                .navigationTitle(Text(.pasteNotesTitle))
+            rootPage
+                .navigationTitle(rootTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(role: .cancel) { onDone() }
                     }
-                    ToolbarItem(placement: .primaryAction) { readButton }
+                    if model.screenshots == nil {
+                        ToolbarItem(placement: .primaryAction) { readButton }
+                    }
                 }
                 .navigationDestination(for: Page.self) { page in
                     switch page {
@@ -157,7 +178,7 @@ struct PasteNotesSheet: View {
             Divider()
             Group {
                 switch pages.last {
-                case nil: notesPage
+                case nil: rootPage
                 case .review?: reviewPage
                 case let .search(referenceID)?:
                     NoteSearchPage(reference: model.parsed?.ref(referenceID)) { choice in
@@ -178,7 +199,7 @@ struct PasteNotesSheet: View {
     private var macHeader: some View {
         Group {
             switch pages.last {
-            case nil: Text(.pasteNotesTitle)
+            case nil: rootTitle
             case .review?: reviewTitle
             case .search?: Text(.pasteNotesSearchTitle)
             case .summary?: Text(.pasteNotesTitle)
@@ -209,10 +230,12 @@ struct PasteNotesSheet: View {
                 .controlSize(.large)
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("pasteNotes.cancel")
-                NotesGoldButton(title: .pasteNotesRead) { readNotes() }
-                    .disabled(!hasText)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .accessibilityIdentifier("pasteNotes.read")
+                if model.screenshots == nil {
+                    NotesGoldButton(title: .pasteNotesRead) { readNotes() }
+                        .disabled(!hasText)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .accessibilityIdentifier("pasteNotes.read")
+                }
             case .review?:
                 Button { pop() } label: { Text(.commandBack) }
                     .keyboardShortcut(.cancelAction)
@@ -244,7 +267,83 @@ struct PasteNotesSheet: View {
     }
     #endif
 
-    // MARK: - 1. The notes
+    // MARK: - 1. The notes, or the screenshots
+
+    private var rootTitle: Text {
+        model.screenshots == nil ? Text(.pasteNotesTitle) : Text(.screenshotsTitle)
+    }
+
+    /// The notes' text, or, while screenshots are read (and when they had no songs), their page.
+    @ViewBuilder
+    private var rootPage: some View {
+        if let reading = model.screenshots {
+            screenshotsPage(reading)
+        } else {
+            notesPage
+        }
+    }
+
+    /// The thumbnails with "Reading 2 of 3" under them; then, when no screenshot had songs, the empty state:
+    /// what happened in 22 pt bold, what to try in 15 pt `ink2`, and Choose Other Screenshots… as a text
+    /// button. Screenshots with songs go straight on to the review.
+    private func screenshotsPage(_ reading: ScreenshotReading) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScreenshotStrip(
+                shots: reading.shots,
+                count: reading.readingNumber.map { Text(.screenshotsReading($0, reading.shots.count)) }
+            )
+            if reading.foundNothing {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(.screenshotsEmptyTitle)
+                        .font(.title2.bold())
+                        .foregroundStyle(.primary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(.screenshotsEmptyLine)
+                        .font(.subheadline)
+                        .foregroundStyle(.ink2)
+                    Button {
+                        isPickingScreenshots = true
+                    } label: {
+                        Text(.screenshotsChooseOther)
+                            .foregroundStyle(Color.ink1)
+                    }
+                    .buttonStyle(.borderless)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("pasteNotes.chooseScreenshots")
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .transition(.opacity)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color.nightNavy)
+        .animation(Motion.standard, value: reading.foundNothing)
+    }
+
+    private var screenshotsReadWithSongs: Bool {
+        model.screenshots?.songs?.songs.isEmpty == false && model.parsed != nil
+    }
+
+    /// Screenshots waiting in the app model: taken, and read here.
+    private func takeScreenshots() {
+        guard let batch = app.pendingScreenshots else { return }
+        app.pendingScreenshots = nil
+        readScreenshots(batch.images)
+    }
+
+    /// Reads screenshots, from the start: over the review, the pages go back first and the reading follows.
+    private func readScreenshots(_ images: [Data]) {
+        isEditing = false
+        if pages.isEmpty {
+            model.readScreenshots(images, music: music, library: library)
+        } else {
+            screenshotsAfterReset = images
+            pages = []
+        }
+    }
 
     private var notesPage: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -307,11 +406,16 @@ struct PasteNotesSheet: View {
     /// the system's contrast. On the Mac it's tinted `ink1`, so it reads as it does on iPad: `ink1` while there's
     /// something to paste, dimmed by the system to the night's grey while there isn't. Read Notes is the sheet's
     /// one gold (the group C gate, path-and-add.md).
+    ///
+    /// It takes an image too (a screenshot just taken): that's read as Read Screenshots reads one. Text on the
+    /// clipboard wins, as before.
     private var pasteButton: some View {
-        PasteButton(payloadType: String.self) { strings in
-            let pasted = strings.joined(separator: "\n")
-            guard !pasted.isEmpty else { return }
-            model.text = model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? pasted : model.text + "\n\n" + pasted
+        PasteButton(supportedContentTypes: PastedItems.types) { providers in
+            PastedItems.load(providers) { pasted in
+                model.text = model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? pasted : model.text + "\n\n" + pasted
+            } images: { images in
+                readScreenshots(images)
+            }
         }
         .labelStyle(.titleAndIcon)
         .buttonStyle(.borderless)
@@ -360,8 +464,9 @@ struct PasteNotesSheet: View {
 
     // MARK: - 2. The review
 
+    /// "Matching 3 of 12" while lines are matched; from screenshots the count is under the thumbnails instead.
     private var reviewTitle: Text {
-        model.isMatching
+        model.isMatching && model.screenshots == nil
             ? Text(.pasteNotesMatching(model.matchedCount, model.total))
             : Text(.pasteNotesReviewTitle)
     }
@@ -372,9 +477,19 @@ struct PasteNotesSheet: View {
             NotesReview(
                 parsed: parsed,
                 rows: model.rows,
+                linkInOrder: model.screenshots != nil && parsed.refs.count > 1 ? $model.linkInOrder : nil,
                 onChoose: { model.choose($0, for: $1) },
                 onSearch: { pages.append(.search($0)) }
             )
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let reading = model.screenshots {
+                    ScreenshotStrip(
+                        shots: reading.shots,
+                        count: model.isMatching ? Text(.pasteNotesMatching(model.matchedCount, model.total)) : nil
+                    )
+                    .background(Color.nightNavy)
+                }
+            }
         }
     }
 

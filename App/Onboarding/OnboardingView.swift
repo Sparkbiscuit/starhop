@@ -14,6 +14,7 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
     case jot
     case appleMusic
     case pasteNotes
+    case screenshots
     case file
     case djay
 
@@ -31,6 +32,7 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
         case .jot: .jotTitle
         case .appleMusic: .addFromAppleMusic
         case .pasteNotes: .addPasteNotes
+        case .screenshots: .addReadScreenshots
         case .file: .addImportFile
         case .djay: .addFromDjay
         }
@@ -41,6 +43,7 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
         case .jot: .onboardingBringJot
         case .appleMusic: .onboardingBringAppleMusic
         case .pasteNotes: .onboardingBringPasteNotes
+        case .screenshots: .onboardingBringScreenshots
         case .file: .onboardingBringFile
         case .djay: .onboardingBringDjay
         }
@@ -51,6 +54,8 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
         case .jot: "square.and.pencil"
         case .appleMusic: "music.note.list"
         case .pasteNotes: "note.text"
+        // Live Text's glyph: words read off a picture.
+        case .screenshots: "text.viewfinder"
         case .file: "doc"
         case .djay: "dial.medium"
         }

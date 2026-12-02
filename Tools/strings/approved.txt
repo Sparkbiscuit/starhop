@@ -901,3 +901,13 @@ shareCard.setSummary
 shareCard.setSummaryOne
 shareCard.shareHelp
 shareCard.store
+# Read Screenshots (1.1): the art director's words in docs/design/screenshot-import.md, 2026-12-01.
+add.readScreenshots
+onboarding.bring.screenshots
+screenshots.title
+screenshots.reading
+screenshots.linkInOrder
+screenshots.empty.title
+screenshots.empty.line
+screenshots.chooseOther
+screenshots.unread.spoken
