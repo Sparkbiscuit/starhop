@@ -27,7 +27,11 @@ Every name the map draws grows with Dynamic Type to exactly twice its default si
 It follows Dynamic Type to AX5, like every card in Starhop:
 - **On iPhone at accessibility sizes,** it docks to the bottom, full width less 16 pt each side, 12 pt above the tab bar. It no longer floats by the star, where it would cover half the sky; the star keeps its selection ring, so which one it names stays clear.
 - **On the iPad and the Mac** it still floats, anchored as now. Its width is 200 to 280 pt × the type's growth, at most the map's width less 32.
-- **Title and artists** wrap to three lines each, never "…". The key badge and BPM row grow with `.caption`.
+- **The title** wraps with no line cap, never "…" (2026-12-02, the lead's code review: `.lineLimit(3)` cut a 44-character title at AX5, where three lines hold about 35 characters). It keeps WholeWordText's rule for a word too wide.
+- **The artists** wrap to two lines. If they need a third, they're left out whole, and VoiceOver still reads them (whole-names.md, rule 3).
+- **The docked nameplate** grows upward with its words. Past 60% of the map's height, the words scroll inside it, with the indicator showing, and the artwork and chevron row stays put.
+- The key badge and BPM row grow with `.caption`.
+- **The gate:** the 17 Pro at AX3 and AX5, docked, with a 44-character title and a long artist credit; the iPad's floating nameplate at AX5.
 
 ## Booth's band
 

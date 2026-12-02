@@ -66,3 +66,21 @@ At main b5748e6 (ad-m3/build/gate-11/n/pc-*):
   - Kalimba Rain into Low Orbit and Tidewater into Night Ferry now draw their names at 11 pt (was 7 to 9), and that stands.
   - The question's "…" for very long titles is gone from the spec (above): a third line instead.
 
+
+## When a name won't fit (2026-12-02, for 1.1)
+
+From the lead's code review. A title too long for two 120 pt lines, or one word wider than 120 pt, left its star unnamed. When the question also fell back to "Will these two mix?", the card named neither song: "Riverbank Strobe (Tide Index Extended Remix)" into another long remix showed a nameless question over two nameless stars. The card's whole subject is those two songs, so it must name both, every time.
+
+- **On every card's still sky** (the pair card, the share card's paths and sets, the week card), a name takes up to three lines at 1×, each 120 pt × the card's name scale, centred as now. Three lines hold about 60 characters. The live Star Map keeps "two lines before none" (map-larger-text.md), where names compete for room; a card names only a few stars.
+- **A word wider than a line** shrinks to 85%, then breaks between characters (whole-names.md, rule 2). One long word no longer drops its name.
+- **The pair card's two stars always carry their names.** A name that still won't go in three lines takes as many lines as it needs, and the camera frames it, as it already frames every name at 1×. So both songs are always named: in the question when it fits three lines (as now), and on their stars.
+- **On the path and week cards,** a name past three lines stays unnamed, as now. The path's list and the best-mix line name those songs in type.
+- **Not taken:** a wider measure on cards (names would stop reading as the map's names, and two 160 pt names fill a 316 pt band); the names under the question in its own type (that repeats what the question just failed to hold, and pushes the band down).
+
+**The gate:**
+- the pair card with the 44-character remix into a 50-character one;
+- a single 20-character word;
+- a 70-character title;
+- the path card and the week card with a 44-character title.
+
+It passes when both songs are named somewhere on every card, there's no "…", every name is at 1×, and no name crosses the question or the verdict.
