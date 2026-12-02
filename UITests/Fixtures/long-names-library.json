@@ -1,0 +1,63 @@
+{
+  "app": "segue",
+  "version": 1,
+  "exportedAt": "2026-12-02T09:00:00.000Z",
+  "tracks": [
+    {
+      "id": "local:riverbank-strobe",
+      "title": "Riverbank Strobe (Tide Index Extended Remix)",
+      "artist": "Juno Ardell, Mara Lindqvoss, Halcyon Tramway and the Saltmarsh Collective",
+      "analysis": { "version": 1, "bpm": 124, "key": { "tonic": 9, "mode": "minor" }, "energy": 6 },
+      "addedAt": 1795251600000
+    },
+    {
+      "id": "local:long-way-round",
+      "title": "The Long Way Round to Morning (Kiln Session Extended Version) Live Cut",
+      "artist": "Wren & Hollisby with Kassia Molnar",
+      "analysis": { "version": 1, "bpm": 124, "key": { "tonic": 4, "mode": "minor" }, "energy": 6 },
+      "addedAt": 1795251601000
+    },
+    {
+      "id": "local:glasshouse",
+      "title": "Glasshouse",
+      "artist": "Mara Lindqvoss",
+      "analysis": { "version": 1, "bpm": 124, "key": { "tonic": 4, "mode": "minor" }, "energy": 7 },
+      "addedAt": 1795251602000
+    },
+    {
+      "id": "local:low-orbit",
+      "title": "Low Orbit",
+      "artist": "Halcyon Tramway",
+      "analysis": { "version": 1, "bpm": 126, "key": { "tonic": 11, "mode": "minor" }, "energy": 7 },
+      "addedAt": 1795251603000
+    }
+  ],
+  "links": [
+    {
+      "id": "ln:1",
+      "from": "local:riverbank-strobe",
+      "to": "local:glasshouse",
+      "kind": "transition",
+      "rating": 4,
+      "status": "played",
+      "createdAt": 1795251610000
+    },
+    {
+      "id": "ln:2",
+      "from": "local:glasshouse",
+      "to": "local:long-way-round",
+      "kind": "transition",
+      "rating": 3,
+      "status": "tested",
+      "createdAt": 1795251611000
+    },
+    {
+      "id": "ln:3",
+      "from": "local:long-way-round",
+      "to": "local:low-orbit",
+      "kind": "transition",
+      "status": "idea",
+      "createdAt": 1795251612000
+    }
+  ]
+}
