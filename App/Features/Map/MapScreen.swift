@@ -903,8 +903,15 @@ struct MapScreen: View {
     @ViewBuilder
     private var moreItems: some View {
         // Go to Song, here while the sample sky's narrow iPad bar has put its button away (`sampleGivesWay`).
+        // As a menu item it opens a search, so it reads as the command does, "Go to Song…" (the popover keeps its
+        // title).
         if !app.isCompact, !barHoldsGoToSong {
-            goToSongButton
+            Button {
+                app.isGoToSongPresented = true
+            } label: {
+                Label { Text(.commandGoToSong) } icon: { Image(systemName: "magnifyingglass") }
+            }
+            .accessibilityIdentifier("map.goToSong")
         }
         Button {
             app.findPath(from: mode == .network ? network.selection : app.focusID)
