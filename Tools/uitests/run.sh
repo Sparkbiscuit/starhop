@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the StarhopUITests (UITests/README.md) on starhop-phone or starhop-ipad (or starhop-ipad13, iPadOS 27.2).
 #
-#   Tools/uitests/run.sh [--no-build] phone|ipad|ipad13 [-only-testing:StarhopUITests/Class[/test] ...]
+#   Tools/uitests/run.sh [--no-build] phone|ipad|ipad13|phone27 [-only-testing:StarhopUITests/Class[/test] ...]
 #
 # It builds the tests for the iOS Simulator (unless --no-build), then takes the shots lock that
 # Tools/shots/shoot.sh uses (build/shots.lock in the main checkout; it waits up to 20 minutes), boots the
@@ -33,6 +33,9 @@ case ${1:-} in
   # The store's 13" iPad, on iPadOS 27.2 (starhop-ipad is 26.5): for what changed between them, like the roots'
   # Show Sidebar (SidebarTests).
   ipad13) udid=ECDB0035-11EE-4993-B848-8DCDF8426C0F ;;
+  # starhop-shots, an iPhone 17 Pro on iOS 27.2 (starhop-phone is 26.5): where XCUITest can run VoiceOver
+  # itself (AccessibilityWalkTests).
+  phone27) udid=33830452-61E8-4729-A6A1-62A1270442B8 ;;
   *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
 device=$1
