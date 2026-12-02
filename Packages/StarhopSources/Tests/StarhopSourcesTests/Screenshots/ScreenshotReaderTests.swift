@@ -313,25 +313,67 @@ struct ScreenshotLineTests {
             ([("03 Weekender → Satellite Hearts?", 60)], 1),
             ([("4.", 60), ("Copper Sun", 145), (">", 375), ("Morning Platform", 408)], 1),
             ([("5. Low Orbit x Last Tram Home", 60)], 1),
+            ([("6. Kiosk Lights > Neon Fjord mashup", 60)], 1),
         ])
+        // " x " alone isn't a link on a screen (it joins a collaboration's artists as often), so line 5 is one
+        // song, written plain; an arrow into a song marked "mashup" is still an arrow.
         let expected = [
             "Overpass > Firelight", "Night Ferry -> Sundial (long blend)🔥",
-            "Weekender → Satellite Hearts?", "Copper Sun > Morning Platform", "Low Orbit x Last Tram Home",
+            "Weekender → Satellite Hearts?", "Copper Sun > Morning Platform", "Low Orbit & Last Tram Home",
+            "Kiosk Lights > Neon Fjord mashup",
         ]
         let songs = ScreenshotSongs(pages: [ScreenshotRows.rows(in: screenshot)])
         #expect(songs.text == expected.joined(separator: "\n"))
         let parsed = songs.parsedNotes(linkInOrder: false)
         #expect(parsed.links.map { link in [parsed.ref(link.from)?.raw, parsed.ref(link.to)?.raw] } == [
             ["Overpass", "Firelight"], ["Night Ferry", "Sundial"], ["Weekender", "Satellite Hearts"],
-            ["Copper Sun", "Morning Platform"], ["Low Orbit", "Last Tram Home"],
+            ["Copper Sun", "Morning Platform"], ["Kiosk Lights", "Neon Fjord"],
         ])
         #expect(parsed.links.map(\.kind) == [.transition, .transition, .transition, .transition, .mashup])
+        #expect(parsed.refs.map(\.raw).contains("Low Orbit & Last Tram Home"))
         #expect(parsed.links[1].notes == [.text("long blend")])
         #expect(parsed.links[1].rating == 1)
         #expect(parsed.links[2].tentative)
         let linked = songs.parsedNotes(linkInOrder: true)
         #expect(Array(linked.links.prefix(parsed.links.count)) == parsed.links)
         #expect(linked.links.count == parsed.refs.count - 1)
+    }
+
+    @Test("Collaborations in a dashed list are one song by both artists, never a mashup; an arrow is still a link")
+    func collaborations() {
+        let screenshot = page([
+            "Mira Vale x Odd Harbour - Lantern Road", "Lumen Hall vs Static Orchard - Copper Skyline",
+            "Noor + Ellis - Undertow", "Kasia Wrona - Spätkauf at Six", "Overpass > Firelight",
+        ].map { ([($0, 60)], 1) })
+        let songs = ScreenshotSongs(pages: [ScreenshotRows.rows(in: screenshot)])
+        #expect(songs.songs.map(\.line) == [
+            "Mira Vale & Odd Harbour - Lantern Road", "Lumen Hall & Static Orchard - Copper Skyline",
+            "Noor & Ellis - Undertow", "Kasia Wrona - Spätkauf at Six", "Overpass > Firelight",
+        ])
+        let parsed = songs.parsedNotes(linkInOrder: false)
+        #expect(parsed.refs.map(\.raw) == [
+            "Mira Vale & Odd Harbour - Lantern Road", "Lumen Hall & Static Orchard - Copper Skyline",
+            "Noor & Ellis - Undertow", "Kasia Wrona - Spätkauf at Six", "Overpass", "Firelight",
+        ])
+        #expect(parsed.links.map(\.kind) == [.transition])
+    }
+
+    @Test("Only an arrow keeps a line whole for Paste Notes; a mashup's separators don't")
+    func noteLinks() {
+        let arrows = [
+            ("1. Overpass > Firelight", "Overpass > Firelight"), ("Night Ferry -> Sundial (long blend)", "Night Ferry -> Sundial (long blend)"),
+            ("Weekender → Satellite Hearts?", "Weekender → Satellite Hearts?"), ("Copper Sun » Morning Platform", "Copper Sun » Morning Platform"),
+            ("Kiosk Lights > Neon Fjord mashup", "Kiosk Lights > Neon Fjord mashup"), ("Lantern Road (> Night Bus Home?)", "Lantern Road (> Night Bus Home?)"),
+        ]
+        for (raw, kept) in arrows {
+            #expect(ScreenshotText.noteLink(raw) == kept, "\(raw)")
+        }
+        for text in [
+            "Mira Vale x Odd Harbour - Lantern Road", "2. Lumen Hall vs Static Orchard - Copper Skyline", "Noor + Ellis - Undertow",
+            "Low Orbit x Last Tram Home", "Help / Support", "Back in Black - AC/DC", "Lantern Road mashup", "Lantern Road",
+        ] {
+            #expect(ScreenshotText.noteLink(text) == nil, "\(text)")
+        }
     }
 
     @Test("A complete link is its own signal on a short page, while plain words still need one")
@@ -373,6 +415,9 @@ struct ScreenshotLineTests {
         #expect(lines(page(menu.map { ([($0, 60)], 1) })).isEmpty)
         let chat = ["hey are you still playing Lumen", "yes, doors at 10 and I'm on at midnight", "Hey, Theo", "see you there"]
         #expect(lines(page(chat.map { ([($0, 60)], 1) })).isEmpty)
+        // A menu's " / ", " + " and " vs " are words, not a mashup to keep whole.
+        let pairedMenu = ["Account", "Help / Support", "Terms / Privacy", "Import + Export", "Light vs Dark"]
+        #expect(lines(page(pairedMenu.map { ([($0, 60)], 1) })).isEmpty)
 
         let titles = ["Lantern Road", "Night Bus Home", "Copper Skyline", "Neon Fjord"]
         // A length after each.

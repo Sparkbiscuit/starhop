@@ -28,7 +28,8 @@ public struct ScreenshotRow: Sendable, Hashable {
     /// The row's line shows it's a track: a list number before the title, a length (3:41) after it, or a BPM
     /// or key on it (`ScreenshotRows.showsTrack`).
     var showsTrack = false
-    /// A Notes line containing an explicit link. Its title carries the entire line for Paste Notes.
+    /// A Notes line in Paste Notes' transition syntax, an arrow between songs (`ScreenshotText.noteLink`). Its
+    /// title carries the entire line for Paste Notes.
     var isNoteLink = false
 
     /// Whether the row is a song: it has an artist (a title over its artist, "Title - Artist" or "Artist -
@@ -85,7 +86,7 @@ public struct ScreenshotRow: Sendable, Hashable {
 /// name, covers with words on them, the mini player), and everything after a "Recommended" heading.
 ///
 /// A row with no artist is kept only when its line shows it's a track (`ScreenshotRow.isSong`): a list
-/// number before it, a length after it, a BPM or key, or an explicit Paste Notes link. Alone in a menu,
+/// number before it, a length after it, a BPM or key, or a Paste Notes transition (an arrow). Alone in a menu,
 /// a settings page or a chat, a line is just words, so a screenshot of one reads as nothing.
 public enum ScreenshotRows {
     public static func rows(in page: ScreenTextPage) -> [ScreenshotRow] {
