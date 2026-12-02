@@ -54,6 +54,9 @@ done < "$routes_file"
 (( ${#lines[@]} )) || { log "no routes"; exit 2; }
 
 common=(-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro "${PRO:-pro}" -StarhopAppearance dark)
+# NO_DEMO=1 leaves the demo store off, for onboarding (-StarhopOnboarding never shows with it); the app opens on
+# whatever library the simulator holds, so give such lines only flags that don't need songs.
+[[ -n ${NO_DEMO:-} ]] && common=(-StarhopNoTips YES -StarhopPro "${PRO:-pro}" -StarhopAppearance dark)
 failures=0
 for device in "${devices[@]}"; do
   simname=$(simulator "$device"); udid=$(ss_udid "$simname")

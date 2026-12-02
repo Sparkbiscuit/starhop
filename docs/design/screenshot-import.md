@@ -50,3 +50,12 @@ The chosen screenshots go into **Paste Notes' sheet**, titled `screenshots.title
 - A unit test per layout (Apple Music, Spotify, rekordbox, djay), each a screenshot drawn from the demo library's songs, with the lines it must give.
 - Shots on the phone, the iPad and the Mac: the Add Songs list with the new row (it mustn't push djay off the Mac's first screen), reading three screenshots, the review with the switch, the empty state, a mix of read and unread.
 - Timing: ten screenshots read on an iPhone 15 in under 3 s before matching starts.
+
+## The gate (2026-12-01, night): not yet
+
+At main 6fd054a, on the demo store with the engine's fixtures (ad-m3/build/gate-11/rs):
+- **Passes:** the reading page (thumbnails, the sweep, "Reading 1 of 3"), the review keeping the thumbnails, and the fixtures' layouts read cleanly.
+- **Blocker: the way in is gone.** The sample sky's merge wrote `OnboardingWayIn.available` out by hand and left `.screenshots` out, so the row isn't in Add Songs, the empty states or page 4 on any device.
+- **Blocker: text that isn't songs becomes songs.** A screenshot of Starhop's own About page gave seven "songs" ("Support", "Privacy Policy", …), where this spec promises the empty state. The rule: a line with no artist counts only when its row shows a tracklist (a track number, a duration, or a key or BPM); otherwise it's dropped. Add a settings-page fixture that must read nothing.
+- **To see at the re-gate:** Link Them in Order, and the Mac's Add Songs with djay in its first screen.
+
