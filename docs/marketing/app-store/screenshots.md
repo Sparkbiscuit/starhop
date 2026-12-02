@@ -69,7 +69,9 @@ Why this order works for the search thumbnail: frame 1 is the picture nobody els
 
 Three for 1.1, one per video series (docs/plans/1.1.md), for iPhone and iPad (Apple offers custom pages there, not on the Mac). Each has its own URL for that series' posts and bios: the campaign link plus `&ppid=` with the page's ID (the lead made the shells on Dec 1). Each also has its own keywords, so it can show in search in place of the default page; each keyword goes to one page only. Three frames each, one moment per frame, in the order the series tells it. The frames are made by `Tools/storeshots/pages.sh` (pages.txt and pages.json, from the demo store), and the captions follow the rules above.
 
-### 1. Requests: The Route (`ct=series-route`, page 48f94ca3-c22d-433c-9a0f-fe927b42dbac)
+The IDs below are the pages' own, the `ppid` in a link (each page's URL in App Store Connect ends with it). Until 2026-12-02 these docs carried each page's first version's ID instead, which App Store Connect doesn't take as a `ppid`. The frames are uploaded with `Tools/release/asc.py screenshots --page <page ID>`.
+
+### 1. Requests: The Route (`ct=series-route`, page 34a7a5cd-9870-48be-9ff9-8c7ea935dcb9)
 
 - **For:** working DJs who get requests and plan gigs.
 - **Keywords:** gig, set, cue, planner.
@@ -80,7 +82,7 @@ Three for 1.1, one per video series (docs/plans/1.1.md), for iPhone and iPad (Ap
 | 2 | The Star Map, the route lit from Tidewater to Velvet Static | Find the way to any request (Pro) |
 | 3 | The set "Friday at Kiln" with its flow chart | Plan the set, check every mix |
 
-### 2. Notes: Notes to Night Sky (`ct=series-notes`, page 7683041a-6abd-4147-a8f2-eedfbfa3adc9)
+### 2. Notes: Notes to Night Sky (`ct=series-notes`, page 93b341d1-93d0-4503-90d5-8c29f0f1dfe2)
 
 - **For:** DJs whose transitions live in a notes app.
 - **Keywords:** notes, tracklist, setlist, mashup.
@@ -93,7 +95,7 @@ Three for 1.1, one per video series (docs/plans/1.1.md), for iPhone and iPad (Ap
 
 Frame 2 waits on Read Screenshots passing a "A > B" line to Paste Notes as a transition (asked of the lead, 2026-12-02).
 
-### 3. Beginners: Will These Mix? and Learning in Public (`ct=series-mix`, page 238f2c7f-8e75-448b-8d57-1ba2e5a91bdf)
+### 3. Beginners: Will These Mix? and Learning in Public (`ct=series-mix`, page 3e7a627e-ed52-484d-b359-aa3c894345ea)
 
 - **For:** DJs learning to mix in key.
 - **Keywords:** harmonic, mixing, key, bpm, wheel, tempo.
