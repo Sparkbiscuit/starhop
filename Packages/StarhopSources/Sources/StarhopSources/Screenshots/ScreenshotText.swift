@@ -206,6 +206,37 @@ enum ScreenshotText {
         return nil
     }
 
+    /// "Title, Artist" on one line ("Lantern Road, Mira Vale"): one comma between two short runs of words in
+    /// title case, three words or more in all, and no sentence's end. A sentence with a comma ("yes, doors at
+    /// 10", "Free plan, 12 of 20 transitions.") isn't one, nor is a greeting ("Hey, Theo").
+    static func isTitleCommaArtist(_ text: String) -> Bool {
+        let sides = text.components(separatedBy: ", ")
+        guard sides.count == 2, let last = text.last, !".!?:;".contains(last) else { return false }
+        let words = sides.map { $0.split(separator: " ") }
+        guard words.allSatisfy({ (1...6).contains($0.count) }), words[0].count + words[1].count >= 3 else { return false }
+        return words.allSatisfy { side in
+            side.enumerated().allSatisfy { index, word in
+                guard let first = word.first(where: { $0.isLetter || $0.isNumber }) else { return true }
+                let bare = word.lowercased().trimmingCharacters(in: .punctuationCharacters)
+                return first.isUppercase || first.isNumber || (index > 0 && smallWords.contains(bare))
+            }
+        }
+    }
+
+    /// Words a title-case name leaves lower case: "Night of the Year", "Café de Flore", "feat. Ines Okafor".
+    static let smallWords: Set<String> = [
+        "a", "an", "and", "as", "at", "by", "de", "del", "der", "des", "di", "du", "el", "en", "et", "feat", "for", "from",
+        "ft", "in", "la", "le", "les", "of", "on", "or", "the", "to", "und", "van", "von", "vs", "with", "x", "y",
+    ]
+
+    /// A sentence: four words or more ending in ".", "!" or "?". A settings group's footer ("Nothing to
+    /// restore on this Apple Account.") is one; an artist's name isn't.
+    static func isSentence(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard let last = trimmed.last, ".!?".contains(last) else { return false }
+        return trimmed.split(separator: " ").count >= 4
+    }
+
     /// A line that stops mid-phrase, so the next line carries it on: a dash, "&", "," or "feat." at its end,
     /// or a bracket left open.
     static func continues(_ text: String) -> Bool {

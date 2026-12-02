@@ -508,5 +508,31 @@
         "line" : "Matteo Brivio - 4 AM in Kraków"
       }
     ]
+  },
+  {
+    "appearance" : "light and dark",
+    "device" : "iPhone",
+    "images" : [
+      "settings-iphone-light.png",
+      "settings-iphone-dark.png"
+    ],
+    "layout" : "a settings page: one-line rows with chevrons, a header, a footer line",
+    "name" : "settings-iphone",
+    "rows" : [
+
+    ]
+  },
+  {
+    "appearance" : "light and dark",
+    "device" : "iPhone",
+    "images" : [
+      "chat-iphone-light.png",
+      "chat-iphone-dark.png"
+    ],
+    "layout" : "a chat: bubbles with sentences, time stamps",
+    "name" : "chat-iphone",
+    "rows" : [
+
+    ]
   }
 ]

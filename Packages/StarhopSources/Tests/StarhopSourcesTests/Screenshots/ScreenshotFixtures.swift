@@ -10,7 +10,8 @@ import Foundation
 /// parentheses, explicit "E" badges and a title that really ends in a letter ("Plan B"), covers (two with a
 /// word on them), a row half under the mini player, an artist line peeking out under the bar, a now-playing
 /// bar, a "Recommended" section, wrapped lines, a section header in a tracklist, and two screenshots of one
-/// list that overlap by three rows.
+/// list that overlap by three rows. Two screens that aren't songs at all, a settings page (Starhop's own
+/// About) and a chat, each in light and dark, must read as nothing.
 ///
 /// `ScreenshotFixtures.make()` draws them all and says what each should read as. The PNGs and
 /// `expected.json` in Fixtures/ are its output, written by `ScreenshotFixtureWriter` when
@@ -48,6 +49,8 @@ enum ScreenshotFixtures {
     struct Drawn {
         var fixture: Fixture
         var images: [FixtureCanvas]
+        /// What each image's file name ends in, when it isn't its number ("-light", "-dark").
+        var imageSuffixes: [String]?
     }
 
     static func make() -> [Drawn] {
@@ -61,6 +64,8 @@ enum ScreenshotFixtures {
             appleMusicPad(),
             notesNumbered(),
             notesTracklist(),
+            settingsPhone(),
+            chatPhone(),
         ]
     }
 
@@ -239,7 +244,10 @@ enum ScreenshotFixtures {
         for i in 0..<6 {
             rows.append(appleMusicRow(c, song(i + 7), seed: i, top: 400 + CGFloat(i) * 56, theme: theme, coverWord: i == 2 ? "VOL 2" : nil))
         }
-        // The sixth row's artist is under the mini player: only its title is there to read.
+        // The sixth row's artist is under the mini player: only its title is there to read, with its length at
+        // the end of the line. A title alone with nothing on its row to say it's a track (a number, a length,
+        // a key or BPM) isn't read as a song, so this row shows its length.
+        c.text(song(12).time, x: 345, top: 400 + 5 * 56 + 12, size: 13, color: theme.secondary, align: .right)
         rows[5] = Row(line: song(12).title)
         miniPlayer(c, theme: theme, top: 712, playing: nil)
         musicTabBar(c, theme: theme, top: 782)
@@ -352,7 +360,8 @@ enum ScreenshotFixtures {
         for i in 0..<5 {
             rows.append(spotifyRow(c, song(i), seed: i, top: 400 + CGFloat(i) * 64, coverWord: i == 1 ? "LUMEN" : nil))
         }
-        // The fifth row's artist is under the mini player.
+        // The fifth row's artist is under the mini player; its length at the end of the line says it's a track.
+        c.text(song(4).time, x: 345, top: 400 + 4 * 64 + 14, size: 13, color: spotifyGrey, align: .right)
         rows[4] = Row(line: song(4).title)
         spotifyMiniPlayer(c, top: 694)
         spotifyTabBar(c, top: 752)
@@ -630,6 +639,208 @@ enum ScreenshotFixtures {
         return Drawn(
             fixture: Fixture(name: "notes-iphone-dark-tracklist", layout: "one line each, \"01 Artist - Title\"", device: "iPhone", appearance: theme.appearance, images: [], rows: rows),
             images: [c]
+        )
+    }
+
+    // MARK: - Screens that aren't songs
+
+    /// Draws `text` wrapped at words into `width`, a line every `lineHeight`. Returns the lines and the top of
+    /// the line after them.
+    @discardableResult
+    static func wrapped(
+        _ c: FixtureCanvas, _ text: String, x: CGFloat, top: CGFloat, width: CGFloat, size: CGFloat, weight: NSFont.Weight = .regular,
+        color: CGColor, lineHeight: CGFloat, draw: Bool = true
+    ) -> (lines: [String], bottom: CGFloat) {
+        var rest = text.split(separator: " ").map(String.init)
+        var lines: [String] = []
+        while !rest.isEmpty {
+            var words: [String] = []
+            while let next = rest.first,
+                  words.isEmpty || FixtureCanvas.width((words + [next]).joined(separator: " "), size: size, weight: weight) <= width {
+                words.append(rest.removeFirst())
+            }
+            lines.append(words.joined(separator: " "))
+        }
+        if draw {
+            for (i, line) in lines.enumerated() {
+                c.text(line, x: x, top: top + CGFloat(i) * lineHeight, size: size, weight: weight, color: color)
+            }
+        }
+        return (lines, top + CGFloat(lines.count) * lineHeight)
+    }
+
+    /// A row's glyph at its end, as SF Symbols draws them: a disclosure chevron, the arrow of a link that
+    /// leaves the app, or a gift.
+    enum Glyph { case chevron, arrow, gift }
+
+    static func glyph(_ c: FixtureCanvas, _ glyph: Glyph, x: CGFloat, y: CGFloat, _ color: CGColor) {
+        switch glyph {
+        case .chevron:
+            c.stroke(from: CGPoint(x: x - 3, y: y - 6), to: CGPoint(x: x + 3, y: y), color, width: 2)
+            c.stroke(from: CGPoint(x: x + 3, y: y), to: CGPoint(x: x - 3, y: y + 6), color, width: 2)
+        case .arrow:
+            c.stroke(from: CGPoint(x: x - 5, y: y + 5), to: CGPoint(x: x + 5, y: y - 5), color, width: 2)
+            c.stroke(from: CGPoint(x: x - 2, y: y - 5), to: CGPoint(x: x + 5, y: y - 5), color, width: 2)
+            c.stroke(from: CGPoint(x: x + 5, y: y - 5), to: CGPoint(x: x + 5, y: y + 2), color, width: 2)
+        case .gift:
+            c.fill(CGRect(x: x - 7, y: y - 3, width: 14, height: 10), color, radius: 2)
+            c.fill(CGRect(x: x - 8, y: y - 6, width: 16, height: 4), color, radius: 1)
+            c.circle(center: CGPoint(x: x - 3, y: y - 8), radius: 2.5, color)
+            c.circle(center: CGPoint(x: x + 3, y: y - 8), radius: 2.5, color)
+        }
+    }
+
+    /// Starhop's own colours for About: night navy under grouped rows on `surface1`, `ink1` words, `ink2` for
+    /// the quiet lines and `ink3` for the glyphs.
+    struct AboutTheme {
+        var background: CGColor
+        var surface: CGColor
+        var ink1: CGColor
+        var ink2: CGColor
+        var ink3: CGColor
+        var gold: CGColor
+        var hairline: CGColor
+        var dark: Bool
+
+        // Light night navy is F5F7FB; the PNG's 16 levels would make that cyan, so a grey that rounds to grey.
+        static let light = AboutTheme(
+            background: .rgb(0xF0_F1_F5), surface: .rgb(0xFF_FF_FF), ink1: .rgb(0x14_1A_24), ink2: .rgb(0x51_58_66),
+            ink3: .rgb(0x80_86_93), gold: .rgb(0x8D_5E_04), hairline: .rgb(0xDD_E0_E6), dark: false
+        )
+        static let dark = AboutTheme(
+            background: .rgb(0x06_09_11), surface: .rgb(0x0E_14_20), ink1: .rgb(0xE8_EC_F4), ink2: .rgb(0xA5_AB_B8),
+            ink3: .rgb(0x6F_75_81), gold: .rgb(0xF7_B8_3D), hairline: .rgb(0x24_2B_38), dark: true
+        )
+    }
+
+    /// A settings page: Starhop's About sheet, the screen whose rows were once read as seven songs. The
+    /// sheet's bar (About, Done), the icon, the name, the version and the plan line centred under them, then
+    /// grouped one-line rows with a chevron, an arrow or a gift at their end, a section header over the
+    /// purchase rows and a footer line under them, and the non-affiliation footnote at the foot. Light and
+    /// dark; nothing on it is a song.
+    static func settingsPhone() -> Drawn {
+        func page(_ theme: AboutTheme) -> FixtureCanvas {
+            let c = FixtureCanvas(pixelWidth: 1179, pixelHeight: 2556, scale: 3, background: theme.background)
+            statusBar(c, theme.ink1)
+            c.text("About", x: c.width / 2, top: 62, size: 17, weight: .semibold, color: theme.ink1, align: .center)
+            c.fill(CGRect(x: 307, y: 56, width: 70, height: 34), theme.dark ? .rgb(0x1A_21_2E) : .rgb(0xE6_E9_EF), radius: 17)
+            c.text("Done", x: 342, top: 62, size: 17, weight: .semibold, color: theme.ink1, align: .center)
+            // The icon over the name, the version and the plan line.
+            c.cover(CGRect(x: 166.5, y: 108, width: 60, height: 60), seed: 7, radius: 14)
+            c.text("Starhop", x: c.width / 2, top: 180, size: 24, weight: .semibold, color: theme.ink1, align: .center)
+            c.text("Version 1.0.1 (1172)", x: c.width / 2, top: 214, size: 15, color: theme.ink2, align: .center)
+            let plan = "Free plan, 12 of 20 transitions.", see = "See Plans"
+            let planWidth = FixtureCanvas.width(plan, size: 15, weight: .regular)
+            let seeWidth = FixtureCanvas.width(see, size: 15, weight: .semibold)
+            let planX = (c.width - planWidth - 5 - seeWidth) / 2
+            c.text(plan, x: planX, top: 236, size: 15, color: theme.ink2)
+            c.text(see, x: planX + planWidth + 5, top: 236, size: 15, weight: .semibold, color: theme.gold)
+
+            let rowHeight: CGFloat = 48
+            /// One group of rows; returns its bottom.
+            func group(_ rows: [(String, Glyph)], top: CGFloat) -> CGFloat {
+                c.fill(CGRect(x: 16, y: top, width: c.width - 32, height: rowHeight * CGFloat(rows.count)), theme.surface, radius: 20)
+                for (i, (title, mark)) in rows.enumerated() {
+                    let rowTop = top + CGFloat(i) * rowHeight
+                    if i > 0 { c.fill(CGRect(x: 36, y: rowTop, width: c.width - 52, height: 0.5), theme.hairline) }
+                    c.text(title, x: 36, top: rowTop + 14, size: 17, color: theme.ink1)
+                    glyph(c, mark, x: 356, y: rowTop + rowHeight / 2, theme.ink3)
+                }
+                return top + rowHeight * CGFloat(rows.count)
+            }
+            var top = group([("Give a Friend Two Weeks of Pro", .gift)], top: 276)
+            top = group([("Support", .arrow), ("Privacy Policy", .arrow), ("Terms of Use", .arrow)], top: top + 24)
+            c.text("PURCHASES", x: 36, top: top + 22, size: 13, color: theme.ink2)
+            top = group([("Restore Purchases", .chevron), ("Redeem Code", .chevron), ("Manage Subscriptions", .arrow)], top: top + 42)
+            c.text("Nothing to restore on this Apple Account.", x: 36, top: top + 7, size: 13, color: theme.ink2)
+            top = group([("Acknowledgments", .chevron)], top: top + 40)
+            wrapped(
+                c, "djay, rekordbox, Shazam and Apple Music are trademarks of their owners. Starhop isn't affiliated with them.",
+                x: 36, top: top + 24, width: c.width - 72, size: 13, color: theme.ink2, lineHeight: 18
+            )
+            return c
+        }
+        return Drawn(
+            fixture: Fixture(
+                name: "settings-iphone", layout: "a settings page: one-line rows with chevrons, a header, a footer line",
+                device: "iPhone", appearance: "light and dark", images: [], rows: []
+            ),
+            images: [page(.light), page(.dark)],
+            imageSuffixes: ["-light", "-dark"]
+        )
+    }
+
+    /// A chat in Messages: the contact at the top, "Today 21:04" between the messages, grey bubbles on the left
+    /// and blue on the right with sentences in them (some long enough to wrap), Delivered under the last one,
+    /// and the field at the foot. Light and dark; nothing in it is a song.
+    static func chatPhone() -> Drawn {
+        let blue = CGColor.rgb(0x0A_84_FF)
+        let messages: [(String, Bool)] = [
+            ("hey are you still playing Lumen on Saturday?", false),
+            ("yes, doors at 10 and I'm on at midnight", true),
+            ("amazing. play that one from last time", false),
+            ("the one with the piano at the end, everyone lost it", false),
+            ("haha I know the one, it's in the set", true),
+            ("can I bring Ana and her flatmates?", false),
+            ("sure, I'll put you all on the list", true),
+            ("you're the best", false),
+            ("see you there", true),
+        ]
+        func page(_ theme: Theme) -> FixtureCanvas {
+            let c = phone(theme)
+            let received = theme.dark ? CGColor.rgb(0x26_26_28) : .rgb(0xE9_E9_EB)
+            let bar = theme.dark ? CGColor.rgb(0x16_16_18) : .rgb(0xF7_F7_F8)
+            var top: CGFloat = 172
+            for (index, (text, sent)) in messages.enumerated() {
+                if index == 5 {
+                    c.text("Today 22:31", x: c.width / 2, top: top + 4, size: 11, color: theme.secondary, align: .center)
+                    top += 30
+                }
+                let lines = wrapped(c, text, x: 0, top: 0, width: 236, size: 17, color: theme.label, lineHeight: 22, draw: false).lines
+                let width = lines.map { FixtureCanvas.width($0, size: 17, weight: .regular) }.max() ?? 0
+                let height = CGFloat(lines.count) * 22 + 14
+                let x = sent ? c.width - 16 - width - 28 : 16
+                c.fill(CGRect(x: x, y: top, width: width + 28, height: height), sent ? blue : received, radius: 18)
+                for (i, line) in lines.enumerated() {
+                    c.text(line, x: x + 14, top: top + 7 + CGFloat(i) * 22, size: 17, color: sent ? .rgb(0xFF_FF_FF) : theme.label)
+                }
+                top += height + (index + 1 < messages.count && messages[index + 1].1 == sent ? 3 : 10)
+            }
+            c.text("Delivered", x: c.width - 20, top: top - 6, size: 11, weight: .medium, color: theme.secondary, align: .right)
+            // The bar over the top: back, the contact's picture and name, and the first time stamp under it.
+            c.fill(CGRect(x: 0, y: 0, width: c.width, height: 124), bar)
+            c.fill(CGRect(x: 0, y: 124, width: c.width, height: 0.5), theme.hairline)
+            statusBar(c, theme.label)
+            chevron(c, x: 20, y: 76, blue)
+            c.gradient(CGRect(x: 171.5, y: 50, width: 50, height: 50), top: .rgb(0xA5_AB_B8), bottom: .rgb(0x6F_75_81), radius: 25)
+            c.text("TL", x: c.width / 2, top: 61, size: 22, weight: .semibold, color: .rgb(0xFF_FF_FF), align: .center)
+            c.text("Theo", x: c.width / 2 - 4, top: 104, size: 11, color: theme.label, align: .center)
+            c.stroke(from: CGPoint(x: c.width / 2 + 16, y: 106), to: CGPoint(x: c.width / 2 + 19.5, y: 110), theme.secondary, width: 1.5)
+            c.stroke(from: CGPoint(x: c.width / 2 + 19.5, y: 110), to: CGPoint(x: c.width / 2 + 16, y: 114), theme.secondary, width: 1.5)
+            c.text("iMessage", x: c.width / 2, top: 134, size: 11, weight: .medium, color: theme.secondary, align: .center)
+            c.text("Today 21:04", x: c.width / 2, top: 148, size: 11, color: theme.secondary, align: .center)
+            // The field at the foot.
+            c.fill(CGRect(x: 0, y: 768, width: c.width, height: c.height - 768), theme.background)
+            c.circle(center: CGPoint(x: 34, y: 792), radius: 17, theme.fill)
+            c.fill(CGRect(x: 33, y: 784, width: 2, height: 16), theme.secondary)
+            c.fill(CGRect(x: 26, y: 791, width: 16, height: 2), theme.secondary)
+            c.fill(CGRect(x: 60, y: 775, width: 317, height: 34), theme.background, radius: 17)
+            c.context.setStrokeColor(theme.hairline)
+            c.context.setLineWidth(1)
+            c.context.addPath(CGPath(roundedRect: CGRect(x: 60, y: 775, width: 317, height: 34), cornerWidth: 17, cornerHeight: 17, transform: nil))
+            c.context.strokePath()
+            c.text("iMessage", x: 74, top: 783, size: 17, color: theme.secondary)
+            c.fill(CGRect(x: c.width - 44, y: 784, width: 7, height: 13), theme.secondary, radius: 3.5)
+            c.stroke(from: CGPoint(x: c.width - 40.5, y: 797), to: CGPoint(x: c.width - 40.5, y: 801), theme.secondary, width: 1.5)
+            return c
+        }
+        return Drawn(
+            fixture: Fixture(
+                name: "chat-iphone", layout: "a chat: bubbles with sentences, time stamps", device: "iPhone",
+                appearance: "light and dark", images: [], rows: []
+            ),
+            images: [page(.light), page(.dark)],
+            imageSuffixes: ["-light", "-dark"]
         )
     }
 }

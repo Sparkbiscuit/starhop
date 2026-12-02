@@ -124,10 +124,33 @@ struct ScreenshotReaderTests {
 
     @Test("Two screenshots of one list read each row once, the cut-off row in full")
     func overlap() async throws {
-        let fixture = try #require(try Self.fixtures().first { $0.images.count > 1 })
+        let fixture = try #require(try Self.fixtures().first { $0.images.count > 1 && !$0.rows.isEmpty })
         let (_, songs) = try await Self.score(fixture)
         #expect(songs.songs.map(\.line) == fixture.rows.map(\.line))
         #expect(songs.rowsPerScreenshot.count == 2)
+    }
+
+    @Test("A settings page and a chat read as nothing, each screenshot at 0 rows (the empty state)")
+    func notSongs() async throws {
+        let fixtures = try Self.fixtures().filter(\.rows.isEmpty)
+        #expect(fixtures.map(\.name) == ["settings-iphone", "chat-iphone"])
+        for fixture in fixtures {
+            let songs = try await ScreenshotReader().read(fixture.images.map(Self.image))
+            #expect(songs.songs.isEmpty, "\(fixture.name) read \(songs.songs.map(\.line))")
+            #expect(songs.rowsPerScreenshot == fixture.images.map { _ in 0 }, "\(fixture.name)")
+        }
+    }
+
+    /// The reading page marks a screenshot that read no rows ("No songs found in this screenshot") and
+    /// carries on with the others: `PasteNotesModel` sets each one's state from the rows it gave.
+    @Test("Mixed with a playlist, the About page gives 0 rows and the playlist its songs")
+    func mixed() async throws {
+        let list = try #require(try Self.fixtures().first { $0.name == "apple-music-iphone-light" })
+        let images = try ["apple-music-iphone-light.png", "settings-iphone-dark.png", "chat-iphone-light.png"].map(Self.image)
+        let songs = try await ScreenshotReader().read(images)
+        #expect(songs.rowsPerScreenshot == [list.rows.count, 0, 0])
+        #expect(songs.songs.map(\.line) == list.rows.map(\.line))
+        #expect(Set(songs.songs.map(\.screenshot)) == [0])
     }
 }
 
@@ -240,6 +263,78 @@ struct ScreenshotLineTests {
             "Mira Vale - Lantern Road", "Odd Harbour - Night Bus Home", "Kasia Wrona - Spätkauf at Six", "Lumen Hall - Copper Skyline",
         ])
         #expect(ScreenshotText.kind(of: "9:41 Tue 1 Dec") == .chrome)
+    }
+
+    /// A phone page of lines from the top, each line's cells at their x (points at 3x), 16 pt apart, with the
+    /// contrast each line is drawn in.
+    func page(_ lines: [(cells: [(String, CGFloat)], contrast: Double)], height: CGFloat = 48, step: CGFloat = 66) -> ScreenTextPage {
+        var texts: [ScreenText] = []
+        for (index, line) in lines.enumerated() {
+            for (text, x) in line.cells {
+                texts.append(ScreenText(
+                    text: text, confidence: 1,
+                    frame: CGRect(x: x, y: 300 + CGFloat(index) * step, width: CGFloat(text.count) * 22, height: height),
+                    contrast: line.contrast
+                ))
+            }
+        }
+        return ScreenTextPage(size: CGSize(width: 1179, height: 2556), texts: texts)
+    }
+
+    func lines(_ page: ScreenTextPage) -> [String] {
+        ScreenshotRows.rows(in: page).map { PasteLine.song(title: $0.title, artist: $0.artist) }
+    }
+
+    @Test("A line with no artist is a song only when its row shows a track: a number, a length, a key or BPM")
+    func aloneIsNotASong() {
+        let menu = ["Give a Friend Two Weeks of Pro", "Support", "Privacy Policy", "Terms of Use", "Restore Purchases", "Redeem Code"]
+        #expect(lines(page(menu.map { ([($0, 60)], 1) })).isEmpty)
+        let chat = ["hey are you still playing Lumen", "yes, doors at 10 and I'm on at midnight", "Hey, Theo", "see you there"]
+        #expect(lines(page(chat.map { ([($0, 60)], 1) })).isEmpty)
+
+        let titles = ["Lantern Road", "Night Bus Home", "Copper Skyline", "Neon Fjord"]
+        // A length after each.
+        #expect(lines(page(titles.map { ([($0, 60), ("5:48", 1000)], 1) })) == titles)
+        // A key and BPM on each row.
+        #expect(lines(page(titles.map { ([($0, 60), ("124", 900), ("8A", 1000)], 1) })) == titles)
+        // A list number before each, one line a song.
+        #expect(lines(page(titles.enumerated().map { ([("\($0 + 1). \($1)", 60)], 1) })) == titles)
+        // A length before the title isn't one (a time stamp), nor a number after it (a glyph read as "7").
+        #expect(lines(page(titles.map { ([("5:48", 20), ($0, 160), ("7", 1000)], 1) })).isEmpty)
+        // "Title, Artist" on one line has its artist.
+        let commaLines = ["Lantern Road, Mira Vale", "Night Bus Home, Odd Harbour", "Café de Flore, Tomás Écija"]
+        #expect(lines(page(commaLines.map { ([($0, 60)], 1) })) == commaLines)
+    }
+
+    @Test("A settings group's footer under its last row isn't that row's artist")
+    func footerIsNotAnArtist() {
+        // A header, three rows and a footer close under the last, the header and footer dimmer.
+        let rows = ScreenshotRows.rows(in: page([
+            ([("PURCHASES", 60)], 0.5), ([("Restore Purchases", 60)], 1), ([("Redeem Code", 60)], 1),
+            ([("Manage Subscriptions", 60)], 1), ([("Nothing to restore on this Apple Account.", 60)], 0.5),
+        ], step: 56))
+        #expect(rows.isEmpty, "\(rows.map(\.title))")
+        // The same rhythm with artists under titles is a list.
+        let list = ScreenshotRows.rows(in: page([
+            ([("Lantern Road", 60)], 1), ([("Mira Vale", 60)], 0.5), ([("Night Bus Home", 60)], 1), ([("Odd Harbour", 60)], 0.5),
+        ], step: 56))
+        #expect(list.map { PasteLine.song(title: $0.title, artist: $0.artist) } == ["Lantern Road - Mira Vale", "Night Bus Home - Odd Harbour"])
+    }
+
+    @Test("\"Title, Artist\" and sentences")
+    func commaAndSentences() {
+        for text in ["Lantern Road, Mira Vale", "Night of the Year, Velia Marchetti", "Paper Moons (feat. Ines Okafor), Jules Ferrant", "4 AM in Kraków, Matteo Brivio"] {
+            #expect(ScreenshotText.isTitleCommaArtist(text), "\(text)")
+        }
+        for text in ["Hey, Theo", "yes, doors at 10", "Free plan, 12 of 20 transitions.", "Sure, I'll put you all on the list",
+                     "Lantern Road, Mira Vale, Odd Harbour", "Lantern Road", "Happy Birthday, Theo!"] {
+            #expect(!ScreenshotText.isTitleCommaArtist(text), "\(text)")
+        }
+        #expect(ScreenshotText.isSentence("Nothing to restore on this Apple Account."))
+        #expect(ScreenshotText.isSentence("Couldn't reach the App Store. Try again in a moment."))
+        for text in ["Mira Vale", "Sammy Davis Jr.", "Noor & Ellis", "Velia Marchetti & Kestrel Moss"] {
+            #expect(!ScreenshotText.isSentence(text), "\(text)")
+        }
     }
 
     @Test("The confidence rule")
