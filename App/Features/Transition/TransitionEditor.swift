@@ -15,6 +15,10 @@ import SwiftUI
 /// foot that asks once with a confirmation dialog. On iPhone and iPad all of it is on the night, with no boxes;
 /// the Mac's rows under the strip are the system's grouped rows. A deleted transition closes its sheet or
 /// inspector (`AppModel.closeTransition`).
+///
+/// Share (docs/design/pair-card.md, 2) sends the pair card, free: Proven once the transition's been tried, else
+/// its band. In the sheet's leading toolbar group; on iPad and the Mac in the inspector's top row, with the way
+/// back to the song it was opened from.
 struct TransitionEditor: View {
     enum Layout: Sendable {
         case sheet
@@ -28,6 +32,9 @@ struct TransitionEditor: View {
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    /// The pair card, rendered ahead so Share opens the share sheet at once.
+    @State private var preparedPairCard: PreparedPairCard?
     /// The transition has been on screen, so its going missing (an undo of its save, a delete elsewhere)
     /// means close the editor. Until then it's only the library not having caught up with the write that
     /// made it, a moment behind.
@@ -41,11 +48,16 @@ struct TransitionEditor: View {
     }
 
     var body: some View {
+        let share = pairCardRequest
         switch layout {
         case .sheet:
             NavigationStack {
                 content
                     .toolbar {
+                        // Leading, where the sheet has room, as Find a Path's Share is in its own group.
+                        ToolbarItem(placement: Self.leadingPlacement) {
+                            shareButton(share)
+                        }
                         // Not `.confirmationAction`: its prominent fill in the app's gold would carry white.
                         ToolbarItem(placement: .primaryAction) {
                             Button {
@@ -56,11 +68,78 @@ struct TransitionEditor: View {
                         }
                     }
             }
+            .prepareShareCard(share, in: library, result: $preparedPairCard)
             #if os(iOS)
             .presentationDetents([.large])
             #endif
-        case .inspector, .pushed:
+        case .inspector:
             content
+                .safeAreaInset(edge: .top, spacing: 0) { inspectorHeader(share) }
+                .prepareShareCard(share, in: library, result: $preparedPairCard)
+        case .pushed:
+            content
+        }
+    }
+
+    private static var leadingPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarLeading
+        #else
+        .navigation
+        #endif
+    }
+
+    // MARK: - Share
+
+    /// The pair card for the transition: Proven once it's been tested, played or rated, else the mix check's
+    /// band for the pair. Not over the Song Picker, whose sheet has its own bar.
+    private var pairCardRequest: PairCardRequest? {
+        guard layout != .pushed, let transition, let card = PairCard.make(transition, in: library) else { return nil }
+        return PairCardRequest(card: card, libraryRevision: library.revision, locale: locale)
+    }
+
+    private func shareButton(_ request: PairCardRequest?) -> some View {
+        CardShareButton(file: preparedPairCard?.matching(request), identifier: "transition.share")
+    }
+
+    /// The inspector's top row: the way back to the song it was opened from, when there is one, and Share at the
+    /// trailing end in its glass, as Find a Path's header row has it on the Mac.
+    private func inspectorHeader(_ share: PairCardRequest?) -> some View {
+        HStack(spacing: 12) {
+            backToSong
+            Spacer(minLength: 0)
+            shareButton(share)
+                .buttonStyle(.glass)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .background(Color.nightNavy)
+    }
+
+    /// Over a transition opened from a song's links, the way back to that song: "‹ Language" in gold. Only when
+    /// that song is one of the transition's ends; otherwise there's nothing to go back to. Without it the song
+    /// was gone until another row was picked (the 2026-11-24 walk).
+    @ViewBuilder
+    private var backToSong: some View {
+        if let transition, let songID = app.inspectorSongID, transition.from == songID || transition.to == songID,
+           let song = library.song(songID) {
+            Button {
+                withAnimation(Motion.standard.current) { app.inspectedTransitionID = nil }
+            } label: {
+                Label {
+                    Text(verbatim: song.display.title).lineLimit(1)
+                } icon: {
+                    Image(systemName: "chevron.left").fontWeight(.semibold)
+                }
+                .font(.body)
+                .foregroundStyle(Color.goldText)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(.commandBackTo(song.display.title)))
+            .help(Text(.commandBackTo(song.display.title)))
+            .accessibilityIdentifier("inspector.backToSong")
         }
     }
 

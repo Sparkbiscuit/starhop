@@ -276,7 +276,7 @@ private struct SongAddRow: View {
 /// already in Mixes Into, Should work and Needs a trick only, in `MixCheck.shippedRanking`'s order. Each row
 /// is the other song's art (it previews), its title and artists, and the band with its line; a tap jots the
 /// link, with Jot a Transition opening on both songs. Hints, never verdicts: the section is left out when
-/// nothing fits.
+/// nothing fits. A row's context menu shares the pair as an image (docs/design/pair-card.md, 1).
 private struct SongTryNext: View {
     let song: Song
     /// Songs this one already mixes into.
@@ -285,6 +285,7 @@ private struct SongTryNext: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .subheadline) private var artistSize: CGFloat = 14
 
     static let limit = 5
@@ -374,8 +375,22 @@ private struct SongTryNext: View {
             app.requestJot(AppModel.JotRequest(fromSongID: song.id, toSongID: other.id))
         }
         .accessibilityIdentifier("song.tryNext.\(other.id)")
+        .contextMenu { shareAsImage(suggestion) }
         .overlay(alignment: .leading) {
             PreviewButton(song: other, style: .artwork, artSize: 44, isListRow: true)
+        }
+    }
+
+    /// Share as Image: the pair card, with the row's own band and reason, free. Nothing renders until the share
+    /// sheet asks for the file, so opening the menu costs nothing.
+    @ViewBuilder
+    private func shareAsImage(_ suggestion: MixSuggestion) -> some View {
+        if let card = PairCard(from: song, to: suggestion.song, result: suggestion.result) {
+            let file = PairCardFile(card: card, library: library, locale: locale)
+            ShareLink(item: file, message: file.message, preview: file.preview) {
+                Label { Text(.pairCardShare) } icon: { Image(systemName: "square.and.arrow.up") }
+            }
+            .accessibilityIdentifier("song.tryNext.shareAsImage")
         }
     }
 

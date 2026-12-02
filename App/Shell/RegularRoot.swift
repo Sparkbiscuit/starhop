@@ -602,35 +602,6 @@ private struct RegularInspector: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
-    /// Over a transition opened from a song's links, the way back to that song: "‹ Language" in gold at the
-    /// top. Only when that song is one of the transition's ends; otherwise there's nothing to go back to. Without it the song was gone until another row was picked (the 2026-11-24 walk).
-    @ViewBuilder
-    private var backToSong: some View {
-        if case let .transition(id)? = app.inspectorItem, let transition = library.transition(id),
-           let songID = app.inspectorSongID, transition.from == songID || transition.to == songID,
-           let song = library.song(songID) {
-            Button {
-                withAnimation(Motion.standard.current) { app.inspectedTransitionID = nil }
-            } label: {
-                Label {
-                    Text(verbatim: song.display.title).lineLimit(1)
-                } icon: {
-                    Image(systemName: "chevron.left").fontWeight(.semibold)
-                }
-                .font(.body)
-                .foregroundStyle(Color.goldText)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 16)
-            .background(Color.nightNavy)
-            .accessibilityLabel(Text(.commandBackTo(song.display.title)))
-            .help(Text(.commandBackTo(song.display.title)))
-            .accessibilityIdentifier("inspector.backToSong")
-        }
-    }
-
     var body: some View {
         Group {
             switch app.inspectorItem {
@@ -638,9 +609,9 @@ private struct RegularInspector: View {
                 SongDetail(id: id, layout: .inspector)
                     .id(id)
             case let .transition(id):
+                // Its top row has the way back to the song it was opened from, and Share.
                 TransitionEditor(id: id, layout: .inspector)
                     .id(id)
-                    .safeAreaInset(edge: .top, spacing: 0) { backToSong }
             case nil:
                 switch app.section {
                 case .map:
