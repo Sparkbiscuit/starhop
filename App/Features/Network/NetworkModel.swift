@@ -2396,6 +2396,9 @@ final class NetworkModel {
         let maximum = labelMaximumWidth
         var spots: [[NetworkLabels.Spot]] = []
         var obstacles: [MapRect] = []
+        // The Wheel's ring of key codes: obstacles that a forced name keeps clear of at every size, as the readout is
+        // at accessibility sizes (`NetworkLabels.place`; docs/design/map-larger-text.md, fix 3: "9BGlasshouse").
+        var codes: [MapRect] = []
         // Each star's lines as drawn, in Constellations (the side a label tries first, and where a route word
         // may go).
         var curves = Array(repeating: [[MapPoint]](), count: n)
@@ -2442,7 +2445,7 @@ final class NetworkModel {
                     ? r * WheelLayout.rimRadius + codeOffset
                     : r * Self.innerCodeRadius
                 let p = WheelLayout.point(angle: a, radius: d)
-                obstacles.append(NetworkLabels.codeObstacle(
+                codes.append(NetworkLabels.codeObstacle(
                     center: MapPoint(x: dial.x + p.x, y: dial.y + p.y),
                     size: MapSize(width: codeSize.width, height: codeSize.height)
                 ))
@@ -2509,7 +2512,7 @@ final class NetworkModel {
             // In route order, so where two would run together the later one takes its star's other side.
             placed = NetworkLabels.place(
                 spots: spots, cores: cores, coreRadii: radii, order: routeIndices, forced: routeSet, obstacles: obstacles,
-                bounds: bounds, clearance: labelClearance, forcedKeepsClear: accessibilitySize
+                codes: codes, bounds: bounds, clearance: labelClearance, forcedKeepsClear: accessibilitySize
             )
             // The route's words (onboarding's Now and Request), each on the far side of its star from its label.
             var taken = routeIndices.compactMap { placed[$0]?.rect }
@@ -2523,7 +2526,7 @@ final class NetworkModel {
                 )
                 guard let spot = NetworkLabels.placeWord(
                     options, star: i, cores: cores, coreRadii: radii, curves: curves[i],
-                    placed: taken.filter { $0 != placed[i]?.rect }, label: placed[i]?.rect, obstacles: obstacles,
+                    placed: taken.filter { $0 != placed[i]?.rect }, label: placed[i]?.rect, obstacles: obstacles + codes,
                     bounds: bounds, clearance: labelClearance
                 ) else { continue }
                 taken.append(spot.rect)
@@ -2551,7 +2554,7 @@ final class NetworkModel {
         var plates: [String: CGRect] = [:]
         var platedFirst: Set<Int> = []
         if plateReach != nil {
-            plates = placePlates(cores: cores, radii: radii, labels: [], obstacles: obstacles)
+            plates = placePlates(cores: cores, radii: radii, labels: [], obstacles: obstacles + codes)
             for (id, spot) in plates {
                 guard let i = indexByID[id] else { continue }
                 platedFirst.insert(i)
@@ -2563,14 +2566,15 @@ final class NetworkModel {
             let rest = NetworkLabels.place(
                 spots: spots.enumerated().map { routeSet.contains($0.offset) || platedFirst.contains($0.offset) ? [] : $0.element },
                 cores: cores, coreRadii: radii, order: order.filter { !routeSet.contains($0) }, forced: forced.subtracting(routeSet),
-                obstacles: obstacles, bounds: bounds, clearance: labelClearance, forcedKeepsClear: accessibilitySize
+                obstacles: obstacles, codes: codes, bounds: bounds, clearance: labelClearance,
+                forcedKeepsClear: accessibilitySize
             )
             placed.merge(rest) { first, _ in first }
         }
         if plateReach == nil {
             let platedIndices = Set(plated.compactMap { indexByID[$0] })
             let labelRects = placed.filter { !platedIndices.contains($0.key) }.map { $0.value.rect }
-            plates = placePlates(cores: cores, radii: radii, labels: labelRects, obstacles: obstacles)
+            plates = placePlates(cores: cores, radii: radii, labels: labelRects, obstacles: obstacles + codes)
         }
         plateSpots = plates
         // A plate that finds room starts unseen and comes in as its label goes; one that loses its room goes at

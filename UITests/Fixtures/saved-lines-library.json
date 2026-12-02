@@ -1,0 +1,81 @@
+{
+  "app": "segue",
+  "version": 1,
+  "exportedAt": "2026-12-02T09:00:00.000Z",
+  "tracks": [
+    {
+      "id": "local:night-drive",
+      "title": "Night Drive",
+      "artist": "Glass Harbor",
+      "analysis": { "version": 1, "bpm": 124, "key": { "tonic": 9, "mode": "minor" }, "energy": 5 },
+      "addedAt": 1796202000000
+    },
+    {
+      "id": "local:low-tide",
+      "title": "Low Tide",
+      "artist": "Glass Harbor",
+      "analysis": { "version": 1, "bpm": 126, "key": { "tonic": 4, "mode": "minor" }, "energy": 6 },
+      "addedAt": 1796202001000
+    },
+    {
+      "id": "local:harbour-lights",
+      "title": "Harbour Lights",
+      "artist": "Wren & Mica",
+      "analysis": { "version": 1, "bpm": 128, "key": { "tonic": 7, "mode": "major" }, "energy": 7 },
+      "addedAt": 1796202002000
+    },
+    {
+      "id": "local:pier-nine",
+      "title": "Pier Nine",
+      "artist": "Juno Ardell",
+      "analysis": { "version": 1, "bpm": 128, "key": { "tonic": 11, "mode": "minor" }, "energy": 7 },
+      "addedAt": 1796202003000
+    }
+  ],
+  "links": [
+    {
+      "id": "ln:1",
+      "from": "local:night-drive",
+      "to": "local:low-tide",
+      "kind": "transition",
+      "rating": 4,
+      "technique": "echo",
+      "notes": "warm-up into the first peak, then ride the vocal out",
+      "status": "tested",
+      "createdAt": 1796202010000
+    },
+    {
+      "id": "ln:2",
+      "from": "local:low-tide",
+      "to": "local:harbour-lights",
+      "kind": "transition",
+      "rating": 3,
+      "notes": "In G♭",
+      "status": "tested",
+      "createdAt": 1796202011000
+    },
+    {
+      "id": "ln:3",
+      "from": "local:harbour-lights",
+      "to": "local:pier-nine",
+      "kind": "transition",
+      "rating": 5,
+      "technique": "spinback",
+      "status": "played",
+      "createdAt": 1796202012000
+    }
+  ],
+  "sets": [
+    {
+      "id": "set:saved-lines",
+      "name": "Saved lines",
+      "items": [
+        { "id": "it:1", "trackId": "local:night-drive" },
+        { "id": "it:2", "trackId": "local:low-tide" },
+        { "id": "it:3", "trackId": "local:harbour-lights" },
+        { "id": "it:4", "trackId": "local:pier-nine" }
+      ],
+      "createdAt": 1796202020000
+    }
+  ]
+}

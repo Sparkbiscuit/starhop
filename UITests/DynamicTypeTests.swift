@@ -67,6 +67,55 @@ final class DynamicTypeTests: StarhopUITestCase {
         try assertReadable(app, "the set page at AX5", known: isPad ? [.setPageUnnamed, .sidebar] : [])
     }
 
+    // MARK: - The saved line (docs/design/rows.md, The saved line at large sizes)
+
+    /// UITests/Fixtures/saved-lines-library.json: the set "Saved lines". Its first pair has a technique and a long note,
+    /// its second the Nick pass's note "In G♭" alone, its third a technique alone.
+    private func savedLinesLibrary() throws -> String {
+        guard let path = Bundle(for: DynamicTypeTests.self).path(forResource: "saved-lines-library", ofType: "json") else {
+            throw XCTSkip("saved-lines-library.json isn't in the test bundle")
+        }
+        return path
+    }
+
+    /// The gate: the set page at the default size, xxxLarge and AX1, with a technique and a note on one pair. A saved
+    /// line's parts give way whole from the end: the note to its last whole word and "…", then out; then the technique.
+    /// What the line draws is hidden from VoiceOver (its button says it all), so the shots are the check here and
+    /// SavedLinePartsTests (StarhopCore) has the rule; VoiceOver still hears the technique.
+    @MainActor
+    func testSavedLineGivesWayWhole() throws {
+        try XCTSkipIf(isPad, "the gate is the iPhone's set page")
+        for (category, size) in [
+            ("UICTContentSizeCategoryL", "default"), ("UICTContentSizeCategoryXXXL", "xxxl"),
+            ("UICTContentSizeCategoryAccessibilityM", "ax1"),
+        ] {
+            let app = try launch(
+                .empty, "-StarhopImport", try savedLinesLibrary(), "-StarhopSet", "Saved lines",
+                "-UIPreferredContentSizeCategoryName", category
+            )
+            waitFor(setRows(app).firstMatch, "the Saved lines page at \(size)", settle: 1.5)
+            let lines = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "set.between."))
+            let first = lines.firstMatch
+            XCTAssertTrue(first.exists, "the line under Night Drive at \(size)")
+            XCTAssertTrue(first.label.contains("Echo Out"), "VoiceOver hears the technique at \(size): \(first.label)")
+            attachShot("saved-line-\(size)")
+            app.terminate()
+        }
+    }
+
+    /// The Nick pass's own line, at xxxLarge: brand new chanel$ into Wasted, "Same key, ≈−11%", its star, then "In G♭"
+    /// whole or nothing (it read "I").
+    @MainActor
+    func testSavedLineOnTheLongestChainAtXXXLarge() throws {
+        try XCTSkipIf(isPad, "the gate is the iPhone's set page")
+        let app = try launch(
+            .nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"
+        )
+        waitFor(setRows(app).firstMatch, "the Longest chain page at xxxLarge", settle: 1.5)
+        attachShot("saved-line-longest-xxxl")
+    }
+
     /// Scrolled down to the transitions.
     @MainActor
     func testSongSectionsAtLargestText() throws {
