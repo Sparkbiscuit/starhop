@@ -498,17 +498,18 @@ struct StarMapChart: View {
         }
         if let text = label.spot.text {
             // A grown name (docs/design/map-larger-text.md): set as measured, whole on one line or broken onto
-            // two, never cut; the renderer lines its edge or middle up with its spot.
+            // two, never cut; the renderer lines its edge or middle up with its spot. On a card, as many lines as it
+            // was set in, at 85% where a word was wider than its line (docs/design/pair-card.md).
             let textAlignment: TextAlignment = switch label.spot.alignment {
             case .leading: .leading
             case .center: .center
             case .trailing: .trailing
             }
             Text(verbatim: text)
-                .font(.system(size: labelSize, weight: .medium))
+                .font(.system(size: labelSize * label.spot.fontScale, weight: .medium))
                 .foregroundStyle(emphasized ? Color.primary : Color.ink2)
                 .multilineTextAlignment(textAlignment)
-                .lineLimit(2)
+                .lineLimit(nil)
                 .fixedSize()
                 .shadow(color: .nightNavy, radius: shadowRadius * nameScale)
                 .shadow(color: .nightNavy, radius: shadowRadius * nameScale)
@@ -618,6 +619,8 @@ struct StarNameplateLayer: View {
             let dock = bannerDock(star: point) ?? (docksAcross ? acrossDock(star: point) : dock(star: point))
             StarNameplate(
                 info: info, song: library.song(id), maximumWidth: dock.maximumWidth, fillsWidth: docksAcross,
+                // Docked, it grows upward with its words to 60% of the map's height, then they scroll inside it.
+                maximumHeight: docksAcross ? 0.6 * model.visibleRect.height : .infinity,
                 playedKey: model.hopPlayedKey(into: id), showcase: showcase,
                 onShowSong: { app.showSong(id) },
                 onPathFromHere: { app.findPath(from: id) },
@@ -912,13 +915,17 @@ private struct StarAccessibilityElement: View {
 /// page" everywhere (docs/design/navigation.md, The rules). Under them, Path From Here opens Find a Path from
 /// this song, where you think of it (docs/design/usability-1.md, 4). Long press or right click for the star's
 /// menu. Opaque. Its text wraps rather than truncating, and the card grows with Dynamic Type (to
-/// `maximumWidth`, the room the screen has).
+/// `maximumWidth`, the room the screen has). The title takes the lines it needs; the artists two, or they're left out
+/// whole (docs/design/map-larger-text.md, The nameplate).
 private struct StarNameplate: View {
     let info: StarSong
     let song: Song?
     let maximumWidth: CGFloat
     /// Docked across the sky (iPhone at accessibility sizes): exactly `maximumWidth` wide.
     var fillsWidth = false
+    /// Docked, the tallest it grows (60% of the map's height): past it the words scroll inside the card, and the
+    /// artwork and chevron row and Path From Here stay put. Floating, no limit.
+    var maximumHeight: CGFloat = .infinity
     /// The key it's played in on the hop the card is about (a route step), when that differs from its own.
     var playedKey: MusicalKey?
     /// A showcase sky's card (`starMapShowcase`): the song, its key and BPM, and nothing to press.
@@ -936,6 +943,8 @@ private struct StarNameplate: View {
     /// type set smaller to fit.
     @ScaledMetric(relativeTo: .subheadline) private var subheadlineSize: CGFloat = 15
     @ScaledMetric(relativeTo: .caption) private var captionSize: CGFloat = 12
+    /// Path From Here's row as last measured, for the room the docked card's words have under `maximumHeight`.
+    @State private var pathHeight: CGFloat = 44
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -988,6 +997,7 @@ private struct StarNameplate: View {
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityIdentifier("starMap.pathFromHere")
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pathHeight = $0 }
     }
 
     /// Whether Path From Here, its symbol and the gap after it fit the docked card's width on one line at `scale`
@@ -1005,13 +1015,19 @@ private struct StarNameplate: View {
     /// chevron on a row of their own at the top, then the words across the card's whole width, so a long word
     /// has all of it, and a word too wide even so is set smaller rather than broken (`WholeWordText`). The same
     /// views in either arrangement (`AnyLayout`), so the card keeps its identity, and VoiceOver its place, as
-    /// the text size changes.
+    /// the text size changes. Docked, the words scroll once the card would pass `maximumHeight`, under the artwork
+    /// and chevron's row, which stays put; floating, they never need to.
     private var songRow: some View {
         let stacked = fillsWidth
         let artSide = min(artSize, 56)
+        let top = (song == nil ? 44 : max(artSide, 44)) + 6
+        // The words' room: the card's limit less its padding, the artwork's row, the hairline and Path From Here.
+        let wordsLimit = maximumHeight.isFinite
+            ? max(2 * subheadlineSize, maximumHeight - 10 - top - (showcase ? 10 : 9 + pathHeight))
+            : .infinity
         let row = stacked ? AnyLayout(ZStackLayout(alignment: .topLeading)) : AnyLayout(HStackLayout(spacing: 10))
         let label = stacked
-            ? AnyLayout(StackedNameplateLayout(top: (song == nil ? 44 : max(artSide, 44)) + 6))
+            ? AnyLayout(StackedNameplateLayout(top: top, wordsLimit: wordsLimit))
             : AnyLayout(HStackLayout(spacing: 8))
         let wordsWidth = max(1, maximumWidth - 20)
         return row {
@@ -1023,20 +1039,24 @@ private struct StarNameplate: View {
             Button(action: onShowSong) {
                 label {
                     VStack(alignment: .leading, spacing: 2) {
-                        // Set smaller only where a word won't fit the docked card's width; as ever otherwise.
+                        // Set smaller only where a word won't fit the docked card's width; as ever otherwise. The
+                        // lines it needs, never "…" (the lead's review, 2026-12-02: three lines cut a 44-character
+                        // title at AX5).
                         WholeWordText(
                             info.title, font: .subheadline.weight(.semibold), size: subheadlineSize, semibold: true,
                             width: stacked ? wordsWidth : .infinity
                         )
                         .foregroundStyle(Color.primary)
-                        .lineLimit(3)
+                        .lineLimit(nil)
                         if !compact {
-                            WholeWordText(
-                                info.artists, font: .caption, size: captionSize, semibold: false,
-                                width: stacked ? wordsWidth : .infinity
-                            )
-                            .foregroundStyle(Color.ink2)
-                            .lineLimit(4)
+                            // Two lines, or left out whole; the card's VoiceOver label still reads them.
+                            TwoLinesOrNone {
+                                WholeWordText(
+                                    info.artists, font: .caption, size: captionSize, semibold: false,
+                                    width: stacked ? wordsWidth : .infinity
+                                )
+                                .foregroundStyle(Color.ink2)
+                            }
                         }
                         HStack(spacing: 6) {
                             // The tree's order: the song's key, the key it's played in on this hop, the tempo.
@@ -1056,6 +1076,8 @@ private struct StarNameplate: View {
                         .padding(.top, 2)
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    // Docked past its limit, the words scroll under the artwork's row (`StackedNameplateLayout`).
+                    .modifier(NameplateWordsScroll(scrolls: wordsLimit.isFinite))
                     if !showcase {
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
@@ -1092,22 +1114,29 @@ private struct StarNameplate: View {
 
 /// The song's button on the docked nameplate, stacked (`StarNameplate.songRow`): its words across the whole width
 /// under a row `top` tall, where the chevron sits at the trailing end, level with the artwork laid over the row's
-/// leading end. The subviews are the words, then (on a card that opens its song) the spacer and the chevron.
+/// leading end. The subviews are the words, then (on a card that opens its song) the spacer and the chevron. The
+/// words (a scroll view as tall as they are) take at most `wordsLimit`, and scroll inside it past that, under the
+/// row, which stays put.
 private struct StackedNameplateLayout: Layout {
     let top: CGFloat
+    var wordsLimit: CGFloat = .infinity
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let words = subviews.first else { return .zero }
         let width = proposal.width ?? words.sizeThatFits(.unspecified).width
-        let height = words.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-        return CGSize(width: width, height: top + height)
+        return CGSize(width: width, height: top + wordsHeight(words, width: width))
+    }
+
+    /// The words' height at `width`: all of them, or `wordsLimit` when they need more.
+    private func wordsHeight(_ words: LayoutSubview, width: CGFloat) -> CGFloat {
+        min(words.sizeThatFits(ProposedViewSize(width: width, height: nil)).height, wordsLimit)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let words = subviews.first else { return }
         words.place(
             at: CGPoint(x: bounds.minX, y: bounds.minY + top), anchor: .topLeading,
-            proposal: ProposedViewSize(width: bounds.width, height: nil)
+            proposal: ProposedViewSize(width: bounds.width, height: wordsHeight(words, width: bounds.width))
         )
         guard subviews.count > 2, let chevron = subviews.last else { return }
         // The spacer has no place here.
@@ -1151,6 +1180,104 @@ private struct WholeWordText: View {
         }.max() ?? 0
         guard widest + 2 > width, widest > 0 else { return 1 }
         return max(0.5, (width - 2) / widest)
+    }
+}
+
+/// The nameplate's words in a scroll view as tall as they are, which scrolls only where the docked card gives them less
+/// room (`scrolls`; `StackedNameplateLayout`). While they're cut short its indicator shows all the time, in the card's
+/// padding, so the clipped line reads as more to scroll (docs/design/map-larger-text.md, The nameplate); the system's
+/// own shows only while scrolling. In both of the iPhone's arrangements, so the words keep their identity as the text
+/// size changes; the Mac's card never docks, and takes its words as they are.
+private struct NameplateWordsScroll: ViewModifier {
+    let scrolls: Bool
+
+    /// The words' height, the room they're shown in, and how far they've scrolled.
+    private struct Extent: Equatable {
+        var content: CGFloat = 0
+        var visible: CGFloat = 0
+        var offset: CGFloat = 0
+    }
+
+    @State private var extent = Extent()
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        ScrollView(.vertical) {
+            content
+        }
+        .scrollDisabled(!scrolls)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled(!scrolls)
+        .onScrollGeometryChange(for: Extent.self) { geometry in
+            Extent(
+                content: geometry.contentSize.height, visible: geometry.containerSize.height,
+                offset: geometry.contentOffset.y + geometry.contentInsets.top
+            )
+        } action: { _, new in
+            extent = new
+        }
+        .overlay(alignment: .topTrailing) {
+            if scrolls, extent.content > extent.visible + 1, extent.visible > 0 {
+                // As long as the room is to the words, at least 24 pt, and as far down it as they've scrolled.
+                let thumb = max(24, extent.visible * extent.visible / extent.content)
+                let travel = min(max(extent.offset / (extent.content - extent.visible), 0), 1)
+                Capsule()
+                    .fill(Color.ink2.opacity(0.7))
+                    .frame(width: 3, height: thumb)
+                    .offset(x: 6.5, y: travel * (extent.visible - thumb))
+                    .accessibilityHidden(true)
+            }
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+/// Secondary words that take two lines or none (docs/design/whole-names.md, rule 3): `content` whole when it goes in two
+/// lines at the width it's given, else nothing, never cut to "…". The same views either way, so the card's
+/// identity holds as the text size changes; the card's own VoiceOver label carries the words when they're left out.
+private struct TwoLinesOrNone<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        TwoLineProposal {
+            ViewThatFits(in: .vertical) {
+                content.fixedSize(horizontal: false, vertical: true)
+                Color.clear.frame(width: 0, height: 0)
+            }
+            // One line of the same type, unseen: what two lines measure.
+            content
+                .lineLimit(1)
+                .hidden()
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// `TwoLinesOrNone`'s layout: offers its first subview the width it's given and two lines' height (from its second
+/// subview, one line of the same type), so a `ViewThatFits` there keeps the words only when they fit two lines.
+private struct TwoLineProposal: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else { return .zero }
+        return subviews[0].sizeThatFits(offer(width: proposal.width, subviews))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: offer(width: bounds.width, subviews))
+        subviews[1].place(at: bounds.origin, anchor: .topLeading, proposal: .zero)
+    }
+
+    /// The width, and two lines and a point to spare.
+    private func offer(width: CGFloat?, _ subviews: Subviews) -> ProposedViewSize {
+        let line = subviews[1].sizeThatFits(.unspecified).height
+        return ProposedViewSize(width: width, height: 2 * line + 1)
     }
 }
 

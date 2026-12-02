@@ -18,10 +18,12 @@ enum CardRenderer {
     /// Places a sky of its own for the library (never the live Star Map's, which mustn't move), lights `songIDs`
     /// as a path framed into `band` (`NetworkModel.setStillRoute`), and draws `content` over it at 3x. `content`
     /// gets the sky and the camera's zoom, which everything the chart draws scales with (`outputScale`), the
-    /// names too unless they keep their 1x size below it (`namesKeepSize`, the pair card). Runs with the Debug
-    /// flag `flag` log the renderer's time.
+    /// names too unless they keep their 1x size below it (`namesKeepSize`, the pair card). A name takes up to
+    /// `nameLineLimit` lines, or as many as it needs with none (the pair card). Runs with the Debug flag `flag` log
+    /// the renderer's time.
     static func render<Content: View>(
         songIDs: [String], band: CGRect, showNames: Bool, zoomsOutFreely: Bool, namesKeepSize: Bool = false,
+        nameLineLimit: Int? = NetworkLabels.cardLineLimit,
         in library: LibraryModel, locale: Locale, flag: String,
         onPlaced: (NetworkModel, CGFloat) -> Void = { _, _ in },
         @ViewBuilder content: (NetworkModel, CGFloat) -> Content
@@ -30,7 +32,8 @@ enum CardRenderer {
             in: library, locale: locale, flag: flag,
             frame: {
                 $0.setStillRoute(
-                    songIDs, in: band, showNames: showNames, zoomsOutFreely: zoomsOutFreely, namesKeepSize: namesKeepSize
+                    songIDs, in: band, showNames: showNames, zoomsOutFreely: zoomsOutFreely, namesKeepSize: namesKeepSize,
+                    nameLineLimit: nameLineLimit
                 )
             },
             onPlaced: onPlaced, content: content

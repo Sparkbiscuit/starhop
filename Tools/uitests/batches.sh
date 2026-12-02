@@ -40,7 +40,7 @@ GhostCardTests              25    50
 HitTargetTests              60   120
 JotAnywhereTests           220   420
 KeyboardTests               10   300
-LargerTextMapTests          45    10
+LargerTextMapTests         120    40
 LibraryProgressTests        30    60
 ListenTests                165   330
 MapFocusTests                60    60

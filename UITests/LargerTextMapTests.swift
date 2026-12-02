@@ -52,4 +52,93 @@ final class LargerTextMapTests: StarhopUITestCase {
             app.terminate()
         }
     }
+
+    // MARK: - Long names (docs/design/map-larger-text.md, The nameplate; the lead's review, 2026-12-02)
+
+    /// UITests/Fixtures/long-names-map-library.json: "Riverbank Strobe (Tide Index Extended Remix)" (44 characters) by a
+    /// four-name credit, and a 70-character title by a shorter one.
+    private func longNamesLibrary() throws -> String {
+        guard let path = Bundle(for: LargerTextMapTests.self).path(forResource: "long-names-map-library", ofType: "json") else {
+            throw XCTSkip("long-names-map-library.json isn't in the test bundle")
+        }
+        return path
+    }
+
+    private static let riverbank = "Riverbank Strobe (Tide Index Extended Remix)"
+
+    /// The gate: the 44-character title docked at AX3 and AX5, whole, with no line cap; the long credit takes two lines
+    /// or is left out whole, and VoiceOver reads it either way. The card keeps under 60% of the sky.
+    @MainActor
+    func testDockedNameplateShowsALongTitleWholeAtAX3AndAX5() throws {
+        try XCTSkipIf(isPad, "the nameplate docks across the sky on iPhone only; on iPad it floats as at every size")
+        for (category, size) in [
+            ("UICTContentSizeCategoryAccessibilityXL", "ax3"), ("UICTContentSizeCategoryAccessibilityXXXL", "ax5"),
+        ] {
+            let app = try launch(
+                .empty, "-StarhopImport", try longNamesLibrary(), "-StarhopMapMode", "links",
+                "-StarhopNetworkSelect", "Riverbank", "-UIPreferredContentSizeCategoryName", category
+            )
+            let nameplate = byID(app, "starMap.nameplate")
+            waitFor(nameplate, "Riverbank Strobe's nameplate at \(size)", settle: 2)
+            XCTAssertTrue(
+                nameplate.label.hasPrefix(Self.riverbank + ", Juno Ardell, Mara Lindqvoss"),
+                "VoiceOver reads the whole title and the credit at \(size): \(nameplate.label)"
+            )
+            let path = byID(app, "starMap.pathFromHere")
+            XCTAssertTrue(path.exists, "Path From Here on the docked nameplate at \(size)")
+            let window = app.windows.firstMatch.frame
+            // The card: the song's button and Path From Here, and its 10 pt padding and hairline.
+            let card = nameplate.frame.union(path.frame)
+            XCTAssertLessThanOrEqual(card.height + 10, 0.6 * window.height, "the card stays under 60% of the sky at \(size)")
+            attachShot("nameplate-long-title-\(size)")
+            app.terminate()
+        }
+    }
+
+    /// Past 60% of the sky the docked card's words scroll inside it, the artwork and chevron's row staying put: the
+    /// 70-character title at AX5. A drag on the words scrolls them and doesn't open the song; a tap does.
+    @MainActor
+    func testDockedNameplateScrollsItsWordsPast60Percent() throws {
+        try XCTSkipIf(isPad, "the nameplate docks across the sky on iPhone only; on iPad it floats as at every size")
+        let app = try launch(
+            .empty, "-StarhopImport", try longNamesLibrary(), "-StarhopMapMode", "links",
+            "-StarhopNetworkSelect", "Long Way Round", largestText: true
+        )
+        let nameplate = byID(app, "starMap.nameplate")
+        waitFor(nameplate, "The Long Way Round's nameplate", settle: 2)
+        XCTAssertTrue(nameplate.label.hasPrefix("The Long Way Round to Morning (Kiln Session Extended Version) Live Cut, "))
+        let path = byID(app, "starMap.pathFromHere")
+        let window = app.windows.firstMatch.frame
+        let card = nameplate.frame.union(path.frame)
+        // The sky is the window less the status bar, the bars and the view control: about 77% of it on the 17 Pro.
+        XCTAssertLessThanOrEqual(card.height + 10, 0.6 * window.height + 1, "the card stops at 60% of the sky")
+        XCTAssertGreaterThan(card.height + 10, 0.42 * window.height, "a title this long takes the card to its limit")
+        attachShot("nameplate-scrolls-ax5", settle: 0.2)
+        let before = nameplate.frame
+        // Drag the words up from near the card's foot.
+        let start = nameplate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        start.press(forDuration: 0.05, thenDragTo: nameplate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        pause(0.8)
+        XCTAssertTrue(nameplate.exists && path.exists, "a drag on the words leaves the card up, not the song's page")
+        XCTAssertEqual(nameplate.frame, before, "the card holds still while its words scroll")
+        attachShot("nameplate-scrolled-ax5", settle: 0.2)
+        // A tap on the words still opens the song.
+        nameplate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+        waitForSong(app)
+    }
+
+    /// The gate's iPad: the floating nameplate at AX5 with the 44-character title, whole.
+    @MainActor
+    func testFloatingNameplateShowsALongTitleWholeAtAX5() throws {
+        try XCTSkipIf(!isPad, "the nameplate floats by its star on iPad")
+        let app = try launch(
+            .empty, "-StarhopImport", try longNamesLibrary(), "-StarhopMapMode", "links",
+            "-StarhopNetworkSelect", "Riverbank", largestText: true
+        )
+        let nameplate = byID(app, "starMap.nameplate")
+        waitFor(nameplate, "Riverbank Strobe's nameplate", settle: 2)
+        XCTAssertTrue(nameplate.label.hasPrefix(Self.riverbank + ", Juno Ardell, Mara Lindqvoss"), nameplate.label)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(nameplate.frame), "the floating card is on screen")
+        attachShot("nameplate-long-title-ax5")
+    }
 }

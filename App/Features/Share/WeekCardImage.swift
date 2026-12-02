@@ -7,8 +7,10 @@ import SwiftUI
 @MainActor
 enum WeekCardImage {
     static func render(_ card: WeekCard, in library: LibraryModel, locale: Locale) async -> RenderedCard? {
-        let named = card.best.map { [$0.fromID, $0.toID] } ?? []
         let layout = WeekCardLayout(card, locale: locale)
+        // Its two names only with its line: a best new mix too long for five lines leaves both out, as a week without
+        // one does, and its two stars stay lit.
+        let named = layout.best == nil ? [] : card.best.map { [$0.fromID, $0.toID] } ?? []
         return await CardRenderer.render(
             in: library, locale: locale, flag: "StarhopWeekCard",
             frame: { model in
