@@ -409,6 +409,63 @@ struct ScreenshotLineTests {
         #expect(lines(page(Array(tracks.prefix(2)), step: 56)) == ["Kalimba Rain - Tunde Akin"])
     }
 
+    @Test("A row's length grouped onto its artist's line leaves the artist with its title, number read or missed")
+    func lengthOnTheArtistLine() {
+        let tracks: [(cells: [(String, CGFloat)], contrast: Double)] = [
+            ([("1", 60), ("Kalimba Rain", 130), ("3:41", 940)], 1),
+            ([("Tunde Akin", 130)], 0.6),
+            // The number read, the length grouped with the artist.
+            ([("2", 60), ("Night Bus Home", 130)], 1),
+            ([("Odd Harbour", 130), ("5:48", 940)], 0.6),
+            // No number read, the length on the title's line: the missed-number rule.
+            ([("Copper Skyline", 130), ("4:05", 940)], 1),
+            ([("Lumen Hall", 130)], 0.6),
+            // No number read and the length grouped with the artist.
+            ([("Neon Fjord", 130)], 1),
+            ([("Pelle Kvist", 130), ("5:59", 940)], 0.6),
+            // No number read before a title that starts with one.
+            ([("7 Rings", 130), ("2:58", 940)], 1),
+            ([("Tide Index", 130)], 0.6),
+            ([("6", 60), ("Saltwater Radio", 130), ("4:31", 940)], 1),
+            ([("Ama Quaye", 130)], 0.6),
+        ]
+        #expect(lines(page(tracks, step: 56)) == [
+            "Kalimba Rain - Tunde Akin", "Night Bus Home - Odd Harbour", "Copper Skyline - Lumen Hall",
+            "Neon Fjord - Pelle Kvist", "7 Rings - Tide Index", "Saltwater Radio - Ama Quaye",
+        ])
+        // A numbered list whose numbers Vision read with their titles keeps them: "12 Lantern Road" is row 12.
+        let merged: [(cells: [(String, CGFloat)], contrast: Double)] = [
+            ([("11 Kalimba Rain", 60), ("3:41", 940)], 1), ([("Tunde Akin", 130)], 0.6),
+            ([("12 Lantern Road", 60), ("6:12", 940)], 1), ([("Mira Vale", 130)], 0.6),
+            ([("13", 60), ("Night Bus Home", 130), ("5:48", 940)], 1), ([("Odd Harbour", 130)], 0.6),
+        ]
+        #expect(lines(page(merged, step: 56)) == [
+            "Kalimba Rain - Tunde Akin", "Lantern Road - Mira Vale", "Night Bus Home - Odd Harbour",
+        ])
+    }
+
+    @Test("Vision's boxes: a length a little under the row's middle joins the artist's line, and still reads with its row")
+    func lengthGroupedWithTheArtist() {
+        // Points at 3x: 16 pt boxes, the artist 56 px under its title, rows 150 px apart. Each row's length sits
+        // 6 px under the row's middle, 34 px from the title's middle and 22 from the artist's.
+        func text(_ text: String, _ x: CGFloat, _ y: CGFloat, contrast: Double = 1) -> ScreenText {
+            ScreenText(text: text, confidence: 1, frame: CGRect(x: x, y: y, width: CGFloat(text.count) * 22, height: 48), contrast: contrast)
+        }
+        let texts = [
+            text("1", 60, 300), text("Kalimba Rain", 130, 300), text("3:41", 940, 300), text("Tunde Akin", 130, 356, contrast: 0.6),
+            text("2", 60, 450), text("Night Bus Home", 130, 450), text("5:48", 940, 484), text("Odd Harbour", 130, 506, contrast: 0.6),
+            text("Copper Skyline", 130, 600), text("4:05", 940, 634), text("Lumen Hall", 130, 656, contrast: 0.6),
+            text("4", 60, 750), text("Neon Fjord", 130, 750), text("5:59", 940, 750), text("Pelle Kvist", 130, 806, contrast: 0.6),
+        ]
+        let grouped = Line.group(texts.compactMap { Cell($0) }).map { $0.cells.map(\.text) }
+        #expect(grouped.contains(["Odd Harbour", "5:48"]))
+        #expect(grouped.contains(["Lumen Hall", "4:05"]))
+        let page = ScreenTextPage(size: CGSize(width: 1179, height: 2556), texts: texts)
+        #expect(lines(page) == [
+            "Kalimba Rain - Tunde Akin", "Night Bus Home - Odd Harbour", "Copper Skyline - Lumen Hall", "Neon Fjord - Pelle Kvist",
+        ])
+    }
+
     @Test("A line with no artist is a song only when its row shows a track: a number, a length, a key or BPM")
     func aloneIsNotASong() {
         let menu = ["Give a Friend Two Weeks of Pro", "Support", "Privacy Policy", "Terms of Use", "Restore Purchases", "Redeem Code"]
