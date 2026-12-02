@@ -66,4 +66,5 @@ At main b5748e6, on Free (ad-m3/build/gate-11/n/ss-*, mac-ss-*):
   - The flags that open a song or a transition look in the sample, and the inspector has no empty row.
   - Sets' "+" keeps the toolbar's tint.
   - One wording fix: while the sample shows, a song's value-source captions ("From your backup", "All estimates from the preview") are left out; a made-up song has neither.
+- **The wording fix, verified at main 7202dde:** a sample song's stat strip carries no source captions.
 
