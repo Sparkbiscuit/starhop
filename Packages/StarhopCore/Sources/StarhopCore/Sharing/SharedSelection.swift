@@ -21,8 +21,8 @@ public struct SharedSelection: Sendable, Hashable {
         public var bpm: Double?
         /// The Apple Music catalog ID, when the song has one.
         public var appleMusicID: String?
-        /// Where the star sat on the sender's card: 0 to 1 across and down its map band. Nil when the link
-        /// came without one (`SharedSelection.places`).
+        /// Where the star sat on the sender's card: 0 to 1 across and down the band its stars were framed into
+        /// (`CardCamera.linkPlace`). Nil when the link came without one (`SharedSelection.places`).
         public var place: MapPoint?
 
         public init(
@@ -64,8 +64,8 @@ public struct SharedSelection: Sendable, Hashable {
     public var links: [Link]
     /// How many songs past the first `SharedLink.songLimit` the link left out.
     public var more: Int
-    /// The map band's height over its width on the sender's card (`r`), so a reader frames the places at
-    /// their true proportions. Nil when the link didn't say: read it as `defaultAspect`.
+    /// The height over the width of the band the sender's card framed its stars into (`r`), so a reader frames the
+    /// places at their true proportions. Nil when the link didn't say: read it as `defaultAspect`.
     public var aspect: Double?
 
     /// The aspect a reader assumes when a link gives none, as the shared page does.
