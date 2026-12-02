@@ -134,13 +134,13 @@
       }
     },
     "about.plan.freeOver" : {
-      "comment" : "About, under the version, on the free plan with more transitions saved than it allows (a lapsed subscriber): the count, then the free plan's limit (\"Free plan, 53 transitions (free saves up to 20).\").",
+      "comment" : "About, under the version, on the free plan with more transitions saved than it allows (a lapsed subscriber): the count, then the free plan's limit (\"Free plan, 53 transitions (Free holds 20).\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Free plan, %1$lld transitions (free saves up to %2$lld)."
+            "value" : "Free plan, %1$lld transitions (Free holds %2$lld)."
           }
         }
       }
