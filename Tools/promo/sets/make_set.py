@@ -19,7 +19,15 @@ with `wheel` the key on the wheel (1A to 12B) and `bpm` a number; either may be 
 Writes into <out>:
 - `Starhop Demo.segue.json` (the name DemoStore looks for): every track once, with its key and BPM; a transition
   for each step of each set (a song played twice links from where it was); each set in order, named after it.
-- `route.txt`: the featured set's titles joined with "|", for -StarhopSkyBannerRoute.
+- `route.txt`: the featured set's titles joined with "|", for -StarhopSkyBannerRoute, once every stop checks out.
+
+The route flag finds each stop as the first song, in song-ID order, whose title contains the text, any case
+(NetworkModel.songID(matching:)). So song IDs are numbered shortest title first (a route stop first among equal
+titles): a title held inside a longer one, like "Strings" in "Strings of Life", is always found before it. Then every
+stop is checked by that same rule. A stop the rule can't find (two songs with the same title, both on the route, or a
+same-titled song ahead of it) is flagged: no route.txt is written, only route-FLAGGED.txt, and the set goes back to
+research. `route-check.txt` lists each stop as unique (one song holds the title) or first by ID (several do, and the
+rule still finds this one).
 
 Real artists and titles: fine in social posts, never in the app, the store or App Review material (Nick, Dec 2).
 
@@ -102,17 +110,42 @@ def build(sets):
                          "createdAt": STAMP, "updatedAt": STAMP,
                          "items": [{"id": f"item:{s_index}-{i}", "trackId": t} for i, t in enumerate(order)]})
         orders.append(order)
+    # Renumber: shortest title first, route stops first among equal titles, then first appearance (see the top).
+    route_ids = set(orders[0])
+    appearance = {t["id"]: i for i, t in enumerate(tracks)}
+    ranked = sorted(tracks, key=lambda t: (len(t["title"].lower()), t["id"] not in route_ids, appearance[t["id"]]))
+    renumber = {t["id"]: f"demo:{i + 1:03d}-{slug(t['title'])}" for i, t in enumerate(ranked)}
+    for t in tracks:
+        t["id"] = renumber[t["id"]]
+    tracks.sort(key=lambda t: t["id"])
+    for l in links:
+        l["from"], l["to"] = renumber[l["from"]], renumber[l["to"]]
+    for s_ in out_sets:
+        for it in s_["items"]:
+            it["trackId"] = renumber[it["trackId"]]
+    orders = [[renumber[t] for t in o] for o in orders]
     library = {"app": "segue", "version": 1,
                "exportedAt": datetime.fromtimestamp(STAMP / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
                "tracks": tracks, "links": links, "sets": out_sets, "ideas": []}
     # The route: the featured set's titles in order, a song played twice in a row once.
     title_of = {t["id"]: t["title"] for t in tracks}
-    route = [title_of[t] for i, t in enumerate(orders[0]) if i == 0 or t != orders[0][i - 1]]
-    clashes = sorted({t["title"] for t in tracks if sum(x["title"] == t["title"] for x in tracks) > 1})
-    if clashes:
-        notes.append("titles shared by two songs (the route flag matches by title): " + "; ".join(clashes))
+    stops = [t for i, t in enumerate(orders[0]) if i == 0 or t != orders[0][i - 1]]
+    route = [title_of[t] for t in stops]
+    # The app's rule, exactly: the first song in ID order whose title contains the text, any case.
+    sorted_ids = sorted(title_of)
+    check, flagged = [], False
+    for sid in stops:
+        needle = title_of[sid].lower()
+        holders = [i for i in sorted_ids if needle in title_of[i].lower()]
+        if holders[0] != sid:
+            flagged = True
+            check.append(f"FLAG  {title_of[sid]}: the route flag would find {title_of[holders[0]]!r} ({holders[0]}) first")
+        elif len(holders) == 1:
+            check.append(f"unique       {title_of[sid]}")
+        else:
+            check.append(f"first by ID  {title_of[sid]} (also in: " + "; ".join(title_of[i] for i in holders[1:]) + ")")
     shared = len(set(orders[0]) & set(t for o in orders[1:] for t in o))
-    return library, route, shared, notes
+    return library, route, shared, notes, check, flagged
 
 
 if __name__ == "__main__":
@@ -124,11 +157,20 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     out = out or pathlib.Path(args[0]).with_suffix("")
     sets = [read(p) for p in args]
-    library, route, shared, notes = build(sets)
+    library, route, shared, notes, check, flagged = build(sets)
     out.mkdir(parents=True, exist_ok=True)
     (out / "Starhop Demo.segue.json").write_text(json.dumps(library, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    (out / "route.txt").write_text("|".join(route) + "\n", encoding="utf-8")
+    (out / "route-check.txt").write_text("\n".join(check) + "\n", encoding="utf-8")
+    for stale in ("route.txt", "route-FLAGGED.txt"):
+        (out / stale).unlink(missing_ok=True)
+    (out / ("route-FLAGGED.txt" if flagged else "route.txt")).write_text("|".join(route) + "\n", encoding="utf-8")
     print(f"{sets[0][0]}: {len(library['tracks'])} songs and {len(library['links'])} transitions from {len(sets)} set(s); "
           f"the route has {len(route)} stops, {shared} of its songs also in the crate -> {out}")
     for n in notes:
         print(" - " + n)
+    if flagged:
+        print("ROUTE FLAGGED, back to research (route-check.txt):")
+        for c in check:
+            if c.startswith("FLAG"):
+                print(" - " + c)
+        sys.exit(2)
