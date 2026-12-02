@@ -199,7 +199,7 @@ A free lifetime instead of a free year for the testers is also possible (offer c
 
 App Store links can carry a campaign token, and App Analytics shows downloads per campaign. Get the provider token from App Store Connect (App Analytics, Campaigns, the link generator) and use one link per channel:
 
-`https://apps.apple.com/app/apple-store/id6835251078?pt=[PROVIDER_TOKEN]&ct=[CAMPAIGN]&mt=8`
+`https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=[CAMPAIGN]&mt=8`
 
 | Campaign (`ct`) | Where |
 |---|---|
