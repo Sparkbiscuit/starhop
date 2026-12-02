@@ -84,32 +84,75 @@ enum MapToolbarRoom {
         return min(centred, pushed)
     }
 
-    /// What leaves the sample sky's iPad bar so its title and "Sample sky" stay (docs/design/sample-sky.md, the art
-    /// director's rule): Go to Song first, then the view control.
-    enum SampleGivesWay: Equatable {
+    /// What has left the sample sky's bar for room, in the one order every iPhone and iPad keeps (docs/design/
+    /// sample-sky.md, the bar when it's short of room). Each step takes the ones before it. The view control (iPad),
+    /// Use My Songs, Jot and More never leave, and nothing is ever cut with "…".
+    enum SampleGivesWay: Int, Comparable, CaseIterable {
+        /// The whole bar.
         case nothing
+        /// Go to Song, into More as its first item, "Go to Song…".
         case goToSong
-        case goToSongAndViewControl
+        /// "Star Map" leaves the title; "Sample sky" stays as the bar's one line, in its subtitle style.
+        case starMap
+        /// "Sample sky" leaves too; Use My Songs still marks the sample.
+        case sampleSky
+        /// iPad only: the inspector button, into More as Show Inspector or Hide Inspector.
+        case inspector
+
+        static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
     #if os(iOS)
     /// The sample sky's iPad bar: [Show Sidebar] [Back Forward] title … [view control] [Use My Songs] [More] [Add
-    /// Search Inspector]. iOS 26 leaves the title out before any item, so what doesn't leave it room gives way here, in
-    /// the art director's order. Nothing gives way where everything fits: the 13-inch iPad upright beside the
-    /// sidebar (752 across) keeps it all.
+    /// Search Inspector]. iOS 26 leaves the title out before any item, so the first step that leaves the rest room is
+    /// taken here, in the art director's order, and the last one where none does. Nothing gives way where everything
+    /// fits: the 13-inch iPad upright beside the sidebar (752 across) keeps it all.
+    /// - Parameter wordFont: Use My Songs' font at the window's text size (`useMineFont`).
     static func sampleGivesWay(
         barWidth: CGFloat, showsSidebarButton: Bool, hasHistory: Bool, viewTitles: [String], trailingWord: String,
-        title: String, subtitle: String
+        wordFont: UIFont, title: String, subtitle: String
     ) -> SampleGivesWay {
-        let titleColumn = max(width(title, font: titleFont), width(subtitle, font: barSubtitleFont))
+        let column = titleColumns(title: title, subtitle: subtitle)
         let leadingItems = (showsSidebarButton ? sidebarButton : 0) + (hasHistory ? backForward + gap : 0)
-        let word = width(trailingWord, font: itemFont) + Sample.wordGap
+        let word = width(trailingWord, font: wordFont) + Sample.wordGap
         let control = viewTitles.reduce(0) { $0 + width($1, font: itemFont) + segmentPadding }
             + Sample.controlChrome + Sample.controlGap
-        let withoutControl = Sample.titleLead + leadingItems + titleColumn + Sample.titleGap + word + trailingItems
-        if withoutControl + control <= barWidth { return .nothing }
-        if withoutControl + control - Sample.capsuleButton <= barWidth { return .goToSong }
-        return .goToSongAndViewControl
+        func needs(_ step: SampleGivesWay) -> CGFloat {
+            let titleColumn = column(step)
+            let buttonsGone = (step >= .goToSong ? 1 : 0) + (step >= .inspector ? 1 : 0)
+            return Sample.titleLead + leadingItems + (titleColumn > 0 ? titleColumn + Sample.titleGap : 0) + control
+                + word + trailingItems - CGFloat(buttonsGone) * Sample.capsuleButton
+        }
+        return SampleGivesWay.allCases.first { needs($0) <= barWidth } ?? .inspector
+    }
+
+    /// The sample sky's iPhone bar: [Jot] title … [Use My Songs] [Go to Song More]. The view control is under the map
+    /// and the inspector is iPad's, so the steps stop at "Sample sky". As on iPad, the first step that leaves the rest
+    /// room, else the last: at the default size Go to Song goes, and "Star Map / Sample sky" stays whole.
+    static func samplePhoneGivesWay(barWidth: CGFloat, trailingWord: String, wordFont: UIFont, title: String, subtitle: String) -> SampleGivesWay {
+        let column = titleColumns(title: title, subtitle: subtitle)
+        let word = width(trailingWord, font: wordFont)
+        func needs(_ step: SampleGivesWay) -> CGFloat {
+            let titleColumn = column(step)
+            return Phone.lead + (titleColumn > 0 ? titleColumn + Phone.titleGap : 0) + word + Phone.wordGap
+                + (step >= .goToSong ? Phone.more : Phone.goToSongAndMore) + Phone.end
+        }
+        let steps: [SampleGivesWay] = [.nothing, .goToSong, .starMap, .sampleSky]
+        return steps.first { needs($0) <= barWidth } ?? .sampleSky
+    }
+
+    /// The title's column at each step: the title over "Sample sky", then "Sample sky" alone, then nothing.
+    private static func titleColumns(title: String, subtitle: String) -> (SampleGivesWay) -> CGFloat {
+        let both = max(width(title, font: titleFont), width(subtitle, font: barSubtitleFont))
+        let alone = width(subtitle, font: barSubtitleFont)
+        return { step in step < .starMap ? both : step < .sampleSky ? alone : 0 }
+    }
+
+    /// Use My Songs' font, as `SampleUseMineButton` draws it: the body's, semibold, at the window's text size. The
+    /// bar's own title and subtitle keep their size.
+    static func useMineFont(_ size: DynamicTypeSize) -> UIFont {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        return UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize, weight: .semibold)
     }
 
     /// The sample sky's bar as measured on the 11-inch iPad on iPadOS 26.5 and the 13-inch on 27.2 (2026-12-02):
@@ -125,6 +168,19 @@ enum MapToolbarRoom {
         static let wordGap: CGFloat = 16
         static let capsuleButton: CGFloat = 55
     }
+
+    /// The sample sky's bar as measured on the iPhone 17 Pro on iOS 26.5 (2026-12-02, 402 across): Jot 16 in and 44
+    /// wide, the title 12 after it; then 16 to Use My Songs, 16 from it to Go to Song and More's capsule (101), or
+    /// More alone (44), 16 from the edge. "Star M…" had 67 there, for the 72 "Star Map" needs.
+    private enum Phone {
+        static let lead: CGFloat = 72
+        static let titleGap: CGFloat = 16
+        static let wordGap: CGFloat = 16
+        static let goToSongAndMore: CGFloat = 101
+        static let more: CGFloat = 44
+        static let end: CGFloat = 16
+    }
+
     /// The subtitle's font as the bar draws it.
     private static let barSubtitleFont = UIFont.systemFont(ofSize: 13)
     #endif

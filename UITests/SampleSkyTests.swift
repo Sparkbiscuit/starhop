@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The sample sky (docs/design/sample-sky.md): offered last on the empty Star Map's welcome, marked on every root
@@ -174,9 +175,43 @@ final class SampleSkyTests: StarhopUITestCase {
         attachShot("sample-transition", settle: 0.3)
     }
 
-    /// iPad upright with the sidebar open, where the Star Map's bar had left its title out for room (the art
-    /// director's gate, 2026-12-02, starhop-ipad13): every root's bar still says "Sample sky", the Star Map's from
-    /// its own title items, with Go to Song and then the view control giving way to the bar's overflow menu first.
+    /// The Star Map's bar in the sample, short of room or not (docs/design/sample-sky.md, the bar when it's short of
+    /// room): what gives way goes whole and in one order, Go to Song, "Star Map", "Sample sky", then on iPad the
+    /// inspector, and the view control (iPad), Use My Songs, Jot and More never leave. iPhone at the default size,
+    /// xLarge and AX1, never "Star M…" (the Nick pass on 81ae3383), and at the default size the title stays whole with
+    /// "Sample sky" under it once Go to Song is in More; then "Sample sky" as the bar's one line (the step a phone's bar
+    /// reaches only between sizes, so asked for). iPad in landscape beside the sidebar: the whole bar.
+    @MainActor
+    func testTheBarGivesWayInOrder() throws {
+        if isPad {
+            let app = try launch(.empty, "-StarhopSample", "YES", "-StarhopMapMode", "keys")
+            waitFor(app.buttons["sample.useMine"].firstMatch, "Use My Songs on the Star Map", settle: 2.5, timeout: 40)
+            let gone = expectTheBarGivesWayInOrder(app, "in landscape")
+            XCTAssertEqual(gone, [], "the whole bar in landscape")
+            attachShot("sample-bar-landscape", settle: 0.3)
+            return
+        }
+        for size in [TextSize.standard, .xLarge, .ax1] {
+            let app = try launch(.empty, "-StarhopSample", "YES", "-StarhopMapMode", "keys", textSize: size)
+            waitFor(app.buttons["sample.useMine"].firstMatch, "Use My Songs on the Star Map (\(size.shotName))", settle: 2.5)
+            let gone = expectTheBarGivesWayInOrder(app, "at \(size.shotName)")
+            print("SAMPLE BAR \(size.shotName): gone \(gone)")
+            if size == .standard {
+                XCTAssertEqual(gone, ["Go to Song"], "at the default size only Go to Song gives way")
+            }
+            attachShot("sample-bar-\(size.shotName)", settle: 0.3)
+            if gone.contains("Go to Song") { goToSongFromMore(app, shot: "sample-bar-\(size.shotName)-more") }
+        }
+        let app = try launch(.empty, "-StarhopSample", "YES", "-StarhopMapMode", "keys", "-StarhopSampleGivesWay", "starMap")
+        waitFor(app.buttons["sample.useMine"].firstMatch, "Use My Songs on the Star Map", settle: 2.5)
+        let gone = expectTheBarGivesWayInOrder(app, "with Star Map given way")
+        XCTAssertEqual(gone, ["Go to Song", "Star Map"], "Sample sky as the bar's one line")
+        attachShot("sample-bar-sample-sky-alone", settle: 0.3)
+    }
+
+    /// iPad upright with the sidebar open, where the Star Map's bar is short of room (the art director's gate,
+    /// 2026-12-02; the Nick pass on 81ae3383): the view control stays in view with Use My Songs (N15), what gives way
+    /// goes in the order, and every other root's bar still says "Sample sky".
     @MainActor
     func testEveryRootIsMarkedUprightBesideTheSidebar() throws {
         try XCTSkipUnless(isPad, "the sidebar beside the roots is iPad's")
@@ -189,9 +224,10 @@ final class SampleSkyTests: StarhopUITestCase {
             pause(1.5)
         }
         XCTAssertGreaterThan(sidebarEnd(app), 200, "the sidebar is open beside the roots")
-        expectSampleInTheBar(app, "on the Star Map")
+        let gone = expectTheBarGivesWayInOrder(app, "upright beside the sidebar")
+        print("SAMPLE BAR upright: gone \(gone)")
         attachShot("sample-upright-map", settle: 0.3)
-        goToSongStillOpens(app)
+        goToSongStillOpens(app, inspectorInMore: gone.contains("the inspector"))
         connectKeyboard(app)
         for (key, name) in [("2", "library"), ("5", "sets")] {
             app.typeKey(key, modifierFlags: .command)
@@ -203,9 +239,9 @@ final class SampleSkyTests: StarhopUITestCase {
 
     /// Go to Song, from the bar where it has room, else from More, where it goes first when the bar is short of
     /// room for the title (iOS 26 drops the title before any item): either way its search opens over the map, and
-    /// a tap outside puts it away.
+    /// a tap outside puts it away. With `inspectorInMore`, More holds Show Inspector too, under Go to Song.
     @MainActor
-    private func goToSongStillOpens(_ app: XCUIApplication) {
+    private func goToSongStillOpens(_ app: XCUIApplication, inspectorInMore: Bool) {
         let start = sidebarEnd(app)
         let inBar = app.buttons.matching(identifier: "map.goToSong").allElementsBoundByIndex
             .first { $0.frame.minX >= start && $0.frame.maxY < 120 && $0.isHittable }
@@ -216,6 +252,13 @@ final class SampleSkyTests: StarhopUITestCase {
             byID(app, "map.more").tap()
             let item = app.buttons["map.goToSong"].firstMatch
             waitFor(item, "Go to Song in More, the bar short of room", settle: 0.5)
+            XCTAssertEqual(item.label, "Go to Song…", "More's item reads as the command does")
+            if inspectorInMore {
+                let inspector = app.buttons["map.inspector"].firstMatch
+                XCTAssertTrue(inspector.exists, "Show Inspector in More, the bar at its shortest")
+                XCTAssertTrue(["Show Inspector", "Hide Inspector"].contains(inspector.label), "the inspector's item: \(inspector.label)")
+                XCTAssertGreaterThan(inspector.frame.minY, item.frame.minY, "the inspector's item under Go to Song")
+            }
             attachShot("sample-upright-more", settle: 0.2)
             item.tap()
         }
@@ -238,6 +281,72 @@ final class SampleSkyTests: StarhopUITestCase {
         }
         XCTAssertFalse(field.exists, "Go to Song put away")
         XCTAssertGreaterThan(sidebarEnd(app), 200, "the sidebar still open beside the roots")
+    }
+
+    /// iPhone: Go to Song from More, where the sample's bar put it: the first item, "Go to Song…", opens its sheet, and
+    /// Cancel puts it away.
+    @MainActor
+    private func goToSongFromMore(_ app: XCUIApplication, shot: String) {
+        byID(app, "map.more").tap()
+        let item = app.buttons["map.goToSong"].firstMatch
+        waitFor(item, "Go to Song in More", settle: 0.5)
+        XCTAssertEqual(item.label, "Go to Song…", "More's item reads as the command does")
+        attachShot(shot, settle: 0.2)
+        item.tap()
+        let field = app.searchFields["Title, artist, key or BPM"].firstMatch
+        waitFor(field, "Go to Song's search from More", settle: 0.5)
+    }
+
+    /// The Star Map's bar in the sample: the items that never leave are in it, on screen and clear of each other; what
+    /// has left it went in the order (Go to Song, "Star Map", "Sample sky", then on iPad the inspector), each whole;
+    /// and what's in it isn't cut ("Star M…" kept its label but not its width). Returns what has left, in order.
+    @discardableResult
+    @MainActor
+    private func expectTheBarGivesWayInOrder(_ app: XCUIApplication, _ place: String,
+                                             file: StaticString = #filePath, line: UInt = #line) -> [String] {
+        let start = sidebarEnd(app)
+        let window = app.windows.firstMatch.frame
+        func inBar(_ element: XCUIElement) -> Bool {
+            element.exists && element.frame.minX >= start && element.frame.maxX <= window.maxX + 1 && element.frame.maxY < 120
+                && element.isHittable
+        }
+        func anyInBar(_ query: XCUIElementQuery) -> XCUIElement? {
+            query.allElementsBoundByIndex.first(where: inBar)
+        }
+        // Never leave.
+        let useMine = app.buttons["sample.useMine"].firstMatch
+        XCTAssertTrue(inBar(useMine), "Use My Songs in the bar \(place)", file: file, line: line)
+        XCTAssertNotNil(anyInBar(app.buttons.matching(identifier: "map.more")), "More in the bar \(place)", file: file, line: line)
+        XCTAssertNotNil(anyInBar(app.buttons.matching(identifier: "toolbar.add")), "Jot in the bar \(place)", file: file, line: line)
+        if isPad {
+            for name in ["Keys", "Links", "One Song"] {
+                let segment = viewControl(app).buttons[name]
+                XCTAssertTrue(inBar(segment), "\(name) in the bar \(place) (N15)", file: file, line: line)
+                XCTAssertFalse(segment.frame.intersects(useMine.frame), "\(name) clear of Use My Songs \(place)", file: file, line: line)
+            }
+        }
+        // Give way, in order, each whole.
+        let title = anyInBar(app.staticTexts.matching(NSPredicate(format: "label == %@", "Star Map")))
+        let sample = anyInBar(app.staticTexts.matching(NSPredicate(format: "label == %@", "Sample sky")))
+        let goToSong = anyInBar(app.buttons.matching(identifier: "map.goToSong"))
+        var order: [(String, Bool)] = [("Go to Song", goToSong != nil), ("Star Map", title != nil), ("Sample sky", sample != nil)]
+        if isPad {
+            let inspector = anyInBar(app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Inspector", "Hide Inspector"])))
+            order.append(("the inspector", inspector != nil))
+        }
+        let gone = order.filter { !$0.1 }.map(\.0)
+        XCTAssertEqual(gone, Array(order.map(\.0).prefix(gone.count)), "what left the bar \(place) went in the order: \(gone)",
+                       file: file, line: line)
+        // Whole: as wide as its words in the bar's fonts, less a point or two.
+        for (element, words, font) in [(title, "Star Map", UIFont.systemFont(ofSize: 17, weight: .semibold)),
+                                       (sample, "Sample sky", UIFont.systemFont(ofSize: 12))] {
+            guard let element else { continue }
+            let needs = (words as NSString).size(withAttributes: [.font: font]).width
+            XCTAssertGreaterThanOrEqual(element.frame.width, needs - 2, "\(words) whole in the bar \(place), not cut: \(element.frame)",
+                                        file: file, line: line)
+            XCTAssertFalse(element.frame.intersects(useMine.frame), "\(words) clear of Use My Songs \(place)", file: file, line: line)
+        }
+        return gone
     }
 
     /// "Sample sky" in the detail's bar (not the sidebar's), on screen.
