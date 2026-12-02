@@ -1026,9 +1026,11 @@ private struct StarNameplate: View {
             ? max(2 * subheadlineSize, maximumHeight - 10 - top - (showcase ? 10 : 9 + pathHeight))
             : .infinity
         let row = stacked ? AnyLayout(ZStackLayout(alignment: .topLeading)) : AnyLayout(HStackLayout(spacing: 10))
+        // Stacked, the key and tempo ride in the artwork's row, after the artwork.
+        let lead: CGFloat = song != nil && !showcase ? artSide + 10 : 0
         let label = stacked
-            ? AnyLayout(StackedNameplateLayout(top: top, wordsLimit: wordsLimit))
-            : AnyLayout(HStackLayout(spacing: 8))
+            ? AnyLayout(StackedNameplateLayout(top: top, lead: lead, wordsLimit: wordsLimit))
+            : AnyLayout(FloatingNameplateLayout())
         let wordsWidth = max(1, maximumWidth - 20)
         return row {
             if let song, !showcase {
@@ -1058,28 +1060,28 @@ private struct StarNameplate: View {
                                 .foregroundStyle(Color.ink2)
                             }
                         }
-                        HStack(spacing: 6) {
-                            // The tree's order: the song's key, the key it's played in on this hop, the tempo.
-                            NameplateKey(key: info.key, songID: song?.id)
-                            if let playedKey {
-                                PlayedKeyBadge(key: playedKey)
-                            }
-                            if let bpm = info.bpm {
-                                // Whole, as the Library shows it (usability-2, 9).
-                                Text(verbatim: BPMText.whole(bpm))
-                                    .font(.caption.weight(.semibold))
-                                    .monospacedDigit()
-                                    .foregroundStyle(Color.ink2)
-                            }
-                        }
-                        .fixedSize()
-                        .padding(.top, 2)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     // Docked past its limit, the words scroll under the artwork's row (`StackedNameplateLayout`).
                     .modifier(NameplateWordsScroll(scrolls: wordsLimit.isFinite))
+                    // The song's facts: under the words on a floating card, in the artwork's row on a docked one, so
+                    // they never scroll away (`FloatingNameplateLayout`, `StackedNameplateLayout`).
+                    HStack(spacing: 6) {
+                        // The tree's order: the song's key, the key it's played in on this hop, the tempo.
+                        NameplateKey(key: info.key, songID: song?.id)
+                        if let playedKey {
+                            PlayedKeyBadge(key: playedKey)
+                        }
+                        if let bpm = info.bpm {
+                            // Whole, as the Library shows it (usability-2, 9).
+                            Text(verbatim: BPMText.whole(bpm))
+                                .font(.caption.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Color.ink2)
+                        }
+                    }
+                    .fixedSize()
                     if !showcase {
-                        Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color.ink2)
@@ -1112,37 +1114,93 @@ private struct StarNameplate: View {
     }
 }
 
-/// The song's button on the docked nameplate, stacked (`StarNameplate.songRow`): its words across the whole width
-/// under a row `top` tall, where the chevron sits at the trailing end, level with the artwork laid over the row's
-/// leading end. The subviews are the words, then (on a card that opens its song) the spacer and the chevron. The
-/// words (a scroll view as tall as they are) take at most `wordsLimit`, and scroll inside it past that, under the
-/// row, which stays put.
-private struct StackedNameplateLayout: Layout {
-    let top: CGFloat
-    var wordsLimit: CGFloat = .infinity
+/// The song's button on the floating nameplate (`StarNameplate.songRow`): its words, the song's facts (key and tempo)
+/// under them, and (on a card that opens its song) the chevron at the trailing end, 8 pt off, level with the middle.
+/// The subviews are the words, the facts, then the chevron. The same views as the docked card's
+/// (`StackedNameplateLayout`), so the card keeps its identity as the text size changes.
+private struct FloatingNameplateLayout: Layout {
+    /// From the words to the facts.
+    static let gap: CGFloat = 4
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let words = subviews.first else { return .zero }
-        let width = proposal.width ?? words.sizeThatFits(.unspecified).width
-        return CGSize(width: width, height: top + wordsHeight(words, width: width))
-    }
-
-    /// The words' height at `width`: all of them, or `wordsLimit` when they need more.
-    private func wordsHeight(_ words: LayoutSubview, width: CGFloat) -> CGFloat {
-        min(words.sizeThatFits(ProposedViewSize(width: width, height: nil)).height, wordsLimit)
+        guard subviews.count >= 2 else { return .zero }
+        let chevron = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : .zero
+        let room = subviews.count > 2 ? chevron.width + 8 : 0
+        let facts = subviews[1].sizeThatFits(.unspecified)
+        let words = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width.map { max(0, $0 - room) }, height: nil))
+        let column = CGSize(width: max(words.width, facts.width), height: words.height + Self.gap + facts.height)
+        return CGSize(width: proposal.width ?? column.width + room, height: max(column.height, chevron.height))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let words = subviews.first else { return }
-        words.place(
-            at: CGPoint(x: bounds.minX, y: bounds.minY + top), anchor: .topLeading,
-            proposal: ProposedViewSize(width: bounds.width, height: wordsHeight(words, width: bounds.width))
+        guard subviews.count >= 2 else { return }
+        let chevron = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : .zero
+        let width = max(0, bounds.width - (subviews.count > 2 ? chevron.width + 8 : 0))
+        let facts = subviews[1].sizeThatFits(.unspecified)
+        let words = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let y = bounds.minY + (bounds.height - (words.height + Self.gap + facts.height)) / 2
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading,
+            proposal: ProposedViewSize(width: width, height: words.height)
         )
-        guard subviews.count > 2, let chevron = subviews.last else { return }
-        // The spacer has no place here.
-        subviews[1].place(at: bounds.origin, anchor: .topLeading, proposal: .zero)
-        let size = chevron.sizeThatFits(.unspecified)
-        chevron.place(at: CGPoint(x: bounds.maxX, y: bounds.minY + (top - 6) / 2), anchor: .trailing, proposal: ProposedViewSize(size))
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX, y: y + words.height + Self.gap), anchor: .topLeading, proposal: ProposedViewSize(facts)
+        )
+        if subviews.count > 2 {
+            subviews[2].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: ProposedViewSize(chevron))
+        }
+    }
+}
+
+/// The song's button on the docked nameplate, stacked (`StarNameplate.songRow`): its words across the whole width
+/// under a row `top` tall, where the song's facts (key and tempo) sit after the artwork laid over the row's leading
+/// end (`lead` in) and the chevron at the trailing end, all level. The facts ride in that row so they never scroll
+/// away (docs/design/map-larger-text.md, The nameplate); too wide for it, they go on a line of their own under it.
+/// The subviews are the words, the facts, then (on a card that opens its song) the chevron. The words (a scroll view
+/// as tall as they are) take at most `wordsLimit` with the facts, and scroll inside it past that, under the row,
+/// which stays put.
+private struct StackedNameplateLayout: Layout {
+    let top: CGFloat
+    var lead: CGFloat = 0
+    var wordsLimit: CGFloat = .infinity
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count >= 2 else { return .zero }
+        let width = proposal.width ?? subviews[0].sizeThatFits(.unspecified).width
+        let below = factsBelow(subviews, width: width)
+        return CGSize(width: width, height: top + below + wordsHeight(subviews[0], width: width, below: below))
+    }
+
+    /// The room the facts take under the row: none when they fit in it beside the artwork and the chevron.
+    private func factsBelow(_ subviews: Subviews, width: CGFloat) -> CGFloat {
+        let facts = subviews[1].sizeThatFits(.unspecified)
+        let chevron = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified).width + 8 : 0
+        return facts.width <= width - lead - chevron ? 0 : facts.height + 4
+    }
+
+    /// The words' height at `width`: all of them, or what the limit leaves them when they need more.
+    private func wordsHeight(_ words: LayoutSubview, width: CGFloat, below: CGFloat) -> CGFloat {
+        min(words.sizeThatFits(ProposedViewSize(width: width, height: nil)).height, max(0, wordsLimit - below))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count >= 2 else { return }
+        let below = factsBelow(subviews, width: bounds.width)
+        let words = subviews[0]
+        words.place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY + top + below), anchor: .topLeading,
+            proposal: ProposedViewSize(width: bounds.width, height: wordsHeight(words, width: bounds.width, below: below))
+        )
+        let facts = subviews[1].sizeThatFits(.unspecified)
+        let middle = bounds.minY + (top - 6) / 2
+        if below == 0 {
+            subviews[1].place(at: CGPoint(x: bounds.minX + lead, y: middle), anchor: .leading, proposal: ProposedViewSize(facts))
+        } else {
+            subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + top), anchor: .topLeading, proposal: ProposedViewSize(facts))
+        }
+        guard subviews.count > 2 else { return }
+        let chevron = subviews[2].sizeThatFits(.unspecified)
+        subviews[2].place(at: CGPoint(x: bounds.maxX, y: middle), anchor: .trailing, proposal: ProposedViewSize(chevron))
     }
 }
 
@@ -1209,6 +1267,11 @@ private struct NameplateWordsScroll: ViewModifier {
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
         .scrollClipDisabled(!scrolls)
+        // A line at the fold fades into it rather than being sliced (the gate, 2026-12-02: "8A 124" and "Extended"
+        // cut in half at AX5). The system's soft edge, iOS 26 and later as the app is; on iOS 26.5 it draws nothing
+        // at the edge of a scroll view with no bar over it, so the fade below does the same where the words run on.
+        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .mask { fade }
         .onScrollGeometryChange(for: Extent.self) { geometry in
             Extent(
                 content: geometry.contentSize.height, visible: geometry.containerSize.height,
@@ -1232,6 +1295,26 @@ private struct NameplateWordsScroll: ViewModifier {
         #else
         content
         #endif
+    }
+
+    /// Opaque, fading over its last 24 pt at an edge the words run on past (as far as they run, so the fade goes as the
+    /// last line comes in), and at the top once they've scrolled.
+    private var fade: LinearGradient {
+        let visible = max(extent.visible, 1)
+        guard scrolls, extent.content > extent.visible + 1 else {
+            return LinearGradient(colors: [.black, .black], startPoint: .top, endPoint: .bottom)
+        }
+        let above = min(24, max(0, extent.offset))
+        let below = min(24, max(0, extent.content - extent.visible - extent.offset))
+        return LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: above / visible),
+                .init(color: .black, location: 1 - below / visible),
+                .init(color: .clear, location: 1),
+            ],
+            startPoint: .top, endPoint: .bottom
+        )
     }
 }
 
