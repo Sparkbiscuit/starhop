@@ -23,7 +23,7 @@ struct ShareCardImage: CardFile {
 
     @MainActor
     static func render(_ card: ShareCard, in library: LibraryModel, notation: KeyNotation, locale: Locale) async -> ShareCardImage? {
-        let layout = ShareCardLayout(card)
+        let layout = ShareCardLayout(card, notation: notation)
         // Only a set zooms out as far as it needs: a path (or chain) of any length keeps the 0.65x floor, so its
         // star names stay readable (the fresh review, 2026-12-01).
         let band = layout.band
