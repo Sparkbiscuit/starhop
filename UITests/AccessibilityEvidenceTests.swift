@@ -39,7 +39,7 @@ final class AccessibilityEvidenceTests: StarhopUITestCase {
     @MainActor func testSetEditMode() throws {
         try run("set-edit", ["-StarhopDemoSet", "YES", "-StarhopSet", "Longest"]) { app in
             self.waitFor(self.setRows(app).firstMatch, "the set page's first song", settle: 2)
-            // Booth holds the bar at every size, its glyph alone at accessibility sizes (art-gaps 20).
+            // Booth holds the bar at every size, with its word (art-gaps 20).
             let booth = app.navigationBars.buttons["set.booth"]
             XCTAssertTrue(booth.waitForExistence(timeout: 5), "Booth in the bar")
             XCTAssertEqual(booth.label, "Booth", "Booth named for VoiceOver and Voice Control")

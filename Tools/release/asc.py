@@ -591,7 +591,9 @@ DISPLAY_TYPES = (
     "APP_DESKTOP", "APP_APPLE_TV", "APP_APPLE_VISION_PRO",
     "APP_WATCH_ULTRA", "APP_WATCH_SERIES_10", "APP_WATCH_SERIES_7", "APP_WATCH_SERIES_4",
     "APP_WATCH_SERIES_3")
-EDITABLE_STATES = ("PREPARE_FOR_SUBMISSION",)
+# A version App Store Connect lets you edit: one being prepared, or one sent back (rejected by App Review, or
+# pulled from review by the developer), whose metadata and build can change before it's resubmitted.
+EDITABLE_STATES = ("PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED", "DEVELOPER_REJECTED", "INVALID_BINARY")
 UPLOAD_WAIT = 300   # seconds to wait for Apple to process an uploaded frame
 
 
