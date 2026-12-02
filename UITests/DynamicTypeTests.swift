@@ -78,16 +78,19 @@ final class DynamicTypeTests: StarhopUITestCase {
         return path
     }
 
-    /// The gate: the set page at the default size, xxxLarge and AX1, with a technique and a note on one pair. A saved
-    /// line's parts give way whole from the end: the note to its last whole word and "…", then out; then the technique.
-    /// What the line draws is hidden from VoiceOver (its button says it all), so the shots are the check here and
+    /// The gate: the set page at the default size, xxxLarge, AX1, AX3 and AX5, with a technique and a note on one pair.
+    /// A saved line's parts give way whole from the end: the note to a whole word and "…" while two words are left,
+    /// then out; then the technique. The rating star follows the relation's last clause: beside it at AX1, with it on
+    /// a line of their own at AX3, and under it only at AX5, where the two won't share the narrow column. What the line
+    /// draws is hidden from VoiceOver (its button says it all), so the shots are the check here and
     /// SavedLinePartsTests (StarhopCore) has the rule; VoiceOver still hears the technique.
     @MainActor
     func testSavedLineGivesWayWhole() throws {
         try XCTSkipIf(isPad, "the gate is the iPhone's set page")
         for (category, size) in [
             ("UICTContentSizeCategoryL", "default"), ("UICTContentSizeCategoryXXXL", "xxxl"),
-            ("UICTContentSizeCategoryAccessibilityM", "ax1"),
+            ("UICTContentSizeCategoryAccessibilityM", "ax1"), ("UICTContentSizeCategoryAccessibilityXL", "ax3"),
+            ("UICTContentSizeCategoryAccessibilityXXXL", "ax5"),
         ] {
             let app = try launch(
                 .empty, "-StarhopImport", try savedLinesLibrary(), "-StarhopSet", "Saved lines",

@@ -3,8 +3,8 @@ import Foundation
 /// The end of a set's saved line, after the relation and the rating: the technique and the note's first line
 /// (docs/design/rows.md, The saved line at large sizes). What the line may keep, longest first, as Try Next's
 /// reasons keep theirs (`ReasonClauseSelection`). The parts give way whole, from the end:
-/// - the note shortens a word at a time, ending in "…" after the last whole word, while at least one whole word is
-///   left ("Echo Out, warm-up into…"); then it goes;
+/// - the note shortens a word at a time, ending in "…" after the last whole word, while at least two whole words are
+///   left ("Echo Out, warm-up into…"); then it goes. One word and "…" read as noise ("In…"; the gate after nickfix-c);
 /// - then the fact, the technique, goes whole: it shows whole or not at all.
 ///
 /// The relation and the rating star are the line's own and never go, so they aren't here. The last candidate is
@@ -17,8 +17,11 @@ public enum SavedLineParts {
     /// Between the technique and the note, as the line has always joined them.
     public static let separator = ", "
 
+    /// The fewest words a shortened note keeps before its "…".
+    public static let fewestNoteWords = 2
+
     /// "Echo Out, warm-up into the first peak", then "Echo Out, warm-up into the first…" down to "Echo Out,
-    /// warm-up…", then "Echo Out", then "". Empty parts are left out.
+    /// warm-up into…", then "Echo Out", then "". Empty parts are left out.
     public static func candidates(fact: String?, note: String?) -> [String] {
         let fact = (fact?.trimmingCharacters(in: .whitespacesAndNewlines)).nonEmptyText
         let note = (note?.trimmingCharacters(in: .whitespacesAndNewlines)).nonEmptyText
@@ -26,9 +29,10 @@ public enum SavedLineParts {
         if let note {
             notes.append(note)
             let words = note.split(whereSeparator: \.isWhitespace)
-            if words.count > 1 {
-                for count in stride(from: min(words.count - 1, mostNoteWords), through: 1, by: -1) {
-                    guard let cut = Self.cut(words.prefix(count).joined(separator: " ")) else { continue }
+            if words.count > fewestNoteWords {
+                for count in stride(from: min(words.count - 1, mostNoteWords), through: fewestNoteWords, by: -1) {
+                    guard let cut = Self.cut(words.prefix(count).joined(separator: " ")),
+                          Self.wordCount(cut) >= fewestNoteWords else { continue }
                     let shortened = cut + "\u{2026}"
                     if notes.last != shortened { notes.append(shortened) }
                 }
@@ -38,6 +42,11 @@ public enum SavedLineParts {
         if let fact { candidates.append(fact) }
         candidates.append("")
         return candidates
+    }
+
+    /// The words in `text` with a letter or a digit in them: a dash between two words isn't one.
+    private static func wordCount(_ text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isNumber } }.count
     }
 
     /// Words with what joined them to the next taken off their end ("peak," and "peak -" read "peak"), so "…"
