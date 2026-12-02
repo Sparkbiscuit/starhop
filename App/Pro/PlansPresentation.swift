@@ -8,7 +8,8 @@ import SwiftUI
 //
 // - `presentPlans(_ reason:onPro:)` puts the plans sheet up, saying why (`PlansReason`). Onboarding's end
 //   calls it with `.onboarding`, and every gate below calls it when it stops something. `onPro`, if given,
-//   runs when the sheet closes with Pro on (bought, restored or redeemed), so what was stopped can carry on.
+//   runs when the sheet closes with Pro on (bought, restored or redeemed), so what was stopped can carry on;
+//   `onFree`, when it closes without, for what carries on within the free plan (a shared set's songs).
 // - `proGate(_ use:onPro:)` asks the free plan before something is added or a Pro feature opens (`PlanUse`):
 //   true when it's allowed, and otherwise it calls `presentPlans` with the reason and is false. Every entry
 //   point asks it first; the store never does, so imports, sync from another device and undo always pass.
@@ -29,6 +30,7 @@ final class PlansSlot {
         let id = UUID()
         let reason: PlansReason
         let onPro: PlansContinuation?
+        var onFree: PlansContinuation?
     }
 
     /// The sheet's item.
@@ -56,34 +58,35 @@ final class PlansSlot {
     }
 
     /// Puts the plans sheet up for `reason`, unless one is up already.
-    func present(_ reason: PlansReason, onPro: PlansContinuation? = nil) {
+    func present(_ reason: PlansReason, onPro: PlansContinuation? = nil, onFree: PlansContinuation? = nil) {
         guard request == nil, shown == nil else { return }
-        let request = Request(reason: reason, onPro: onPro)
+        let request = Request(reason: reason, onPro: onPro, onFree: onFree)
         shown = request
         self.request = request
     }
 
-    /// The sheet closed: what was stopped carries on if Pro is on now.
+    /// The sheet closed: what was stopped carries on if Pro is on now, and `onFree` runs if it isn't.
     func didDismiss(isPro: Bool) {
         let closed = shown
         shown = nil
-        if isPro { closed?.onPro?() }
+        if isPro { closed?.onPro?() } else { closed?.onFree?() }
     }
 }
 
 /// `presentPlans(_:onPro:)`: puts the plans sheet up over the view that asks, saying why.
 struct PresentPlansAction: Sendable {
-    private let action: @MainActor @Sendable (PlansReason, PlansContinuation?) -> Void
+    private let action: @MainActor @Sendable (PlansReason, PlansContinuation?, PlansContinuation?) -> Void
 
-    init(_ action: @escaping @MainActor @Sendable (PlansReason, PlansContinuation?) -> Void) {
+    init(_ action: @escaping @MainActor @Sendable (PlansReason, PlansContinuation?, PlansContinuation?) -> Void) {
         self.action = action
     }
 
     /// - Parameters:
     ///   - reason: why it's up, for its headline.
     ///   - onPro: runs when the sheet closes with Pro on, so what was stopped can carry on.
-    @MainActor func callAsFunction(_ reason: PlansReason, onPro: PlansContinuation? = nil) {
-        action(reason, onPro)
+    ///   - onFree: runs when it closes without Pro.
+    @MainActor func callAsFunction(_ reason: PlansReason, onPro: PlansContinuation? = nil, onFree: PlansContinuation? = nil) {
+        action(reason, onPro, onFree)
     }
 }
 
@@ -95,7 +98,7 @@ struct ProGate: Sendable {
     private let presenter: PresentPlansAction
 
     /// No store (previews and the like): everything is allowed and nothing is presented.
-    static let allowAll = ProGate(pro: nil, library: nil, present: PresentPlansAction { _, _ in })
+    static let allowAll = ProGate(pro: nil, library: nil, present: PresentPlansAction { _, _, _ in })
 
     init(pro: ProStore?, library: LibraryModel?, present: PresentPlansAction) {
         self.pro = pro
@@ -103,9 +106,10 @@ struct ProGate: Sendable {
         self.presenter = present
     }
 
-    /// Puts the plans sheet up with `reason`, through the presenter this gate belongs to.
-    @MainActor func present(_ reason: PlansReason, onPro: PlansContinuation? = nil) {
-        presenter(reason, onPro: onPro)
+    /// Puts the plans sheet up with `reason`, through the presenter this gate belongs to. `onFree` runs if it
+    /// closes without Pro.
+    @MainActor func present(_ reason: PlansReason, onPro: PlansContinuation? = nil, onFree: PlansContinuation? = nil) {
+        presenter(reason, onPro: onPro, onFree: onFree)
     }
 
     /// Starhop Pro now (true with no store, as in previews).
@@ -137,7 +141,7 @@ struct ProGate: Sendable {
 
 extension EnvironmentValues {
     /// Puts the plans sheet up, saying why, over whatever is open in the window.
-    @Entry var presentPlans = PresentPlansAction { _, _ in }
+    @Entry var presentPlans = PresentPlansAction { _, _, _ in }
     /// Asks the free plan at an entry point, presenting the plans sheet when it says no.
     @Entry var proGate = ProGate.allowAll
     /// The window's presenter, which the sheets' own presenters join while they're open.
@@ -171,7 +175,7 @@ struct PlansHost: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var app = app
         @Bindable var slot = app.plans
-        let present = PresentPlansAction { [slot] reason, onPro in slot.topmost.present(reason, onPro: onPro) }
+        let present = PresentPlansAction { [slot] reason, onPro, onFree in slot.topmost.present(reason, onPro: onPro, onFree: onFree) }
         content
             .environment(\.presentPlans, present)
             .environment(\.proGate, app.proGate)
@@ -232,7 +236,7 @@ private struct SheetPlansPresenter: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var slot = slot
         let owner = root ?? slot
-        let present = PresentPlansAction { reason, onPro in owner.topmost.present(reason, onPro: onPro) }
+        let present = PresentPlansAction { reason, onPro, onFree in owner.topmost.present(reason, onPro: onPro, onFree: onFree) }
         content
             .environment(\.presentPlans, present)
             .environment(\.proGate, ProGate(pro: pro, library: library, present: present))

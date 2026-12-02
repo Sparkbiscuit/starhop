@@ -26,6 +26,18 @@ final class StarhopLinkTests: XCTestCase {
         XCTAssertEqual(StarhopLink(string: "starhop://Import"), .addSongs)
     }
 
+    /// A share link (docs/design/share-links.md) comes through as itself, on either host, with or without the
+    /// trailing slash; another page on the site, or another site, doesn't.
+    func testShareLink() throws {
+        let url = try XCTUnwrap(URL(string: "https://christoforakis.com/starhop/s#v1.abc"))
+        XCTAssertEqual(StarhopLink(url: url), .shared(url))
+        XCTAssertEqual(StarhopLink.shared(url).url, url)
+        XCTAssertNotNil(StarhopLink(string: "https://www.christoforakis.com/starhop/s/#v1.abc"))
+        XCTAssertNil(StarhopLink(string: "https://christoforakis.com/starhop/#v1.abc"))
+        XCTAssertNil(StarhopLink(string: "https://christoforakis.com/starhop/sets#v1.abc"))
+        XCTAssertNil(StarhopLink(string: "https://example.com/starhop/s#v1.abc"))
+    }
+
     /// The Mac About panel's See Plans.
     func testPlansLink() throws {
         XCTAssertEqual(StarhopLink.plans.url.absoluteString, "starhop://plans")

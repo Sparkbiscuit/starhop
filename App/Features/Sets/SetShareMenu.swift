@@ -36,7 +36,7 @@ struct SetShareMenu: View {
                 starMapItem
                 Divider()
             }
-            export(SetSheetFile(set: set), .shareSetSheet, "doc.plaintext")
+            export(SetSheetFile(set: set, link: starMap?.link, shared: shared(set)), .shareSetSheet, "doc.plaintext")
             export(SetCSVFile(set: set), .shareCsv, "tablecells")
             export(SetM3U8File(set: set), .sharePlaylist, "music.note.list")
             export(RekordboxXMLFile(set: set), .shareRekordbox, "chevron.left.forwardslash.chevron.right")
@@ -54,6 +54,18 @@ struct SetShareMenu: View {
         }
         .menuOrder(hasStarMap ? .fixed : .automatic)
         .accessibilityIdentifier("set.share")
+    }
+
+    /// The set as its share link carries it (docs/design/share-links.md), for the set sheet's last line until the
+    /// card is drawn. Nil for a set with no songs.
+    private func shared(_ set: ExportedSet) -> SharedSelection? {
+        let songs = setlist.items.compactMap { library.song($0.songID) }
+        guard !songs.isEmpty else { return nil }
+        // A chain goes as a path, under its own name.
+        return ShareMessage.selection(
+            kind: setlist.kind == .chain ? .path : .set, name: set.name, songIDs: songs.map(\.id),
+            songs: songs.map { $0.shared() }, in: library
+        )
     }
 
     private var starMapItem: some View {

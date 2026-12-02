@@ -42,8 +42,8 @@ struct OnboardingHost: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var app = app
         content
-            .onChange(of: library.phase, initial: true) { _, phase in
-                guard phase == .ready else { return }
+            .onChange(of: library.phase == .ready && app.receivedShare == nil, initial: true) { _, ready in
+                guard ready else { return }
                 decide()
             }
             .onChange(of: app.showsWelcome) { _, shows in
@@ -179,7 +179,7 @@ struct OnboardingHost: ViewModifier {
             && library.phase == .ready && app.section == .map && app.mapPath.isEmpty
             && !importer.isSheetPresented && importer.review == nil && !importer.isImporterPresented && !importer.isBusy
             && app.jotRequest == nil && !app.isPasteNotesPresented && !app.isPlaylistImportPresented
-            && !app.isScreenshotPickerPresented
+            && !app.isScreenshotPickerPresented && app.receivedShare == nil
             && !app.isBoothPresented && app.pickerIntent == nil && app.plans.request == nil && app.routeRequest == nil
     }
 

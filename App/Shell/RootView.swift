@@ -45,8 +45,8 @@ struct RootView: View {
         let app = AppModel()
         // The window's gate: the free plan for the menus, links and models, presenting on the window's own
         // plans sheet (App/Pro/PlansPresentation.swift). Views read the same through `proGate`.
-        app.proGate = ProGate(pro: pro, library: library, present: PresentPlansAction { [plans = app.plans] reason, onPro in
-            plans.topmost.present(reason, onPro: onPro)
+        app.proGate = ProGate(pro: pro, library: library, present: PresentPlansAction { [plans = app.plans] reason, onPro, onFree in
+            plans.topmost.present(reason, onPro: onPro, onFree: onFree)
         })
         _app = State(initialValue: app)
         _actions = State(initialValue: LibraryActions(library: library))
@@ -101,6 +101,8 @@ struct RootView: View {
         .modifier(JotHost())
         .modifier(RouteHost())
         .modifier(BoothHost())
+        // A share link's set or path (docs/design/share-links.md), over wherever the window is.
+        .receivedShareSheet($app.receivedShare)
         // The plans sheet, outside the hosts above so their sheets inherit `presentPlans` (App/Pro).
         .modifier(PlansHost())
         // The first run, once per install, and the plans screen once after it (App/Onboarding).
@@ -167,12 +169,17 @@ struct RootView: View {
                 importer.importFile(at: url)
             } else if let link = StarhopLink(url: url) {
                 // Jot, Booth or the Star Map from a widget (Booth from its Live Activity too); a song or
-                // transition from any app.
+                // transition from any app; a share link.
                 Task { await app.open(link, library: library) }
             }
         }
         // A Spotlight result: a song's page or a transition (SpotlightIndexer).
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            guard let link = StarhopLink(activity: activity) else { return }
+            Task { await app.open(link, library: library) }
+        }
+        // A universal link: a share link tapped in Messages, Mail or Safari (docs/design/share-links.md).
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             guard let link = StarhopLink(activity: activity) else { return }
             Task { await app.open(link, library: library) }
         }

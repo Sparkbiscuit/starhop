@@ -139,6 +139,7 @@ stat.nothingToRead
 stat.nothingToRead.click
 stat.source.appleMusic
 stat.source.backup
+stat.source.shared
 stat.source.community
 stat.source.djApp
 stat.source.estimate
@@ -391,6 +392,7 @@ pasteNotes.section.transitions
 pasteNotes.skipped.reason
 pasteNotes.title
 undo.importNotes
+undo.addShared
 add.pasteNotes
 
 # Added 2026-11-17 evening: the Star Map's arrangement and Tidy Up.
@@ -410,7 +412,6 @@ tapTempo.tap
 tapTempo.menu
 share.set
 share.setSheet
-export.setSheet.madeWith
 share.csv
 share.playlist
 share.rekordbox
@@ -911,3 +912,15 @@ screenshots.empty.title
 screenshots.empty.line
 screenshots.chooseOther
 screenshots.unread.spoken
+
+# Share links, 1.1 (docs/design/share-links.md): the shared sheet.
+shared.add
+shared.adds
+shared.allHere
+shared.broken.line
+shared.broken.title
+shared.failed
+shared.inLibrary
+shared.newer.title
+shared.notInCatalog
+shared.overLimit

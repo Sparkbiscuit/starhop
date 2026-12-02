@@ -9,6 +9,8 @@ struct ShareCardImage: Transferable {
     let card: ShareCard
     let image: CGImage
     let png: Data
+    /// The card's share link, its stars where the render put them.
+    let link: URL
 
     var fileName: String { ExportFileName.make(card.title, extension: "png", fallback: card.fallback) }
 
@@ -20,7 +22,7 @@ struct ShareCardImage: Transferable {
     }
 
     var message: Text {
-        Text(verbatim: String(localized: .shareCardMessage) + " " + ShareCard.storeLink.absoluteString)
+        Text(verbatim: ShareMessage.text(link))
     }
 
     var preview: SharePreview<Image, Never> {
@@ -37,6 +39,15 @@ struct ShareCardImage: Transferable {
         // Only a set zooms out as far as it needs: a path (or chain) of any length keeps the 0.65x floor, so its
         // star names stay readable (the fresh review, 2026-12-01).
         let skyScale = model.setStillRoute(card.songIDs, in: layout.band, showNames: card.isPath, zoomsOutFreely: !card.isPath)
+        // Each star's place on the card's map band, 0 to 1, for the link: the sky drawn at the render's scale.
+        let band = layout.band
+        let places = card.songIDs.map { id -> MapPoint? in
+            guard let point = model.screenPoint(of: id), band.width > 0, band.height > 0 else { return nil }
+            return MapPoint(
+                x: (point.x * skyScale - band.minX) / band.width, y: (point.y * skyScale - band.minY) / band.height
+            )
+        }
+        let link = card.link(places: Array(places.prefix(SharedLink.songLimit)), aspect: band.height / band.width, in: library)
         await model.prepareStillNebulae()
         guard !Task.isCancelled else { return nil }
         let view = ShareCardView(card: card, layout: layout, model: model, notation: notation, skyScale: skyScale)
@@ -59,7 +70,7 @@ struct ShareCardImage: Transferable {
         }
         #endif
         guard let png = await encode(image), !Task.isCancelled else { return nil }
-        return ShareCardImage(card: card, image: image, png: png)
+        return ShareCardImage(card: card, image: image, png: png, link: link)
     }
 
     @concurrent

@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 // a value that becomes a file when the system asks for it, with the right type and a name made from the set's.
 // The text of each format is StarhopCore's (`SetSheet`, `SetCSV`, `SetM3U8`, `RekordboxXML`) and the backup is
 // StarhopStore's (`BackupExporter`); these only write it out. No screens and no words: the app passes the
-// untitled name, set sheet footer and backup's name stem from its string catalog.
+// untitled name, the set sheet's last line and the backup's name stem from its string catalog.
 //
 //     ShareLink(item: SetCSVFile(set: exportedSet), preview: SharePreview(...))
 //     .draggable(RekordboxXMLFile(set: exportedSet))
@@ -61,17 +61,23 @@ extension SetExportFile {
     }
 }
 
-/// The set sheet, plain text (`.txt`).
+/// The set sheet, plain text (`.txt`). Its last line is "Made with Starhop:" and the set's share link
+/// (`ShareMessage`): the card's own link when it's drawn, else one laid out from the set's songs and links, and
+/// the App Store's campaign link only for a set with no songs.
 struct SetSheetFile: SetExportFile {
     var set: ExportedSet
     var options = SetSheet.Options()
+    /// The set's card's link, its stars where the card put them.
+    var link: URL?
+    /// The set as a link carries it, for when there's no card link yet.
+    var shared: SharedSelection?
 
     static var format: ExportFormat { .setSheet }
 
     func contents() -> String {
-        let link = ShareCardDetails.storeLink(providerToken: ShareCard.providerToken, campaign: "setsheet")
-        let footer = String(localized: .exportSetSheetMadeWith) + " " + link.absoluteString
-        return SetSheet.text(set, options: options, footer: footer)
+        let link = link ?? shared.map { SharedLink.url(for: $0.placed()) }
+            ?? ShareCardDetails.storeLink(providerToken: ShareCard.providerToken, campaign: "setsheet")
+        return SetSheet.text(set, options: options, footer: ShareMessage.text(link))
     }
 
     static var transferRepresentation: some TransferRepresentation {
