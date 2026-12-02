@@ -10,6 +10,9 @@ lines, the gold hops and the request's route, all drawn on by one clock, and the
 pulls and motion blur. The app's own pieces (the Jot sheet, Booth, Request, captions, nameplates, the logo) are not
 here: Tools/video/film draws them over these frames, from the same flight.
 
+A still flight ("still": true, from Tools/promo/sets/set_sky.py) has one camera and every line already lit, with
+no flashes and no travelling light: a famous set's sky.
+
 Frames are the film's (0-based) and go to <out>/<frame>.png. --frames picks some, --every/--part splits the whole
 film across processes. --set name=value tunes the look (see P() calls) without editing.
 """
@@ -43,11 +46,14 @@ args = ap.parse_args(argv)
 SET = {k: float(v) for k, v in (a.split("=") for a in args.set)}
 
 
-def P(name, default):
-    return SET.get(name, default)
-
-
 F = json.load(open(os.path.join(ROOT, args.flight)))
+
+
+def P(name, default):
+    """A look setting: --set first, then the flight's own look (a famous set's sky carries its own), then the film's."""
+    return SET.get(name, F.get("look", {}).get(name, default))
+
+
 FPS = F["fps"]
 B = F["beats"]
 G = F["galaxy"]
@@ -382,6 +388,9 @@ def flash_expr(n, t, at, peak):
 
 
 def star_flash_times():
+    if F.get("still"):
+        # A still (Tools/promo/sets/set_sky.py): nothing lands, so nothing flashes.
+        return np.full(len(F["stars"]), -100.0)
     names = {s["name"]: i for i, s in enumerate(F["stars"]) if s["role"] == "cast"}
     at = np.full(len(F["stars"]), -100.0)
     # Each star flashes as a hop lands on it: the run's on the drop, Glasshouse on Mixed In, the route's.
@@ -452,12 +461,12 @@ def make_stars():
 
 # ---------------------------------------------------------------- lines: the map, the gold hops, the route
 
-def bezier_pts(a, b, bend, m):
+def bezier_pts(a, b, bend, m, lift=0.03):
     a, b = np.array(a), np.array(b)
     d = b - a
     side = np.cross(d, [0, 0, 1.0])
     side = side / max(np.linalg.norm(side), 1e-9)
-    c = (a + b) / 2 + side * np.linalg.norm(d) * bend + np.array([0, 0, 0.03 * np.linalg.norm(d)])
+    c = (a + b) / 2 + side * np.linalg.norm(d) * bend + np.array([0, 0, lift * np.linalg.norm(d)])
     u = np.linspace(0, 1, m)[:, None]
     return (1 - u) ** 2 * a + 2 * (1 - u) * u * c + u ** 2 * b
 
@@ -546,7 +555,8 @@ def line_material(name, strength, dim=None, head=2.5, colour=None, after=None):
 def make_lines():
     S = F["stars"]
     names = {s["name"]: i for i, s in enumerate(S) if s["role"] == "cast"}
-    v = np.array(S[names["Velvet Static"]]["p"])
+    # The film's map draws out from the saved hop; a still has every line already drawn, from anywhere.
+    v = np.array(S[names["Velvet Static"]]["p"]) if "Velvet Static" in names else np.zeros(3)
     kinds = {"map": [], "gold": [], "run": [], "route": []}
     for l in F["lines"]:
         a, b = l["a"], l["b"]
@@ -554,11 +564,12 @@ def make_lines():
             a, b = b, a       # the map traces out from the saved hop: each line draws away from it
         pa, pb = S[a]["p"], S[b]["p"]
         bend = 0.12 if l["kind"] == "map" else 0.06
-        pts = bezier_pts(pa, pb, bend, 40)
+        # How high a line arcs over the disc, as a share of its length: a still's route rises as the app's hop does.
+        lift = P("maplift", 0.03) if l["kind"] == "map" else P("routelift", 0.03)
         # Off each star's rim, as the map's lines leave their cores.
         L = np.linalg.norm(np.array(pb) - np.array(pa))
         trim = min(0.06 / max(L, 1e-3), 0.2)
-        pts = bezier_pts(pa, pb, bend, 40)[int(40 * trim): 40 - int(40 * trim)]
+        pts = bezier_pts(pa, pb, bend, 60, lift)[int(60 * trim): 60 - int(60 * trim)]
         ca, cb = hexlin(S[a]["col"]), hexlin(S[b]["col"])
         dur = l.get("dur", 0.55)
         rad = {"map": P("maplw", 0.0045), "gold": P("goldlw", 0.0045), "run": P("routelw", 0.0045), "route": P("routelw", 0.0045)}[l["kind"]]
@@ -733,7 +744,7 @@ def setup_render(w, h):
         e.taa_render_samples = args.samples
         e.volumetric_tile_size = str(int(P("voltile", 4)))
         e.volumetric_samples = int(P("volsamples", 96))
-        e.volumetric_start, e.volumetric_end = 0.05, 40
+        e.volumetric_start, e.volumetric_end = 0.05, P("volend", 40)
         e.use_volumetric_shadows = False
     comp()
 
@@ -774,7 +785,9 @@ def main():
     make_nebula()
     make_dust()
     make_stars()
-    make_route_light(make_lines())
+    runs = make_lines()
+    if not F.get("still"):
+        make_route_light(runs)
     make_camera()
     w, h = map(int, args.res.split("x"))
     setup_render(w, h)

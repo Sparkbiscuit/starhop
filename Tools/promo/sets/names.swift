@@ -1,0 +1,108 @@
+// A famous set's sky, named: the still from Tools/video/blender/sky.py with a few of the set's song names on it, as
+// the social cut names its stars (Tools/video/film: SF Pro Medium beside the star, toward the frame's middle, a soft
+// shadow, no plate). The first and last songs of the set first, then the route's other stops in order, each only where
+// it sits in clear sky: never on a lit arc or a star, never over another name, never near the frame's edge, never cut.
+// A name that has no such place isn't drawn. No logo: the post's reply carries Starhop.
+//
+//   swiftc -O -o build/promo/set-names Tools/promo/sets/names.swift
+//   build/promo/set-names <sky.png> <stars.json> <out.png> [max names, default 8]
+import AppKit
+import CoreText
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+let a = CommandLine.arguments
+guard a.count >= 4 else { fatalError("usage: set-names <sky.png> <stars.json> <out.png> [max]") }
+let maxNames = a.count > 4 ? Int(a[4]) ?? 8 : 8
+guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: a[1]) as CFURL, nil),
+      let sky = CGImageSourceCreateImageAtIndex(src, 0, nil) else { fatalError("no sky at \(a[1])") }
+struct Star: Decodable { let i: Int; let name: String; let key: String; let route: Int?; let x: Double?; let y: Double? }
+struct Stars: Decodable { let res: [Int]; let route: [Int]; let stars: [Star] }
+let data = try! JSONDecoder().decode(Stars.self, from: Data(contentsOf: URL(fileURLWithPath: a[2])))
+let W = sky.width, H = sky.height
+let k = Double(W) / Double(data.res[0])          // stars.json is in the still's pixels; the sky may be a preview
+let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: sRGB,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+ctx.draw(sky, in: CGRect(x: 0, y: 0, width: W, height: H))
+// The sky's brightness, to find clear places (y-down rows from the bitmap).
+let buf = ctx.data!.bindMemory(to: UInt8.self, capacity: W * H * 4)
+func lum(_ x: Int, _ y: Int) -> Double {
+    let p = (y * W + x) * 4
+    return (0.2126 * Double(buf[p]) + 0.7152 * Double(buf[p + 1]) + 0.0722 * Double(buf[p + 2])) / 255
+}
+/// How busy a rect of the sky is: its brightest tenth (an arc or a star inside it shows here).
+func busy(_ r: CGRect) -> Double {
+    var v: [Double] = []
+    let x0 = max(0, Int(r.minX)), x1 = min(W - 1, Int(r.maxX)), y0 = max(0, Int(r.minY)), y1 = min(H - 1, Int(r.maxY))
+    guard x1 > x0, y1 > y0 else { return 1 }
+    for y in stride(from: y0, through: y1, by: 3) { for x in stride(from: x0, through: x1, by: 3) { v.append(lum(x, y)) } }
+    v.sort()
+    return v[Int(Double(v.count) * 0.9)]
+}
+
+let size = 27.0 * Double(W) / 1080                // the film's 26 at 1080 wide, a point up for a still
+let font = NSFont.systemFont(ofSize: size, weight: .medium) as CTFont
+let ink = CGColor(srgbRed: 232 / 255, green: 236 / 255, blue: 244 / 255, alpha: 1)
+func line(_ s: String) -> CTLine { CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: ink])) }
+/// The name's ink box (combining marks included) with its baseline at `origin`, y-down.
+func inkRect(_ l: CTLine, at o: CGPoint) -> CGRect {
+    ctx.textPosition = .zero                     // the bounds are measured from the context's text position
+    let b = CTLineGetImageBounds(l, ctx)
+    return CGRect(x: o.x + b.minX, y: o.y - b.maxY, width: b.width, height: b.height)
+}
+
+let margin = 0.06 * Double(W), gap = 0.022 * Double(W), pad = 0.018 * Double(W)
+let starPts: [CGPoint] = data.stars.compactMap { s in s.x.map { CGPoint(x: $0 * k, y: s.y! * k) } }
+var placed: [CGRect] = []
+var named: [String] = []
+// The order: the set's first and last songs, then its other stops in the set's order.
+let routeStars = data.stars.filter { $0.route != nil && $0.x != nil }.sorted { $0.route! < $1.route! }
+var order: [Star] = []
+if let f = routeStars.first { order.append(f) }
+if let l = routeStars.last, l.i != routeStars.first?.i { order.append(l) }
+order += routeStars.dropFirst().dropLast()
+let threshold = Double(ProcessInfo.processInfo.environment["CLEAR"] ?? "0.42") ?? 0.42
+for s in order where named.count < maxNames {
+    if named.contains(s.name) { continue }
+    let p = CGPoint(x: s.x! * k, y: s.y! * k)
+    let l = line(s.name)
+    let w = CTLineGetTypographicBounds(l, nil, nil, nil)
+    let cap = CTFontGetCapHeight(font)
+    // Toward the middle first, then the other side, then above and below.
+    let toRight = p.x < Double(W) / 2
+    let sides: [CGPoint] = [
+        CGPoint(x: toRight ? p.x + gap : p.x - gap - w, y: p.y + cap / 2),
+        CGPoint(x: toRight ? p.x - gap - w : p.x + gap, y: p.y + cap / 2),
+        CGPoint(x: p.x - w / 2, y: p.y - gap),
+        CGPoint(x: p.x - w / 2, y: p.y + gap + cap),
+    ]
+    var best: (Double, CGPoint, CGRect)?
+    var why: [String] = []
+    for o in sides {
+        let r = inkRect(l, at: o)
+        if r.minX < margin || r.maxX > Double(W) - margin || r.minY < margin || r.maxY > Double(H) - margin { why.append("edge"); continue }
+        if placed.contains(where: { $0.insetBy(dx: -pad, dy: -pad).intersects(r) }) { why.append("name"); continue }
+        // No other star under the name (its own sits beside it, outside the box).
+        if starPts.contains(where: { r.insetBy(dx: -pad / 2, dy: -pad / 2).contains($0) }) { why.append("star"); continue }
+        let b = busy(r.insetBy(dx: -pad / 2, dy: -pad / 2))
+        // The set's first and last songs are its anchors: they may sit on a little more light than the rest.
+        let isEnd = s.route == 0 || s.route == routeStars.last?.route
+        if b > threshold * (isEnd ? 1.35 : 1.0) { why.append(String(format: "busy %.2f", b)); continue }
+        if best == nil || b < best!.0 { best = (b, o, r) }
+    }
+    if ProcessInfo.processInfo.environment["WHY"] != nil { print("\(s.name): \(best == nil ? why.joined(separator: ", ") : "placed")") }
+    guard let (_, o, r) = best else { continue }
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.06), blur: size * 0.45, color: CGColor(gray: 0, alpha: 0.75))
+    ctx.textPosition = CGPoint(x: o.x, y: Double(H) - o.y)
+    CTLineDraw(l, ctx)
+    ctx.restoreGState()
+    placed.append(r)
+    named.append(s.name)
+}
+let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: a[3]) as CFURL, UTType.png.identifier as CFString, 1, nil)!
+CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+CGImageDestinationFinalize(dest)
+print("named \(named.count) of \(routeStars.count): \(named.joined(separator: " · "))")
