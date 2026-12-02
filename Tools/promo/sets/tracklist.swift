@@ -5,7 +5,9 @@
 // the run fails rather than cut a song.
 //
 //   swiftc -O -o build/promo/set-tracklist Tools/promo/sets/tracklist.swift
-//   build/promo/set-tracklist <sky.png> <crate json> "<title>" <out.png>
+//   build/promo/set-tracklist <sky.png> <crate json> "<title>" <out.png> [set csv]
+// With the set's CSV (make_set.py's input), a row's version column is added in brackets ("Lights Out (DnB edit)"), so
+// an edit the set played reads as itself; the sky keeps one star per song.
 import AppKit
 import CoreImage
 import CoreText
@@ -14,7 +16,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let a = CommandLine.arguments
-guard a.count == 5 else { fatalError("usage: set-tracklist <sky.png> <crate json> <title> <out.png>") }
+guard a.count == 5 || a.count == 6 else { fatalError("usage: set-tracklist <sky.png> <crate json> <title> <out.png> [set csv]") }
 guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: a[1]) as CFURL, nil),
       let sky = CGImageSourceCreateImageAtIndex(src, 0, nil) else { fatalError("no sky") }
 struct Crate: Decodable {
@@ -26,7 +28,32 @@ struct Crate: Decodable {
 }
 let crate = try! JSONDecoder().decode(Crate.self, from: Data(contentsOf: URL(fileURLWithPath: a[2])))
 let byID = Dictionary(uniqueKeysWithValues: crate.tracks.map { ($0.id, $0) })
-let songs = crate.sets[0].items.compactMap { byID[$0.trackId] }
+var titles = crate.sets[0].items.compactMap { byID[$0.trackId]?.title }
+/// The CSV's rows in order: each row's version, from the header's column names (quoted fields handled).
+func csvVersions(_ path: String) -> [String] {
+    guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return [] }
+    func fields(_ line: String) -> [String] {
+        var out: [String] = [], cur = "", quoted = false
+        for ch in line {
+            if ch == "\"" { quoted.toggle() } else if ch == "," && !quoted { out.append(cur); cur = "" } else { cur.append(ch) }
+        }
+        out.append(cur)
+        return out
+    }
+    let rows = text.split(separator: "\n").map(String.init).filter { !$0.hasPrefix("#") && !$0.isEmpty }
+    guard let header = rows.first.map(fields), let v = header.firstIndex(of: "version") else { return [] }
+    return rows.dropFirst().map { let f = fields($0); return v < f.count ? f[v].trimmingCharacters(in: .whitespaces) : "" }
+}
+if a.count == 6 {
+    let versions = csvVersions(a[5])
+    if versions.count == titles.count {
+        titles = zip(titles, versions).map { $1.isEmpty ? $0 : "\($0) (\($1))" }
+    } else {
+        print("the CSV has \(versions.count) rows and the set \(titles.count): versions left off")
+    }
+}
+struct Row { let title: String }
+let songs = titles.map(Row.init)
 let W = sky.width, H = sky.height, Wd = Double(W), Hd = Double(H), u = Wd / 1080
 let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
 let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: sRGB,
