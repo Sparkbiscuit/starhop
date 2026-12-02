@@ -109,46 +109,56 @@ struct TransitionEditor: View {
     }
 
     /// The inspector's top row: the way back to the song it was opened from, when there is one, and Share at the
-    /// trailing end in its glass, as Find a Path's header row has it on the Mac (not in the sample sky).
+    /// trailing end in its glass, as Find a Path's header row has it on the Mac (not in the sample sky). With
+    /// neither (the sample sky, opened from the Star Map) there's no row at all, not an empty 44 pt band: what it
+    /// holds follows from where the inspector is, never from a tap.
+    @ViewBuilder
     private func inspectorHeader(_ share: PairCardFile?) -> some View {
-        HStack(spacing: 12) {
-            backToSong
-            Spacer(minLength: 0)
-            if !isSampleSky {
-                shareButton(share)
-                    .buttonStyle(.glass)
+        let back = backSong
+        if back != nil || !isSampleSky {
+            HStack(spacing: 12) {
+                if let back { backToSong(back) }
+                Spacer(minLength: 0)
+                if !isSampleSky {
+                    shareButton(share)
+                        .buttonStyle(.glass)
+                }
             }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(Color.nightNavy)
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 44)
-        .background(Color.nightNavy)
     }
 
-    /// Over a transition opened from a song's links, the way back to that song: "‹ Language" in gold. Only when
-    /// that song is one of the transition's ends; otherwise there's nothing to go back to. Without it the song
-    /// was gone until another row was picked (the 2026-11-24 walk).
-    @ViewBuilder
-    private var backToSong: some View {
-        if let transition, let songID = app.inspectorSongID, transition.from == songID || transition.to == songID,
-           let song = library.song(songID) {
-            Button {
-                withAnimation(Motion.standard.current) { app.inspectedTransitionID = nil }
-            } label: {
-                Label {
-                    Text(verbatim: song.display.title).lineLimit(1)
-                } icon: {
-                    Image(systemName: "chevron.left").fontWeight(.semibold)
-                }
-                .font(.body)
-                .foregroundStyle(Color.goldText)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(.commandBackTo(song.display.title)))
-            .help(Text(.commandBackTo(song.display.title)))
-            .accessibilityIdentifier("inspector.backToSong")
+    /// The song the inspector was opened from, when it's one of the transition's ends; otherwise there's nothing
+    /// to go back to.
+    private var backSong: Song? {
+        guard let transition, let songID = app.inspectorSongID, transition.from == songID || transition.to == songID else {
+            return nil
         }
+        return library.song(songID)
+    }
+
+    /// Over a transition opened from a song's links, the way back to that song: "‹ Language" in gold. Without it
+    /// the song was gone until another row was picked (the 2026-11-24 walk).
+    private func backToSong(_ song: Song) -> some View {
+        Button {
+            withAnimation(Motion.standard.current) { app.inspectedTransitionID = nil }
+        } label: {
+            Label {
+                Text(verbatim: song.display.title).lineLimit(1)
+            } icon: {
+                Image(systemName: "chevron.left").fontWeight(.semibold)
+            }
+            .font(.body)
+            .foregroundStyle(Color.goldText)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(.commandBackTo(song.display.title)))
+        .help(Text(.commandBackTo(song.display.title)))
+        .accessibilityIdentifier("inspector.backToSong")
     }
 
     @ViewBuilder
