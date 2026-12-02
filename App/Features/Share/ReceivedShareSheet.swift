@@ -194,10 +194,7 @@ private struct SharedSelectionSheet: View {
     }
 
     private var details: ShareCardDetails {
-        ShareCardDetails(
-            isPath: selection.kind == .path,
-            tempos: selection.songs.map(\.bpm) + Array(repeating: nil, count: selection.more)
-        )
+        ShareCardDetails(isPath: selection.kind == .path, tempos: selection.songs.map(\.bpm), more: selection.more)
     }
 
     /// What Add does: "Adds 3 new songs and 11 transitions as ideas.", or that every song's here already, or
@@ -233,7 +230,8 @@ private struct SharedSelectionSheet: View {
     }
 
     /// Add: on the free plan over its limits, the plans sheet first, with its headline for the set or the
-    /// transitions. Pro adds it all; closing it without adds the songs and the transitions that fit, and no set.
+    /// transitions. Pro adds it all; its Continue Free adds the songs and the transitions that fit, and no set.
+    /// Closing it any other way (a swipe, the close, Escape) adds nothing and leaves this sheet up.
     private func add() {
         guard canAdd, let plan = model.plan(library: library) else { return }
         let allowance = proGate.allowance

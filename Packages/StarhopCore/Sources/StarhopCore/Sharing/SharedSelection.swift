@@ -188,12 +188,17 @@ public enum SharedLink {
     public static let songLimit = 100
     /// The version this build writes and reads.
     public static let version = 1
-    /// The longest name, title or artist a link carries, in characters; longer ones are cut.
+    /// The longest name, title or artist a link carries, in characters and in bytes of UTF-8 (a character of
+    /// stacked combining marks can run to thousands); longer ones are cut at a character's end.
     static let textLimit = 200
+    static let textByteLimit = 1024
     /// Bounds on what a reader takes in, since anyone can write a fragment: the fragment and the JSON it
-    /// inflates to.
+    /// inflates to, the songs a link may count past its own (`m`), and its distinct links. Past the last two
+    /// the link is broken.
     static let fragmentLimit = 64 * 1024
     static let jsonLimit = 512 * 1024
+    static let moreLimit = 10_000
+    static let linkLimit = 300
 
     /// What a share link holds.
     public enum Reading: Sendable, Hashable {
@@ -321,8 +326,10 @@ public enum SharedLink {
 // MARK: - The JSON
 
 /// The link's JSON (`SharedLink`). Reading is strict about its shape (a kind, a name, one to 100 songs each
-/// with a title) and lenient about a value it can do without: a key, BPM, ID or place it can't read is left
-/// out, and so is a link between songs it doesn't have or a technique this build doesn't know.
+/// with a title, at most 300 distinct links, at most 10,000 songs counted past them) and lenient about a value
+/// it can do without: a key, BPM, ID or place it can't read is left out, and so is a link between songs it
+/// doesn't have, a song linked to itself, a link given twice (the first stands) or a technique this build
+/// doesn't know.
 private struct Payload: Codable {
     var selection: SharedSelection
 
@@ -361,15 +368,20 @@ private struct Payload: Codable {
                 try s.encode([Self.unit(place.x), Self.unit(place.y)], forKey: .place)
             }
         }
+        // Only what a reader takes in (`init(from:)`), so a link this build writes always reads back.
         var links = c.nestedUnkeyedContainer(forKey: .links)
         let count = min(selection.songs.count, SharedLink.songLimit)
+        var written: Set<Int> = []
         for link in selection.links where Self.isValid(link, count: count) {
+            guard written.count < SharedLink.linkLimit else { break }
+            guard written.insert(Self.pair(link, count: count)).inserted else { continue }
             var l = links.nestedUnkeyedContainer()
             try l.encode(link.from)
             try l.encode(link.to)
             if let technique = link.technique { try l.encode(technique.rawValue) } else { try l.encodeNil() }
         }
-        let more = selection.more + max(selection.songs.count - SharedLink.songLimit, 0)
+        let past = max(selection.songs.count - SharedLink.songLimit, 0)
+        let more = min(min(selection.more, SharedLink.moreLimit) + past, SharedLink.moreLimit)
         if more > 0 { try c.encode(more, forKey: .more) }
     }
 
@@ -403,7 +415,10 @@ private struct Payload: Codable {
         guard !songs.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .songs, in: c, debugDescription: "No songs.")
         }
+        // A ~1 KB fragment can inflate to tens of thousands of links, each a transition the shared sheet's sky
+        // places and walks: one per pair, and past 300 of them the link is broken.
         var links: [SharedSelection.Link] = []
+        var pairs: Set<Int> = []
         if c.contains(.links), !(try c.decodeNil(forKey: .links)), var linksContainer = try? c.nestedUnkeyedContainer(forKey: .links) {
             while !linksContainer.isAtEnd {
                 guard var l = try? linksContainer.nestedUnkeyedContainer() else {
@@ -413,12 +428,24 @@ private struct Payload: Codable {
                 guard let from = try? l.decode(Int.self), let to = try? l.decode(Int.self) else { continue }
                 let technique = l.isAtEnd ? nil : (try? l.decodeIfPresent(String.self)).flatMap(Technique.init(rawValue:))
                 let link = SharedSelection.Link(from: from, to: to, technique: technique)
-                if Self.isValid(link, count: songs.count) { links.append(link) }
+                guard Self.isValid(link, count: songs.count), pairs.insert(Self.pair(link, count: songs.count)).inserted else {
+                    continue
+                }
+                guard links.count < SharedLink.linkLimit else {
+                    throw DecodingError.dataCorruptedError(in: linksContainer, debugDescription: "More than 300 links.")
+                }
+                links.append(link)
             }
         }
-        let more = (try? c.decodeIfPresent(Int.self, forKey: .more)).map { max($0, 0) } ?? 0
+        // `m` sizes nothing, but past 10,000 it's no set anyone sent: broken. A count it can't read (negative,
+        // fractional, not a number) is none.
+        let more = (try? c.decodeIfPresent(Double.self, forKey: .more)) ?? 0
+        guard more <= Double(SharedLink.moreLimit) else {
+            throw DecodingError.dataCorruptedError(forKey: .more, in: c, debugDescription: "More than 10,000 songs left out.")
+        }
+        let moreCount = more >= 0 && more == more.rounded() ? Int(more) : 0
         let aspect = (try? c.decodeIfPresent(Double.self, forKey: .aspect)).flatMap { $0.isFinite && $0 > 0.05 && $0 < 20 ? $0 : nil }
-        selection = SharedSelection(kind: kind, name: name, songs: songs, links: links, more: more, aspect: aspect)
+        selection = SharedSelection(kind: kind, name: name, songs: songs, links: links, more: moreCount, aspect: aspect)
     }
 
     /// Something in a list that isn't a link, read past.
@@ -430,8 +457,25 @@ private struct Payload: Codable {
         (0..<count).contains(link.from) && (0..<count).contains(link.to) && link.from != link.to
     }
 
+    /// A link's one number for the pair `link` joins, one way: from and to below `count`.
+    private static func pair(_ link: SharedSelection.Link, count: Int) -> Int {
+        link.from * count + link.to
+    }
+
+    /// `text` cut to `textLimit` characters and `textByteLimit` bytes of UTF-8, at a character's end. A single
+    /// character longer than the byte limit (a pile of combining marks) leaves nothing.
     private static func cut(_ text: String) -> String {
-        text.count > SharedLink.textLimit ? String(text.prefix(SharedLink.textLimit)) : text
+        var end = text.startIndex
+        var characters = 0
+        var bytes = 0
+        while end < text.endIndex, characters < SharedLink.textLimit {
+            let next = text.index(after: end)
+            bytes += text[end..<next].utf8.count
+            guard bytes <= SharedLink.textByteLimit else { break }
+            characters += 1
+            end = next
+        }
+        return end == text.endIndex ? text : String(text[..<end])
     }
 
     /// "7B": a number from 1 to 12 and A or B.

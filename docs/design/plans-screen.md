@@ -12,7 +12,7 @@ Art director's calls; Nick may overrule.
 - **StoreKit's own controls** (`SubscriptionStoreView`) do the plans, the prices, the trial wording and the buttons. They're localized, they read eligibility, and they meet 3.1.2 as Apple draws it. We add a header and lifetime; we don't redraw prices.
 - **No per-month figure anywhere.** The yearly plan is "$29.99 a year", never "$2.50 a month". The billed amount is then the only price, so it's the most prominent by definition.
 - **The headline follows the reason.** A DJ who hit the 21st transition reads about transitions, not about Booth.
-- **"Continue Free" only in onboarding.** Everywhere else, `.upgrade` included, the close is the system's close button: the DJ came to do one thing and knows how to leave.
+- **"Continue Free" only in onboarding,** and where the free plan can carry on (a shared set's Add over Free's limits, share-links.md): there it takes the close's place on iPhone and iPad, as onboarding's does, and sits beside Not Now on the Mac. Only Continue Free carries on; a swipe down or Not Now (Esc) backs out and nothing is added (the 1.1 review). Everywhere else, `.upgrade` included, the close is the system's close button: the DJ came to do one thing and knows how to leave.
 - **The reassurance line is always there:** free keeps what you made. It's the most persuasive sentence on the screen for a DJ who's worried about lock-in.
 
 ## Layout

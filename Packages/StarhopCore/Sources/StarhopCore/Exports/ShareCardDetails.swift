@@ -14,8 +14,10 @@ public struct ShareCardDetails: Sendable {
     public let listedCount: Int
     public let remainingCount: Int
 
-    public init(isPath: Bool, tempos: [Double?]) {
-        let count = tempos.count
+    /// `tempos` are the songs listed, in order; `more` counts songs past them whose tempos aren't known (a share
+    /// link's `m`), so nothing is ever sized from it.
+    public init(isPath: Bool, tempos: [Double?], more: Int = 0) {
+        let count = tempos.count + min(max(more, 0), Int.max - tempos.count)
         listedCount = count > 12 ? 11 : count
         remainingCount = count - listedCount
 

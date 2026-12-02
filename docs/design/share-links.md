@@ -27,6 +27,7 @@ A shared share card (share-card.md) carries a link. Tapped by someone with Starh
 - `p` is the star's place on the sender's card, 0 to 1 across and down the card's map band (share-card.md, The map band), so the app's preview and the web page draw the same sky without a layout pass of their own.
 - **Never in the link:** notes, ratings, play counts, dates, file names, anything about the sender. Links carry the technique only, since it's the shape of the mix, not an opinion of it.
 - **Size:** a 12-song set is about 900 bytes of fragment; 100 songs about 6 KB. Past 100 songs the link carries the first 100 and `"m": <how many more>`.
+- **What the app reads** (the 1.1 review): 100 songs, `m` up to 10,000, 300 distinct links, and each name, title and artist cut to 200 characters and 1,024 bytes of UTF-8. A link given twice comes in once and a song linked to itself is dropped. More songs, a bigger `m` or more links and the link is broken. The app writes within the same bounds.
 
 **The message** with the card becomes `shareCard.message` "Made with Starhop: " and the link. Stories and TikTok drop the text, as before; Messages, AirDrop and Mail keep it. The campaign link (pt=129157358) moves to the web page's badge, with `ct=sharelink`.
 
