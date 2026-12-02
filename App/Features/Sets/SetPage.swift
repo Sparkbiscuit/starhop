@@ -84,13 +84,11 @@ private struct SetBoothButton: View {
 
     @Environment(AppModel.self) private var app
     @Environment(BoothModel.self) private var booth
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        // At accessibility sizes it's the glyph alone, as Booth's own bar is (`barGlyphsOnly`): the word doesn't
-        // fit beside More on an iPhone, and Booth holds the bar (art-gaps 20). The same button, named for
-        // VoiceOver and Voice Control, and a long press shows its word in the Large Content Viewer.
-        let glyphOnly = dynamicTypeSize.isAccessibilitySize
+        // Its word at every size: the bar caps its type, and with Edit in the title's menu above the default size
+        // Booth fits beside the title (art-gaps 20, on iOS 26.5 and 27.2). A long press shows it in the Large
+        // Content Viewer.
         Button {
             // A question first when it would put away an open night (`BoothHost` asks).
             if booth.begin(.set(setlist, slotID: nil), from: app) { OpenBooth(app: app)() }
@@ -98,9 +96,7 @@ private struct SetBoothButton: View {
             HStack(spacing: 6) {
                 Image(systemName: "headphones")
                     .accessibilityHidden(true)
-                if !glyphOnly {
-                    Text(.boothTitle)
-                }
+                Text(.boothTitle)
             }
             .fixedSize()
         }

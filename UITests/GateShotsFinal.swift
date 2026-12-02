@@ -52,7 +52,7 @@ final class GateShotsFinal: StarhopUITestCase {
     }
 
     /// The set page's bar above the default text size (art-gaps 20), iPhone: Edit is in the title's menu and
-    /// Booth holds the bar, with its word to xxxLarge and its glyph alone from AX1;
+    /// Booth holds the bar with its word at every size;
     /// Done holds the bar while editing.
     @MainActor
     func testSetPageBarAtLargeSizes() throws {
@@ -67,8 +67,8 @@ final class GateShotsFinal: StarhopUITestCase {
             XCTAssertTrue(booth.waitForExistence(timeout: 5), "Booth in the bar at \(name)")
             XCTAssertEqual(booth.label, "Booth", "Booth's name at \(name)")
             attachShot("set-bar-\(name)")
-            // The glyph's long press shows "Booth" in the Large Content Viewer (`accessibilityShowsLargeContentViewer`);
-            // lifting the finger on it opens Booth, as the system's viewer does, so it isn't pressed here.
+            // A long press shows "Booth" in the Large Content Viewer (`accessibilityShowsLargeContentViewer`); lifting
+            // the finger on it opens Booth, as the system's viewer does, so it isn't pressed here.
             // Edit in the bar at the default size, else in the title's menu.
             let inBar = app.navigationBars.buttons["set.edit"]
             if inBar.exists {
