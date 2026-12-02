@@ -89,6 +89,28 @@ final class BoothTests: StarhopUITestCase {
 
     /// With no song on, Booth asks what's playing above its search, and a pick begins the night. Reached as
     /// a DJ would: a new, empty set, then its Booth button.
+    /// At accessibility sizes on iPhone the whole sheet scrolls, with a fade over its foot for the options passing
+    /// under it. Up Next's own words never end inside it: where its block would, it leaves off its note and then its
+    /// technique and rating, whole lines (the art director's gate, 2026-12-02: "bars ★" was cut at mid-height).
+    @MainActor
+    func testUpNextEndsAboveTheFadeAtAccessibilitySizes() throws {
+        try XCTSkipIf(isPad, "the iPad's Booth keeps Up Next in a column of its own")
+        let app = try launch(
+            .nicks, "-StarhopDemoSet", "YES", "-StarhopBooth", "Longest chain", "-StarhopBoothDemo", "YES",
+            "-StarhopBoothUpNext", "proven", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"
+        )
+        let upNext = byID(app, "booth.upNext")
+        waitFor(upNext, "Up Next, the proven pick", settle: 1.5)
+        let scroll = app.scrollViews.allElementsBoundByIndex.first { $0.frame.contains(CGPoint(x: upNext.frame.midX, y: upNext.frame.minY + 1)) }
+        let sheet = try XCTUnwrap(scroll, "the cue sheet's scroll view, with Up Next in it")
+        attachShot("booth-upnext-ax3")
+        // The fade is 36 pt over the scroll view's foot.
+        XCTAssertLessThanOrEqual(
+            upNext.frame.maxY, sheet.frame.maxY - 36 + 1,
+            "Up Next (\(upNext.frame)) ends above the fade over the sheet's foot (\(sheet.frame))"
+        )
+    }
+
     @MainActor
     func testBoothEmptyState() throws {
         let app = try launch(.nicks, "-StarhopSection", "sets")

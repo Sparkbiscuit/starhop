@@ -25,7 +25,7 @@ TABLE='
 AccessibilityEvidenceTests 400   600
 AuditTests                 100   200
 BoothLiveActivityTests     165    10
-BoothTests                 100   200
+BoothTests                 130   200
 DynamicTypeTests            60   120
 EditingTests               190   380
 EverySongTests              30    60
