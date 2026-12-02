@@ -139,7 +139,7 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `
 
 ## The gate (2026-12-01, late night)
 
-**Passes, with two fixes** (the band's 24 pt top and bottom, the path title's break; both above). Shot through the flag on 08fa667's build, demo store, in the art director's worktree `build/gate-101/share/out/` (routes `build/gate-101/share/cards.txt`, `cards-edge.txt` with `DEMO_JSON`): the route and Friday at Kiln on the phone and the iPad, the same picture (SSIM 1.000); a 7-song path; a 20-song set with a two-line name; a path with a song that has no key or BPM. The route and the set match the mocks; the template test passes; 4x crops are sharp at k 1.20 and 0.645. The Mac's card is the same renderer and wasn't shot (the Mac was Nick's).
+**Passes.** Its two fixes (the band's 24 pt top and bottom, the path title's break; both above) landed at 0004344 and pass: on the 7-song path the lowest name's baseline sits 32 pt above the list's first cap top, and the title reads "Lemonade Lido to / Last Tram Home". Shot through the flag on 08fa667's build, demo store, in the art director's worktree `build/gate-101/share/out/` (routes `build/gate-101/share/cards.txt`, `cards-edge.txt` with `DEMO_JSON`): the route and Friday at Kiln on the phone and the iPad, the same picture (SSIM 1.000); a 7-song path; a 20-song set with a two-line name; a path with a song that has no key or BPM. The route and the set match the mocks; the template test passes; 4x crops are sharp at k 1.20 and 0.645. The Mac's card is the same renderer and wasn't shot (the Mac was Nick's).
 
 ## Later (1.1)
 
