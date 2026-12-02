@@ -8,6 +8,9 @@ struct BoothMapBand: View {
     let plan: BoothPlan
     let motion: BoothFaderMotion
     let size: CGSize
+    /// How much of the band's foot lies under the cue sheet (the phone's 30pt): the sky has faded out above it, and
+    /// no name goes there.
+    var underlap: CGFloat = 0
 
     @Environment(LibraryModel.self) private var library
     @Environment(BoothModel.self) private var booth
@@ -22,12 +25,16 @@ struct BoothMapBand: View {
     /// A name's default size, and the most it grows: twice that.
     static let nameSize: CGFloat = 13
     static let markSize: CGFloat = 10
+    /// The sky's stars and lines fade to nothing over this much above the cue sheet, as the Star Map's edges do
+    /// (art-gaps 1), so nothing of the sky touches the cue sheet's type, moving or still.
+    static let skyFade: CGFloat = 24
 
     private struct Input: Equatable {
         let night: BoothNight
         let plan: BoothPlan
         let revision: Int
         let size: CGSize
+        let underlap: CGFloat
         let highContrast: Bool
         let nameSize: CGFloat
         let markSize: CGFloat
@@ -35,31 +42,48 @@ struct BoothMapBand: View {
 
     var body: some View {
         let input = Input(
-            night: night, plan: plan, revision: library.revision, size: size, highContrast: contrast == .increased,
+            night: night, plan: plan, revision: library.revision, size: size, underlap: underlap,
+            highContrast: contrast == .increased,
             // Never smaller than the default: below it a name stays 13pt, as it always was.
             nameSize: max(Self.nameSize, min(nameScaled, 2 * Self.nameSize)), markSize: min(markScaled, 2 * Self.markSize)
         )
-        ZStack {
-            if let chart {
-                chartView(chart)
-                    .id(chart.now)
-                    .transition(cameraTransition)
-                // The names ride the same camera but swap in sequence (art-bar.md, 8): the old frame's are gone
-                // before the new frame's show, so a name never crosses one on its way out (art-gaps 17).
-                namesView(chart)
-                    .id(chart.now)
-                    .transition(namesTransition)
+        let sky = max(0, size.height - underlap)
+        ZStack(alignment: .top) {
+            // The sky, its stars and lines faded out over `skyFade` above the cue sheet. The fade stays where it is
+            // while the camera moves, so nothing of the sky reaches the cue sheet's type mid-move either.
+            ZStack {
+                if let chart {
+                    chartView(chart)
+                        .id(chart.now)
+                        .transition(cameraTransition)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .mask(alignment: .top) {
+                VStack(spacing: 0) {
+                    Color.white
+                    LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: min(Self.skyFade, sky))
+                    Color.clear.frame(height: size.height - sky)
+                }
+            }
+            // The names ride the same camera but swap in sequence (art-bar.md, 8): the old frame's are gone before
+            // the new frame's show, so a name never crosses one on its way out (art-gaps 17). They're not faded, and
+            // never drawn over the cue sheet.
+            ZStack {
+                if let chart {
+                    namesView(chart)
+                        .id(chart.now)
+                        .transition(namesTransition)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .mask(alignment: .top) {
+                Color.white.frame(height: sky)
             }
         }
         .frame(width: size.width, height: size.height)
         .clipped()
-        .mask(alignment: .top) {
-            VStack(spacing: 0) {
-                Color.white
-                LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 60)
-            }
-        }
         .onChange(of: input, initial: true) { _, input in
             let next = makeChart(input)
             let moved = chart != nil && chart?.now != next?.now
@@ -72,7 +96,7 @@ struct BoothMapBand: View {
 
     /// One hop separates the two frames: the incoming one moves in from where the next star was.
     private func cameraMove(insertion: Bool) -> AnyTransition {
-        let step = booth.lastMove == .forward ? 1.0 : -1.0
+        let step = booth.lastMove == .back ? -1.0 : 1.0
         let dx = size.width * 140 / 402 * step
         let dy = size.height * 54 / 270 * step
         return insertion ? .offset(x: dx, y: -dy) : .offset(x: -dx, y: dy)
@@ -265,7 +289,10 @@ struct BoothMapBand: View {
         scene.appear = Array(repeating: 1, count: count)
         scene.wheelness = Array(repeating: 0, count: count)
 
-        Self.placeNames(names, in: &scene, requestStops: requestStops, nameSize: input.nameSize, markSize: input.markSize)
+        Self.placeNames(
+            names, in: &scene, requestStops: requestStops, nameSize: input.nameSize, markSize: input.markSize,
+            underlap: input.underlap
+        )
 
         let hop = nextIndex.flatMap { next in
             StarMapGeometry.constellationCurve(
@@ -289,23 +316,32 @@ struct BoothMapBand: View {
     /// band's full-strength lines, and the options' quieter ones, each tested against the name as `NetworkLabels`
     /// tests a line against a word (`crosses`, 2pt round the name).
     ///
-    /// Now's name tries under its star, then under and to the trailing side, then over; Up Next's over its star,
-    /// then over and to the trailing side, then under. Each takes the first spot that crosses no line and no
-    /// other name or request mark and stays inside the band, clear of its last 12pt, over the cue sheet's type;
-    /// off the night's and the options' stars where one of the spots allows. A full fan of options can leave none
-    /// of the three clear (Now's lines reach out every way), so then the name takes the first spot clear of the
-    /// full-strength lines, and the quieter lines under it are knocked out 3pt round it, as the Wheel's lines are
-    /// round its codes; never the route or the planned hop, unless no spot is clear even of them.
+    /// Now's name has three spots: under its star, under and to the trailing side, and over; Up Next's has over,
+    /// over and to the trailing side, and under. A name takes only a spot clear of the route and the planned hop,
+    /// the other name and the request marks, inside the band and off its foot (its last 12pt, and all of it that
+    /// lies under the cue sheet). Of those it takes one that covers no star of the night or its options (a star's
+    /// core inside the name's lines), and of those the one that cuts the least of the options' quieter lines, ties
+    /// going in the order above (the art director's gate, 2026-12-02). When every such spot covers a star, the name
+    /// tries the same spots broken onto two lines, narrower; only when those cover one too does it go over a star.
+    /// A line a name does cut is knocked out 3pt round it, as the Wheel's lines are round its codes, the gold hop's
+    /// too. Only when no spot is clear of the route and the planned hop are they cut as well.
     ///
     /// A name is never smaller and never cut: one too wide for a line takes two, and one that won't go in two
-    /// isn't drawn (docs/design/map-larger-text.md). No star but the night's own is drawn under a name.
+    /// isn't drawn (docs/design/map-larger-text.md). The distant sample's dust is never drawn under a name; an
+    /// option's star is hidden only when every spot covers one.
     private static func placeNames(
         _ names: [(index: Int, title: String, below: Bool)], in scene: inout StarMapScene, requestStops: [Int],
-        nameSize: CGFloat, markSize: CGFloat
+        nameSize: CGFloat, markSize: CGFloat, underlap: CGFloat
     ) {
         let size = scene.size
         let points = scene.positions
         let radii = scene.looks.map { $0.magnitude.coreDiameter / 2 * scene.starScale }
+        /// Whether star `j`'s core lies in `r`.
+        func covers(_ r: MapRect, _ j: Int) -> Bool {
+            let x = min(max(points[j].x, r.minX), r.maxX), y = min(max(points[j].y, r.minY), r.maxY)
+            let dx = points[j].x - x, dy = points[j].y - y
+            return dx * dx + dy * dy < radii[j] * radii[j]
+        }
         // Every line the band draws, on screen, as the renderer draws it.
         func polyline(_ i: Int, _ j: Int) -> [MapPoint]? {
             StarMapGeometry.line(
@@ -327,7 +363,7 @@ struct BoothMapBand: View {
                 width: markSize * 1.4, height: markSize * 1.2
             )
         }
-        let bounds = MapRect(x: 4, y: 0, width: max(0, size.width - 8), height: max(0, size.height - 12))
+        let bounds = MapRect(x: 4, y: 0, width: max(0, size.width - 8), height: max(0, size.height - max(12, underlap)))
         let font = StarMapFont.systemFont(ofSize: nameSize, weight: .medium)
         func measure(_ string: String) -> Double {
             let w = NSAttributedString(string: string, attributes: [.font: font])
@@ -347,16 +383,22 @@ struct BoothMapBand: View {
             let room = max(0, 2 * min(p.x - 4, size.width - p.x - 4))
             guard let set = NetworkLabels.lines(name.title, width: min(190 * nameSize / Self.nameSize, room), measure: measure)
             else { continue }
-            let w = set.width
-            let h = ceil(Double(set.lines.count) * StarMapFont.lineHeight(font))
             // Over the star: its foot 14pt over the star's middle, or over the request mark when there's one.
             let overFoot = requestStops.contains(name.index) ? markLift(markSize) + markSize * 0.6 + 2 : 14
-            let under = NetworkLabels.Spot(rect: MapRect(x: p.x - w / 2, y: p.y + underGap, width: w, height: h), alignment: .center)
-            let over = NetworkLabels.Spot(rect: MapRect(x: p.x - w / 2, y: p.y - overFoot - h, width: w, height: h), alignment: .center)
-            func trailing(_ spot: NetworkLabels.Spot) -> NetworkLabels.Spot {
-                NetworkLabels.Spot(rect: MapRect(x: p.x, y: spot.rect.minY, width: w, height: h), alignment: .leading)
+            // A name's three spots, set as `lines`.
+            func spots(_ lines: NetworkLabels.NameLines) -> [(spot: NetworkLabels.Spot, lines: NetworkLabels.NameLines)] {
+                let w = lines.width, h = ceil(Double(lines.lines.count) * StarMapFont.lineHeight(font))
+                let under = NetworkLabels.Spot(rect: MapRect(x: p.x - w / 2, y: p.y + underGap, width: w, height: h), alignment: .center)
+                let over = NetworkLabels.Spot(rect: MapRect(x: p.x - w / 2, y: p.y - overFoot - h, width: w, height: h), alignment: .center)
+                func trailing(_ spot: NetworkLabels.Spot) -> NetworkLabels.Spot {
+                    NetworkLabels.Spot(rect: MapRect(x: p.x, y: spot.rect.minY, width: w, height: h), alignment: .leading)
+                }
+                return (name.below ? [under, trailing(under), over] : [over, trailing(over), under]).map { ($0, lines) }
             }
-            let spots = name.below ? [under, trailing(under), over] : [over, trailing(over), under]
+            // The same name broken onto two lines, narrower, for when every spot on one line covers a star.
+            let broken = set.lines.count == 1
+                ? NetworkLabels.lines(name.title, width: set.width - 1, measure: measure).flatMap { $0.lines.count == 2 ? $0 : nil }
+                : nil
 
             func inBounds(_ r: MapRect) -> Bool {
                 r.minX >= bounds.minX && r.maxX <= bounds.maxX && r.minY >= bounds.minY && r.maxY <= bounds.maxY
@@ -365,30 +407,40 @@ struct BoothMapBand: View {
                 let padded = r.outset(by: NetworkLabels.padding)
                 return !placed.contains { $0.overlaps(padded) } && !marks.contains { $0.overlaps(padded) }
             }
+            // A star a name covers: its core inside the name's own lines (one just over them is left alone).
             func clearOfStars(_ r: MapRect) -> Bool {
-                let padded = r.outset(by: NetworkLabels.padding)
-                return !stars.contains { j in
-                    guard j != name.index else { return false }
-                    let x = min(max(points[j].x, padded.minX), padded.maxX), y = min(max(points[j].y, padded.minY), padded.maxY)
-                    let dx = points[j].x - x, dy = points[j].y - y
-                    return dx * dx + dy * dy < radii[j] * radii[j]
-                }
+                !stars.contains { $0 != name.index && covers(r, $0) }
             }
+            // A line is tested against a name with its knockout round it, so a line the name is clear of is never cut.
             func crossesNone(_ lines: [[MapPoint]], _ r: MapRect) -> Bool {
-                !lines.contains { NetworkLabels.crosses($0, r.outset(by: 2)) }
+                !lines.contains { NetworkLabels.crosses($0, r.outset(by: knockout)) }
             }
-            // Best first: clear of every line, then (with the quieter lines knocked out) of the full-strength ones,
-            // then of the names alone; off the stars where there's a choice.
-            let tiers: [(MapRect) -> Bool] = [
-                { clearOfNames($0) && crossesNone(lit + quiet, $0) && clearOfStars($0) },
-                { clearOfNames($0) && crossesNone(lit + quiet, $0) },
-                { clearOfNames($0) && crossesNone(lit, $0) && clearOfStars($0) },
-                { clearOfNames($0) && crossesNone(lit, $0) },
-                { clearOfNames($0) },
-            ]
-            let spot = tiers.lazy.compactMap { tier in spots.first { inBounds($0.rect) && tier($0.rect) } }.first
-                ?? spots.first { inBounds($0.rect) }
-                ?? spots[0]
+            func cut(_ lines: [[MapPoint]], _ r: MapRect) -> Double {
+                let k = r.outset(by: knockout)
+                return lines.reduce(0) { $0 + length(of: $1, inside: k) }
+            }
+            typealias Candidate = (spot: NetworkLabels.Spot, lines: NetworkLabels.NameLines)
+            // The least line cut; a cut within a point of an earlier spot's is a tie, and the earlier spot keeps it.
+            func best(_ candidates: [Candidate], cutting lines: [[MapPoint]]) -> Candidate? {
+                var choice: (candidate: Candidate, cut: Double)?
+                for candidate in candidates {
+                    let length = cut(lines, candidate.spot.rect)
+                    if choice.map({ length < $0.cut - 1 }) ?? true { choice = (candidate, length) }
+                }
+                return choice?.candidate
+            }
+            func usable(_ candidates: [Candidate]) -> [Candidate] {
+                candidates.filter { inBounds($0.spot.rect) && clearOfNames($0.spot.rect) && crossesNone(lit, $0.spot.rect) }
+            }
+            let oneLine = spots(set), twoLines = broken.map(spots) ?? []
+            // Off the stars on one line; else broken onto two lines, off them; only then over a star.
+            let chosen = best(usable(oneLine).filter { clearOfStars($0.spot.rect) }, cutting: quiet)
+                ?? best(usable(twoLines).filter { clearOfStars($0.spot.rect) }, cutting: quiet)
+                ?? best(usable(oneLine), cutting: quiet)
+                ?? best(oneLine.filter { inBounds($0.spot.rect) && clearOfNames($0.spot.rect) }, cutting: lit + quiet)
+                ?? oneLine.first { inBounds($0.spot.rect) }
+                ?? oneLine[0]
+            let spot = chosen.spot
             placed.append(spot.rect)
             if !crossesNone(lit + quiet, spot.rect) {
                 let r = spot.rect.outset(by: knockout)
@@ -398,21 +450,49 @@ struct BoothMapBand: View {
                 index: name.index,
                 spot: LabelSpot(
                     offset: CGPoint(x: spot.rect.minX - p.x, y: spot.rect.minY - p.y),
-                    size: CGSize(width: w, height: h), alignment: spot.alignment, text: set.lines.joined(separator: "\n")
+                    size: CGSize(width: spot.rect.width, height: spot.rect.height), alignment: spot.alignment,
+                    text: chosen.lines.lines.joined(separator: "\n")
                 ),
                 alpha: 1
             ))
         }
         scene.lineKnockouts = knockouts
         // A dot under a name reads as part of it (the distant star at the start of "Paper Lanterns"): no star a name
-        // sits on is drawn but the night's own and the named ones. An option's is covered only when no spot near Now
-        // was off it (a full fan at the largest sizes), and its line is already knocked out there.
+        // sits on is drawn but the night's own and the named ones. An option's is covered only when every spot
+        // covers one, and its line is already knocked out there.
         let named = Set(names.map(\.index)), route = Set(scene.route)
         for j in scene.looks.indices where !named.contains(j) && !route.contains(j) && j < scene.starAlpha.count {
-            let r = radii[j] + 1
-            let dot = MapRect(x: points[j].x - r, y: points[j].y - r, width: 2 * r, height: 2 * r)
-            if placed.contains(where: { $0.outset(by: 2).overlaps(dot) }) { scene.starAlpha[j] = 0 }
+            if scene.looks[j].links == 0 {
+                let r = radii[j] + 1
+                let dot = MapRect(x: points[j].x - r, y: points[j].y - r, width: 2 * r, height: 2 * r)
+                if placed.contains(where: { $0.outset(by: 2).overlaps(dot) }) { scene.starAlpha[j] = 0 }
+            } else if placed.contains(where: { covers($0, j) }) {
+                scene.starAlpha[j] = 0
+            }
         }
+    }
+}
+
+extension BoothMapBand {
+    /// How much of a polyline lies inside a rect (Liang and Barsky's clip, a segment at a time).
+    fileprivate static func length(of points: [MapPoint], inside r: MapRect) -> Double {
+        var total = 0.0
+        for k in points.indices.dropFirst() {
+            let a = points[k - 1], b = points[k]
+            let dx = b.x - a.x, dy = b.y - a.y
+            var t0 = 0.0, t1 = 1.0, outside = false
+            for (p, q) in [(-dx, a.x - r.minX), (dx, r.maxX - a.x), (-dy, a.y - r.minY), (dy, r.maxY - a.y)] {
+                if p == 0 {
+                    if q < 0 { outside = true }
+                } else if p < 0 {
+                    t0 = max(t0, q / p)
+                } else {
+                    t1 = min(t1, q / p)
+                }
+            }
+            if !outside, t1 > t0 { total += (t1 - t0) * (dx * dx + dy * dy).squareRoot() }
+        }
+        return total
     }
 }
 
