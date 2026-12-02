@@ -49,6 +49,7 @@ PlansScreenTests           240   300
 PlaybackTests              100   200
 ReviewShotsTests            40     5
 ProGateTests               120   240
+SampleSkyTests              45    90
 SetEditRowTests              60    30
 ShareCardTests               45    90
 ShowOnMapTests             345   300
