@@ -3,7 +3,8 @@
 round the disc by its key, every documented transition a line, and the famous set lit as the route through it. One
 still frame, rendered by Tools/video/blender/sky.py, which reads this in place of flight.py's flight.
 
-    /usr/bin/python3 Tools/promo/sets/set_sky.py <set folder> [out dir]
+    /usr/bin/python3 Tools/promo/sets/set_sky.py <set folder> [out dir] [--app=<layout.json>]
+        --app: the app's own Links layout (Tools/promo/sets/layout's set-layout), flat lines, as the Star Map draws it
         -> <out>/flight.json (sky.py's --flight) and <out>/stars.json (every star where the camera sees it, for names)
 
     B="$HOME/Library/Application Support/Steam/steamapps/common/Blender/Blender.app/Contents/MacOS/Blender"
@@ -39,6 +40,14 @@ ELEV = math.radians(34)     # how steeply the camera looks down on the disc
 # disc; the famous set's hops rise over it as the app's hop does, brighter and thicker. f/6 keeps the route sharp.
 LOOK = dict(glowbase=0.4, glowhot=1.6, haloglow=0.14, routelift=0.28, maplift=0.0, mapline=0.9, maplw=0.003,
             routeline=9.0, routelw=0.007, fstop=6.0)
+# The app's own map (Nick, 2026-12-02: "a jazzed up version of the star map from the app/video, rather than something
+# so different"): the crate where the Star Map's Links view charts it (Tools/promo/sets/layout, the app's
+# NetworkLayout), its lines flat and curved on the sky as the app draws them, the set lit as the app lights a route,
+# and the video's gas, dust and bloom round it, the camera tilted a little off straight down for depth.
+APP_LOOK = dict(glowbase=0.4, glowhot=1.6, haloglow=0.14, routelift=0.0, maplift=0.0, mapline=1.6, maplw=0.004,
+                routeline=10.0, routelw=0.008, fstop=3.2, starsize=1.6, halosize=1.5, coreglow=0.6, coredens=0.08)
+APP_ELEV = math.radians(64)   # 26 degrees off straight down
+APP_SPAN = 17.0               # the chart's widest side, in the galaxy's units (the disc is 24 across)
 
 
 def camelot(key):
@@ -67,6 +76,24 @@ def crest_r(th, target=7.0, lo=3.6, hi=11.0):
         if lo <= r <= hi and (best is None or abs(r - target) < abs(best - target)):
             best = r
     return best if best is not None else target
+
+
+def place_app(tracks, layout, rng):
+    """Each track where the app's Links view puts it, scaled into the disc and centred; the app's y runs down."""
+    P = layout["positions"]
+    xs = [v[0] for v in P.values()]
+    ys = [v[1] for v in P.values()]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    k = APP_SPAN / max(max(xs) - min(xs), max(ys) - min(ys), 1.0)
+    out = []
+    for t in tracks:
+        v = P.get(t["id"])
+        if v is None:        # not charted (no transition): the core's haze, as the keyless ones
+            a = rng.uniform(0, 2 * math.pi)
+            out.append(np.array([0.6 * math.cos(a), 0.6 * math.sin(a), 0.0]))
+        else:
+            out.append(np.array([(v[0] - cx) * k, -(v[1] - cy) * k, rng.normal(0, 0.03)]))
+    return out
 
 
 def place(tracks, rng):
@@ -152,6 +179,30 @@ def frame_camera(route_p, all_p):
     raise SystemExit("no distance frames the route")
 
 
+def frame_app(all_p):
+    """The app's way up: the camera south of the chart's middle, looking north and down at APP_ELEV, so the chart reads
+    as the Star Map shows it, tilted back a little. The nearest distance where every star sits inside the margin, the
+    look tilted so the chart is centred top to bottom."""
+    c = (all_p.min(axis=0) + all_p.max(axis=0)) / 2
+    c[2] = 0.0
+    margin = 0.08
+    k = (RES[1] / 2) / math.tan(math.radians(VFOV) / 2)
+    for dist in np.arange(8.0, 60.0, 0.25):
+        eye = c + np.array([0.0, -dist * math.cos(ELEV), dist * math.sin(ELEV)])
+        f, u, right = look_at(eye, c)
+        for _ in range(4):
+            ys = [q[1] for q in (project(p, eye, f, u, right) for p in all_p) if q is not None]
+            off = (min(ys) + max(ys)) / 2 - RES[1] / 2
+            a = -math.atan(off / k)
+            f = f * math.cos(a) + u * math.sin(a)
+            f /= np.linalg.norm(f)
+            u = np.cross(right, f)
+        qs = [project(p, eye, f, u, right) for p in all_p]
+        if all(q is not None and RES[0] * margin < q[0] < RES[0] * (1 - margin) and RES[1] * margin < q[1] < RES[1] * (1 - margin) for q in qs):
+            return eye, eye + f * float(np.linalg.norm(c - eye)), f, u, right, dist
+    raise SystemExit("no distance frames the chart")
+
+
 def dust(n=26000):
     """flight.py's dust without its flight's corridor (a still has no camera path to keep clear)."""
     rng = np.random.default_rng(20261202)
@@ -168,7 +219,7 @@ def dust(n=26000):
     return out
 
 
-def main(folder, out):
+def main(folder, out, app_layout=None):
     lib = json.load(open(os.path.join(folder, "Starhop Demo.segue.json")))
     tracks = []
     for t in lib["tracks"]:
@@ -183,7 +234,12 @@ def main(folder, out):
         if not route or route[-1] != i:
             route.append(i)
     rng = np.random.default_rng(20261202)
-    pos = place(tracks, rng)
+    global LOOK, ELEV
+    if app_layout:
+        LOOK, ELEV = APP_LOOK, APP_ELEV
+        pos = place_app(tracks, json.load(open(app_layout)), rng)
+    else:
+        pos = place(tracks, rng)
     on_route = set(route)
     stars = []
     for i, t in enumerate(tracks):
@@ -206,7 +262,7 @@ def main(folder, out):
     for a, b in zip(route, route[1:]):
         lines.append(dict(a=a, b=b, on=-10.0, dur=0.5, kind="route"))
     P = np.array([s["p"] for s in stars])
-    eye, target, f, u, right, dist = frame_camera(P[route], P)
+    eye, target, f, u, right, dist = frame_app(P) if app_layout else frame_camera(P[route], P)
     focus = float(np.linalg.norm(target - eye))
     cam = dict(t=0.0, pos=[float(v) for v in eye], f=[float(v) for v in f], up=[float(v) for v in u], fov=VFOV,
                focus=round(focus, 4), soft=0.0)
@@ -227,8 +283,27 @@ def main(folder, out):
         seen.append(dict(i=i, name=s["name"], key=s["key"], route=route.index(i) if i in on_route else None,
                          x=None if q is None else round(q[0], 1), y=None if q is None else round(q[1], 1),
                          depth=None if q is None else round(q[2], 3)))
+    # Every line as the camera sees it, in the still's pixels, the same curve sky.py draws (bezier_pts: bent to the
+    # side by 0.12 of its length for the crate's, 0.06 for the route's, lifted by the look's lift), so the names can
+    # keep off them exactly; brightness alone misses a thin line.
+    paths = []
+    for l in lines:
+        a, b = np.array(stars[l["a"]]["p"]), np.array(stars[l["b"]]["p"])
+        d = b - a
+        L = float(np.linalg.norm(d))
+        side = np.cross(d, [0, 0, 1.0])
+        side = side / max(np.linalg.norm(side), 1e-9)
+        bend = 0.12 if l["kind"] == "map" else 0.06
+        lift = LOOK["maplift"] if l["kind"] == "map" else LOOK["routelift"]
+        c = (a + b) / 2 + side * L * bend + np.array([0, 0, lift * L])
+        pts = []
+        for t in np.linspace(0, 1, 48):
+            q = project((1 - t) ** 2 * a + 2 * (1 - t) * t * c + t ** 2 * b, eye, f, u, right)
+            if q is not None:
+                pts.append([round(q[0], 1), round(q[1], 1)])
+        paths.append(dict(kind=l["kind"], pts=pts))
     with open(os.path.join(out, "stars.json"), "w") as fh:
-        json.dump(dict(res=RES, route=route, stars=seen), fh, indent=1)
+        json.dump(dict(res=RES, route=route, stars=seen, lines=paths), fh, indent=1)
     keyless = sum(1 for t in tracks if not t["code"])
     print(f"{len(stars)} stars ({keyless} keyless), {len(lines)} lines, route of {len(route)}; camera {dist:.1f} out, "
           f"focus {focus:.1f}: {out}")
@@ -237,6 +312,8 @@ def main(folder, out):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    folder = sys.argv[1]
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "build", "promo", "sets", os.path.basename(folder.rstrip("/")))
-    main(folder, out)
+    argv = [a for a in sys.argv[1:] if not a.startswith("--app=")]
+    app = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--app=")), None)
+    folder = argv[0]
+    out = argv[1] if len(argv) > 1 else os.path.join(ROOT, "build", "promo", "sets", os.path.basename(folder.rstrip("/")))
+    main(folder, out, app)
