@@ -113,7 +113,9 @@ public struct SongRepository: Sendable {
     /// Live songs the preview analyzer has something to add to (`Song.wantsPreviewAnalysis`), oldest first,
     /// so a library fills in the order it came in.
     public static func wantingPreviewAnalysis(_ db: Database, versions: AnalyzerVersions) throws -> [Song] {
-        try wantingPreviewAnalysisRequest(versions: versions).fetchAll(db)
+        // The sample sky's songs don't exist: the analyzer never goes looking for their previews.
+        guard !db.isSampleSky else { return [] }
+        return try wantingPreviewAnalysisRequest(versions: versions).fetchAll(db)
             .map(\.song).filter { $0.wantsPreviewAnalysis(versions) }
     }
 
@@ -324,6 +326,8 @@ public struct SongRepository: Sendable {
     /// preview, artwork or a real catalog ID, with a catalog ID or an Apple Music origin to go on. Oldest
     /// first, so a library fills in the order it came in.
     public static func wantingCatalogDetails(_ db: Database) throws -> [Song] {
+        // The sample sky's songs don't exist: the catalog is never asked about them.
+        guard !db.isSampleSky else { return [] }
         let previewURL = Column("previewURL"), artworkURL = Column("artworkURL"), appleMusicId = Column("appleMusicId")
         let lacking = previewURL == nil || previewURL == ""
             || artworkURL == nil || !artworkURL.like("http%")

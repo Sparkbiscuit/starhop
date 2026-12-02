@@ -133,6 +133,18 @@
         }
       }
     },
+    "about.plan.freeOver" : {
+      "comment" : "About, under the version, on the free plan with more transitions saved than it allows (a lapsed subscriber): the count, then the free plan's limit (\"Free plan, 53 transitions (free saves up to 20).\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free plan, %1$lld transitions (free saves up to %2$lld)."
+          }
+        }
+      }
+    },
     "about.plan.lapsed" : {
       "comment" : "About, under the version: Starhop Pro ended on that day, and nothing was taken away (\"Pro ended Nov 20. Everything you made stays.\"). See Plans follows it.",
       "extractionState" : "manual",
@@ -6474,25 +6486,13 @@
       }
     },
     "pairCard.share" : {
-      "comment" : "Try Next row's context menu: shares the pair as a picture. The Mac's Transition menu has it with an ellipsis (pairCard.shareMenu).",
+      "comment" : "Try Next row's context menu and the Mac's Transition menu (a submenu of share services there, so no ellipsis): shares the pair as a picture.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share as Image"
-          }
-        }
-      }
-    },
-    "pairCard.shareMenu" : {
-      "comment" : "The Mac's Transition menu: shares the selected transition as a picture. pairCard.share with an ellipsis.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share as Image…"
           }
         }
       }
@@ -7967,6 +7967,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To"
+          }
+        }
+      }
+    },
+    "sample.explore" : {
+      "comment" : "Onboarding's page 4 and the empty Star Map's welcome: open a sample library to try Starhop first.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore a Sample Sky"
+          }
+        }
+      }
+    },
+    "sample.explore.line" : {
+      "comment" : "Under Explore a Sample Sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "44 made-up songs, to try everything first."
+          }
+        }
+      }
+    },
+    "sample.leave" : {
+      "comment" : "The roots' … menu and the Mac's File menu: back to the empty Star Map.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave the Sample"
+          }
+        }
+      }
+    },
+    "sample.subtitle" : {
+      "comment" : "Every root's subtitle while the sample shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample sky"
+          }
+        }
+      }
+    },
+    "sample.useMine" : {
+      "comment" : "The roots' toolbar while the sample shows: opens Add Songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use My Songs"
           }
         }
       }

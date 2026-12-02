@@ -22,7 +22,7 @@ import UIKit
 /// - **Go:** Back ⌘[ and Forward ⌘] (One Song's songs), Go to Song… ⌘K.
 /// - **Song:** Play Preview Space, Show in Star Map ⌘L, Find a Path… ⌥⌘P, Open in Apple Music, Add Next… N,
 ///   Add Before… ⇧N, Add to Set ▸ (New Set, then every set and chain).
-/// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Share as Image… (the Mac),
+/// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Favorite or Unfavorite, Share as Image (the Mac; a submenu of share services, so no ellipsis),
 ///   Delete Transition ⌘⌫, for the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
 /// - **Set:** Add Songs…, Move Up ⌥⌘↑, Move Down ⌥⌘↓, Remove from Set, Rename, Duplicate, Delete Set, on a
 ///   set page (`AppModel.currentSetID`); Move and Remove need a selected song.
@@ -41,6 +41,8 @@ struct StarhopCommands: Commands {
     let fileReading: FullTrackQueue
     /// Starhop Pro, for View ▸ Booth when no main window is key (`openBooth`).
     let pro: ProStore
+    /// The sample sky: File ▸ Leave the Sample while it shows, and no Back Up Library (nothing shares from it).
+    let sampleSky: SampleSky
 
     @FocusedValue(AppModel.self) private var app
     @FocusedValue(LibraryActions.self) private var actions
@@ -142,7 +144,7 @@ struct StarhopCommands: Commands {
             // menu only: iPad has About's row.
             if GiftOffer.isAvailable() {
                 GiftShareLink {
-                    Text(verbatim: String(localized: .giftTitle) + "…")
+                    Text(.giftTitle)
                 }
             }
             #endif
@@ -241,12 +243,24 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: [.command, .shift, .option])
             .disabled(!canEdit)
+            // Leave the Sample (docs/design/sample-sky.md, How it goes): at once, back to the empty Star Map.
+            if sampleSky.isShowing {
+                Divider()
+                Button {
+                    sampleSky.leave()
+                } label: {
+                    Text(.sampleLeave)
+                }
+            }
         }
         #if os(macOS)
         CommandGroup(after: .newItem) {
-            Divider()
-            BackupShareLink()
-                .environment(library) // menus don't inherit the window's environment
+            // Not while the sample shows: a sample is never sent anywhere as someone's own.
+            if !sampleSky.isShowing {
+                Divider()
+                BackupShareLink()
+                    .environment(library) // menus don't inherit the window's environment
+            }
         }
         #endif
 
@@ -551,17 +565,17 @@ struct StarhopCommands: Commands {
     }
 
     #if os(macOS)
-    /// Share as Image… (docs/design/pair-card.md, 3): the pair card for the transition, free. A menu can't wait
+    /// Share as Image (docs/design/pair-card.md, 3; a ShareLink in a menu draws as a submenu, so no ellipsis): the pair card for the transition, free. A menu can't wait
     /// for a sky, so it renders when the share sheet asks for the file.
     @ViewBuilder
     private func shareAsImage(_ transition: StarhopCore.Transition?) -> some View {
         if let transition, let card = PairCard.make(transition, in: library) {
             let file = PairCardFile(card: card, library: library, locale: .current)
             ShareLink(item: file, message: file.message, preview: file.preview) {
-                Text(.pairCardShareMenu)
+                Text(.pairCardShare)
             }
         } else {
-            Button {} label: { Text(.pairCardShareMenu) }
+            Button {} label: { Text(.pairCardShare) }
                 .disabled(true)
         }
     }

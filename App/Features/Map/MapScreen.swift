@@ -27,6 +27,8 @@ import UIKit
 struct MapScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    /// The sample sky shows: "Sample sky" under the title, Use My Songs in the bar, Leave the Sample in More.
+    @Environment(\.isSampleSky) private var isSampleSky
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
@@ -228,7 +230,7 @@ struct MapScreen: View {
         #else
         .mapWindowToolbar()
         #endif
-        .modifier(MapTitle(isCompact: app.isCompact, subtitle: shownTitle.subtitle, hidesTitle: !shownTitle.title))
+        .modifier(MapTitle(isCompact: app.isCompact, isSample: isSampleSky, subtitle: shownTitle.subtitle, hidesTitle: !shownTitle.title))
         .toolbar { toolbar }
         .sheet(isPresented: compactGoToSong) {
             GoToSongView(style: .sheet, onPick: goTo)
@@ -527,8 +529,10 @@ struct MapScreen: View {
         return focusSong?.display.title ?? String(localized: .sectionMap)
     }
 
-    /// iPad and the Mac: the focus song's artists under its title, or the Network's counts.
+    /// iPad and the Mac: the focus song's artists under its title, or the Network's counts. In the sample sky, on
+    /// every device, "Sample sky" in their place.
     private var subtitle: String? {
+        if isSampleSky { return String(localized: .sampleSubtitle) }
         if app.isCompact { return nil }
         return mode == .network ? networkCounts : focusSong?.display.artists
     }
@@ -540,7 +544,8 @@ struct MapScreen: View {
         guard !app.isCompact, !viewport.isEmpty else { return (true, subtitle) }
         let room = MapToolbarRoom.starMapTitleRoom(
             barWidth: toolbarWidth, hasHistory: mode == .tree,
-            viewTitles: MapViewKind.allCases.map { String(localized: $0.title) }
+            viewTitles: MapViewKind.allCases.map { String(localized: $0.title) },
+            trailingWord: isSampleSky ? String(localized: .sampleUseMine) : nil
         )
         guard MapToolbarRoom.fits(title: navigationTitle, in: room) else { return (false, nil) }
         return (true, subtitle.flatMap { MapToolbarRoom.fits($0, in: room) ? $0 : nil })
@@ -660,6 +665,13 @@ struct MapScreen: View {
                 AddButton()
                     .goldToolbarTint()
             }
+            // In the sample sky, its one gold word first.
+            if isSampleSky {
+                ToolbarItem(placement: .primaryAction) {
+                    SampleUseMineButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             // Trailing: Go to Song, then More. The title, "Star Map", is the bar's own.
             // Each item takes the tint itself: on the grouped capsule a tint on the group drew both glyphs
             // white, unlike every other bar (audit 2026-11-18 night).
@@ -689,6 +701,13 @@ struct MapScreen: View {
                 StarMapViewControl(view: viewBinding, inToolbar: true)
             }
             .sharedBackgroundVisibility(.hidden)
+            // In the sample sky, its one gold word before the glyphs.
+            if isSampleSky {
+                ToolbarItem(placement: .primaryAction) {
+                    SampleUseMineButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             // More is the place's own button, alone; then Add, Search and the inspector, in the order every
             // place keeps (navigation.md, the toolbar).
             ToolbarItem(placement: .primaryAction) {
@@ -825,6 +844,10 @@ struct MapScreen: View {
             Divider()
             fitButton
         }
+        if isSampleSky {
+            Divider()
+            SampleLeaveButton()
+        }
     }
 
     /// Show Unlinked Songs: the sky's All Songs, as a checked item.
@@ -916,15 +939,18 @@ extension View {
 /// has neither: its bar shows the plain title, "Star Map".
 private struct MapTitle: ViewModifier {
     let isCompact: Bool
+    /// The sample sky: its subtitle in ink2, on iPhone too.
+    let isSample: Bool
     let subtitle: String?
     let hidesTitle: Bool
 
     func body(content: Content) -> some View {
         if isCompact {
             content
+                .sampleSkySubtitle(isSample)
         } else {
             content
-                .navigationSubtitle(Text(verbatim: subtitle ?? ""))
+                .navigationSubtitle(isSample && subtitle != nil ? Text(.sampleSubtitle).foregroundStyle(Color.ink2) : Text(verbatim: subtitle ?? ""))
                 .toolbar(removing: hidesTitle ? .title : nil)
         }
     }

@@ -866,6 +866,7 @@ tapTempo.useTempo
 library.unread.subtitle
 library.unread.showAll
 about.plan.free
+about.plan.freeOver
 about.plan.renews
 about.plan.ends
 about.plan.lifetime
@@ -930,5 +931,11 @@ pairCard.message
 pairCard.name
 pairCard.proven
 pairCard.share
-pairCard.shareMenu
 pairCard.title
+
+# The sample sky (docs/design/sample-sky.md, Words), the art director's words, 2026-12-01.
+sample.explore
+sample.explore.line
+sample.subtitle
+sample.useMine
+sample.leave

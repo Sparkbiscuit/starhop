@@ -266,6 +266,8 @@ public final class FullTrackQueue {
     /// song and is let go. An import's files get their bookmarks made and kept now, off the main actor, so a
     /// file not read before the app quits is read on the next launch.
     public func enqueue(_ jobs: [Job], into database: StarhopDatabase, first: Bool = false) {
+        // The sample sky has no files, and nothing is read into it.
+        guard !database.isSampleSky else { return }
         self.database = database
         // A new run counts from nothing.
         if !isBusy {
@@ -341,6 +343,7 @@ public final class FullTrackQueue {
     /// Loads this device's files, so each song's state shows at once. Rows the queue has written since
     /// launch are newer and stay.
     public func loadFiles(from database: StarhopDatabase) async {
+        guard !database.isSampleSky else { return }
         self.database = database
         let rows = await Self.allFiles(database)
         merge(rows, .loaded)
@@ -349,6 +352,7 @@ public final class FullTrackQueue {
     /// Reads every row again, over what the queue has: for rows written behind its back (the debug
     /// harness's states).
     public func reloadFiles(from database: StarhopDatabase) async {
+        guard !database.isSampleSky else { return }
         self.database = database
         let rows = await Self.allFiles(database)
         merge(rows, .replaced)
@@ -359,6 +363,7 @@ public final class FullTrackQueue {
     /// reading (`LocalFileRepository.launchWork`). Once at launch, after the library opens; again later
     /// only to look for files that were missing. Quiet: no alert, whatever it finds.
     public func checkFiles(in database: StarhopDatabase) async {
+        guard !database.isSampleSky else { return }
         self.database = database
         let found = await Self.check(database: database, versions: versions, bookmarks: bookmarks, skipping: pendingFingerprints)
         merge(found.files, .sighting)
@@ -430,7 +435,7 @@ public final class FullTrackQueue {
     /// can't be found now takes that state instead. Tried once per call.
     public func readAgain(_ song: Song, in database: StarhopDatabase) {
         let rows = files(of: song).filter { $0.state == .damaged && $0.bookmark != nil && !pendingFingerprints.contains($0.fingerprint) }
-        guard !rows.isEmpty else { return }
+        guard !rows.isEmpty, !database.isSampleSky else { return }
         self.database = database
         let isQuiet = song.effectiveBPM != nil && song.effectiveKey != nil
         let items = rows.map { LocalFileRepository.LaunchItem(file: $0, wantsRead: true, isQuiet: isQuiet) }
@@ -452,7 +457,7 @@ public final class FullTrackQueue {
         let prefix = SongID.Scheme.file.prefix
         guard let fingerprint = row?.fingerprint ?? song.refs.fileFingerprint
             ?? (song.id.hasPrefix(prefix) ? String(song.id.dropFirst(prefix.count)) : nil),
-            !pendingFingerprints.contains(fingerprint) else { return }
+            !pendingFingerprints.contains(fingerprint), !database.isSampleSky else { return }
         self.database = database
         let file = ScopedFile(url)
         let job = Job(.held(file), fingerprint: fingerprint, songID: song.id,

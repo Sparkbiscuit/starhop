@@ -113,7 +113,8 @@ final class SyncModel {
     /// Starts the engine once the library is open. Every window's first appearance calls it; only the first
     /// call does anything. A library that didn't open is tried again when the app next comes to the front.
     func start(library: LibraryModel) async {
-        guard isEnabled, engine == nil, !isStarting, !startFailed else { return }
+        // Never the sample sky's library (App/Sample/SampleSky.swift); its database refuses sync besides.
+        guard isEnabled, engine == nil, !isStarting, !startFailed, !library.isSample else { return }
         isStarting = true
         defer { isStarting = false }
         await library.open()

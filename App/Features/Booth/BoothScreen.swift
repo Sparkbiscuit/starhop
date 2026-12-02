@@ -128,6 +128,8 @@ struct BoothScreen: View {
                 .presentsPlans()
                 .presentationDetents([.large])
                 .presentationSizing(.form)
+                // On the sample sky, a Jot is their own: Apple Music's songs, into their library.
+                .sampleSkyHome()
         }
         .onChange(of: app?.jotRequest) { _, request in
             guard request != nil, hasBoothSheet else { return }

@@ -114,8 +114,15 @@ final class LibraryModel {
     @ObservationIgnored private var observations: [Task<Void, Never>] = []
     @ObservationIgnored private var opening: Task<Void, Never>?
 
-    /// A model over a database that's already open, for previews and tests.
+    /// The sample sky's library (App/Sample/SampleSky.swift), as its database says (`SampleSkyLibrary`): in
+    /// memory, never the person's. Nothing that works on the person's library (sync, the analyzer, the backfill,
+    /// the whole-file reading, Spotlight, the widgets, the Live Activity) is ever given it, and each of them
+    /// refuses it if it is.
+    let isSample: Bool
+
+    /// A model over a database that's already open: previews, tests, onboarding's sky and the sample sky.
     init(database: StarhopDatabase? = nil) {
+        isSample = database?.isSampleSky ?? false
         if let database {
             self.database = database
             observe(database)
@@ -148,6 +155,8 @@ final class LibraryModel {
 
     /// Opens the database once; later calls wait for the first.
     func open() async {
+        // The sample's database is its own and already open: it never opens the person's, whatever happens.
+        if isSample { return }
         if database != nil, phase != .failed { return }
         if let opening {
             await opening.value
@@ -161,7 +170,7 @@ final class LibraryModel {
 
     /// Try Again after a failure.
     func reopen() {
-        guard phase == .failed else { return }
+        guard phase == .failed, !isSample else { return }
         database = nil
         Task { await open() }
     }

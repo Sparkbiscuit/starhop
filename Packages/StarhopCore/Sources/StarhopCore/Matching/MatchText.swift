@@ -20,6 +20,9 @@ enum MatchText {
         return TextNormalizer.normalizeKeepingLetters(text)
     }
 
+    /// How many texts `normalize` remembers now, for the timing harness.
+    static var rememberedCount: Int { normalized.count }
+
     /// The normalized text's words.
     static func tokens(_ text: String) -> [String] {
         normalize(text).split(separator: " ").map(String.init)

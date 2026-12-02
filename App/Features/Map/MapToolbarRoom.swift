@@ -72,13 +72,15 @@ enum MapToolbarRoom {
     /// push it toward the title, which is what cut "Star Map" to "S" in an iPad's narrow detail (usability-2
     /// gate, 1). So the room is the smaller of the centred and the pushed cases, and on iPad it keeps room for
     /// the leading Show Sidebar button, which shows whenever the sidebar is hidden.
-    static func starMapTitleRoom(barWidth: CGFloat, hasHistory: Bool, viewTitles: [String]) -> CGFloat {
+    /// - Parameter trailingWord: a word among the trailing items (the sample sky's Use My Songs), which takes room.
+    static func starMapTitleRoom(barWidth: CGFloat, hasHistory: Bool, viewTitles: [String], trailingWord: String? = nil) -> CGFloat {
         let control = viewTitles.reduce(0) { $0 + width($1, font: itemFont) + segmentPadding }
         let history = hasHistory ? backForward + gap : 0
+        let word = trailingWord.map { width($0, font: itemFont) + gap } ?? 0
         // Centred, as measured on the 11-inch iPad's shots.
         let centred = barWidth / 2 - control / 2 - ends - history - gap
         // Pushed: everything else in the bar taken out, which only bites when the bar is narrow.
-        let pushed = barWidth - trailingItems - gap - control - gap - (ends + sidebarButton + history)
+        let pushed = barWidth - trailingItems - word - gap - control - gap - (ends + sidebarButton + history)
         return min(centred, pushed)
     }
 

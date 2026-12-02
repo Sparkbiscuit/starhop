@@ -67,7 +67,8 @@ final class BoothLiveActivity {
     /// Starts watching the night. Calling it again does nothing. The app starts it as it launches, window or
     /// not, so a launch in the background for a press on the island keeps the activity in step too.
     func start() {
-        guard watching == nil else { return }
+        // Never the sample sky's Booth (App/Sample/SampleSky.swift): only the person's is ever given here.
+        guard watching == nil, !booth.library.isSample else { return }
         let booth = booth
         watching = Task { @MainActor [weak self] in
             let snapshots = Observations { @MainActor in BoothLiveActivity.snapshot(of: booth) }

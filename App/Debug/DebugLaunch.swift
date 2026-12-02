@@ -16,6 +16,9 @@ import SwiftUI
 ///   tests with. `-StarhopReset` then clears only the scratch database.
 /// - `-StarhopReset YES`: start from an empty database, with the default Library sort and the iPad's
 ///   sidebar as a first launch has it (showing). `-sidebarVisibility hidden` starts it hidden instead.
+/// - `-StarhopSample YES`: open straight into the sample sky (App/Sample/SampleSky.swift), for the art director's
+///   shots. It shows over an empty library, so pair it with `-StarhopReset YES` (and `-StarhopScratch YES` on the
+///   Mac); over a library with songs it goes again at once, as their own songs make it go.
 /// - `-StarhopReanalyze YES`: estimate BPM, key and energy again from every song's preview, whatever the
 ///   analyzer version that made them (read by `PreviewAnalysisQueue`). The source ladder still holds, so
 ///   values from djay, tags or the user stay.
@@ -235,6 +238,8 @@ enum DebugLaunch {
             // second launch without the reset reads whether it was done (OnboardingTests).
             UserDefaults.standard.removeObject(forKey: OnboardingState.doneKey)
             UserDefaults.standard.removeObject(forKey: OnboardingState.plansPendingKey)
+            // No sample sky left showing from a run before (`-StarhopSample` opens one again).
+            UserDefaults.standard.removeObject(forKey: SampleSkyMemory.key)
         }
         #if os(macOS)
         WindowSnapshot.scheduleIfRequested()

@@ -97,7 +97,8 @@ struct MapEmptyState: View {
                 .foregroundStyle(.ink2)
         } actions: {
             VStack(spacing: 0) {
-                AddChoices()
+                // The ways in, and last, Explore a Sample Sky (docs/design/sample-sky.md).
+                AddChoices(offersSample: true)
                     .padding(.top, 6)
                 EmptyStateDropLine()
             }
@@ -242,8 +243,12 @@ struct DelayedProgressView: View {
 /// by space, the same rows as onboarding's page 4. Add Songs lists them, and so do the Map's and the
 /// Library's empty states, so the ways in look the same everywhere.
 struct AddChoices: View {
+    /// The empty Star Map's welcome: Explore a Sample Sky last (never in Add Songs or the empty Library).
+    var offersSample = false
+
     @Environment(AppModel.self) private var app
     @Environment(ImportModel.self) private var importer
+    @Environment(SampleSky.self) private var sampleSky: SampleSky?
 
     /// The column's width: 420pt at the default size, growing with the text up to the room there is.
     @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 420
@@ -251,7 +256,7 @@ struct AddChoices: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(OnboardingWayIn.available, id: \.self) { way in
+            ForEach(offersSample ? OnboardingWayIn.withSample : OnboardingWayIn.available, id: \.self) { way in
                 WayInRow(
                     way: way,
                     identifier: "empty.\(way.rawValue)",
@@ -283,6 +288,8 @@ struct AddChoices: View {
             #if os(macOS)
             importer.importFromDjay()
             #endif
+        case .sample:
+            sampleSky?.explore()
         }
     }
 }
