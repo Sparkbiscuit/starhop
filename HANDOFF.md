@@ -58,10 +58,13 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
   - **Open, on ipad13 only:** `testTheInspectorUprightPutsTheSidebarAway` doesn't hold on 27.2. Launched into the Library with `-StarhopSearch Wasted`, the inspector already shows the song, so the sidebar starts away. It's the test's setup, not the sidebar button. Also on 27.2: a Library row's VoiceOver label starts "Play Preview, …", because the preview button is folded into the row. Add it to the accessibility list below.
 - **The art director finished its round** (Dec 1, night). Its branch is merged into main at 5637444, and its handoff is `docs/handoff/art-director-2026-12-01.md` (section 3 is 1.0.1).
   - **Done:** the share card's spec and mocks; the App Preview edit (`Tools/video/preview.sh`; phone and iPad drafts, 29.5 s, held until Nick has looked); every take on the phone; the Booth recheck in `docs/design/booth.md`.
+  - **The recheck, round 2, on ec0d040** (booth.md, merged at 00c46fc): one Show Sidebar on every root of both iPads, and the phone's long titles follow the rule.
   - **Owed by the next art director:**
-    - the round-2 recheck of 82612a9: the Duo flat, the 17 Pro in portrait, and one Show Sidebar on both iPads;
-    - the iPad takes again on 82612a9 (each root showed two Show Sidebar buttons), with `song` at `-StarhopTakeLead 5`;
-    - the store screenshots and Frame B on the final build.
+    - the Duo flat (open it with `set_posture` first; the tests leave it closed, and the shot came out black);
+    - "Lemonade Lido" on the 17 Pro in portrait;
+    - six of the seven iPad takes and the One Song still (sky-arrive is retaken), with `song` at `-StarhopTakeLead 5`;
+    - the store screenshots and Frame B. They don't wait for the share card and can be shot on ec0d040.
+  - **A tools bug to look at:** the first launch after a fresh install sometimes has no demo store yet. The 17 Pro's shot came up as the empty library's welcome, and the next launch was fine. It's probably also why One Song's take is empty. Check that `take.sh` and the shots tools make a throwaway launch and wait for the demo library before the real one.
   - **Open:** through `take.sh`, `-StarhopMapMode onesong -StarhopFocus Glasshouse` draws no tree on shots-max; frames stop about 5 s after launch. A plain launch draws it by 12 s, and the iPad 13 draws it. The art director uses a still for that bar; the throwaway first launch's state is the likely cause.
 
 **Decided today, for 1.0.1:**
