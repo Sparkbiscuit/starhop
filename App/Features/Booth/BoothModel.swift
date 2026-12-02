@@ -26,13 +26,15 @@ final class BoothModel {
         let songID: String
     }
 
-    /// Which way the night last moved: Mixed In and picks go forward, Back goes back. The screen's motion
-    /// runs the matching way.
+    /// Which way the night last moved: Mixed In goes forward, Back goes back, and a pick moves Up Next alone. The
+    /// screen's motion runs the matching way.
     private(set) var lastMove: Move = .forward
 
     enum Move {
         case forward
         case back
+        /// An option picked as Up Next; Now stays.
+        case pick
     }
 
     /// A route is being found for the request.
@@ -271,7 +273,7 @@ final class BoothModel {
 
     /// An option tapped: it's Up Next.
     func choose(_ songID: String, slotID: String? = nil, source: BoothNight.Source) {
-        lastMove = .forward
+        lastMove = .pick
         guard night?.choose(songID, slotID: slotID, source: source) == true else { return }
         Haptics.selection()
     }

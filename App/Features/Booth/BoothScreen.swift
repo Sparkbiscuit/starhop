@@ -298,9 +298,11 @@ struct BoothScreen: View {
     private func narrow(plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges) -> some View {
         let height: CGFloat = metrics.size == .phone ? 270 : 220
         let gap = metrics.space(26)
+        // The band's foot runs under the cue sheet; its sky has faded out above it.
+        let underlap: CGFloat = 30
         return VStack(spacing: 0) {
-            mapHeader(plan: plan, metrics: metrics, edges: edges, width: width, height: height)
-                .padding(.bottom, -30)
+            mapHeader(plan: plan, metrics: metrics, edges: edges, width: width, height: height, underlap: underlap)
+                .padding(.bottom, -underlap)
             routeLine(metrics)
                 .padding(.horizontal, metrics.margin)
             ViewThatFits(in: .vertical) {
@@ -315,8 +317,10 @@ struct BoothScreen: View {
                         .frame(minHeight: 44)
                         .scrollIndicators(.hidden)
                         .overlay(alignment: .bottom) { fade(36) }
-                        // Under Up Next: it waits for the old Up Next to fade out before it moves into its room.
+                        // Under Up Next: it waits for the old Up Next to fade out before it moves into its room, and
+                        // on a pick for the old list to fade out before it makes room for Up Next.
                         .animation(listMove, value: booth.night?.nowID)
+                        .animation(pickListMove, value: booth.night?.upNext)
                     }
                 }
                 ScrollView {
@@ -650,7 +654,7 @@ struct BoothScreen: View {
         }
         .frame(width: size.width, height: size.height, alignment: .top)
         .animation(nowMove, value: booth.night?.now)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
+        .animation(upNextMove, value: booth.night?.upNext)
     }
 
     /// The standing half's region: Now in the leading 52%, Up Next in the trailing 48%, their heads on one
@@ -748,12 +752,15 @@ struct BoothScreen: View {
 
     private func mapHeader(
         plan: BoothPlan, metrics: BoothMetrics, edges: Edges, width: CGFloat, height: CGFloat,
-        fold: MapRect? = nil, inSafeArea: Bool = false
+        fold: MapRect? = nil, inSafeArea: Bool = false, underlap: CGFloat = 0
     ) -> some View {
         ZStack(alignment: .top) {
             if let night = booth.night {
                 nightListButton(count: night.played.count) {
-                    BoothMapBand(night: night, plan: plan, motion: faderMotion, size: CGSize(width: width, height: height))
+                    BoothMapBand(
+                        night: night, plan: plan, motion: faderMotion, size: CGSize(width: width, height: height),
+                        underlap: underlap
+                    )
                 }
             }
             topBar(metrics)
@@ -917,7 +924,7 @@ struct BoothScreen: View {
                 .padding(.top, gap)
         }
         .animation(nowMove, value: booth.night?.now)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
+        .animation(upNextMove, value: booth.night?.upNext)
     }
 
     /// Mixed In swaps the words in sequence (art-bar.md, 8; art-gaps 17): the old Now, the old Up Next and the
@@ -931,7 +938,7 @@ struct BoothScreen: View {
     /// runs it in reverse. Reduce Motion swaps them in sequence without the rise.
     private var nowTransition: AnyTransition {
         guard !reduceMotion else { return Self.swap }
-        return booth.lastMove == .forward
+        return booth.lastMove != .back
             ? .asymmetric(
                 // The rise is `nowMove`'s, which waits for the old words; the new Now shows as it starts to rise.
                 insertion: .move(edge: .bottom)
@@ -941,17 +948,52 @@ struct BoothScreen: View {
             : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
     }
 
-    /// A pick lifts into Up Next's slot from the options below. On Mixed In the old Up Next fades out where it
-    /// stands while the new Now waits, then rises from its place (`nowTransition`). Back brings it down from Now
-    /// again.
+    /// A pick swaps in 17's order too: "Pick what's next" (or the Up Next it replaces) fades out where it stands,
+    /// gone by `mixedInOut`, while the old options fade out (`listKey`); then Up Next lifts the last `pickLift`
+    /// into its slot from the options below, showing as it starts, and the options come back under it. On Mixed In
+    /// the old Up Next fades out the same way while the new Now waits, then rises from its place (`nowTransition`);
+    /// an Up Next the route brings in then waits until the new Now has risen past it (0.3 s, as "Pick what's
+    /// next" does). Back brings it down from Now again.
     private var upNextTransition: AnyTransition {
         guard !reduceMotion else { return Self.swap }
-        return booth.lastMove == .forward
-            ? .asymmetric(
-                insertion: .move(edge: .bottom).combined(with: .opacity),
+        switch booth.lastMove {
+        case .back:
+            return .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
+        case .forward, .pick:
+            let wait = booth.lastMove == .pick ? Self.mixedInOut : 0.3
+            return .asymmetric(
+                // The lift is `upNextMove`'s, which waits for the old words.
+                insertion: AnyTransition.offset(y: Self.pickLift)
+                    .combined(with: .opacity.animation(.easeOut(duration: 0.12).delay(wait))),
                 removal: .opacity.animation(.easeOut(duration: Self.mixedInOut))
             )
-            : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// How far a pick lifts into Up Next's slot: less than the gap over the options (26pt at the default size), so it
+    /// never reaches their first row.
+    private static let pickLift: CGFloat = 16
+
+    /// How Up Next moves when it changes: Booth's spring, which on a pick (and on Mixed In, where `nowMove` leads)
+    /// waits until the old words have faded out.
+    private var upNextMove: Animation {
+        if reduceMotion { return .easeInOut(duration: 0.2) }
+        let spring = Animation.spring(response: 0.35, dampingFraction: 0.85)
+        return booth.lastMove == .back ? spring : spring.delay(Self.mixedInOut)
+    }
+
+    /// On a pick the options' list makes room for the taller Up Next while it's out of sight: once the old list has
+    /// faded out (`mixedInOut`) it moves down at once, before the new one fades in. Moving down under a fade it
+    /// would cross Up Next's lines.
+    private var pickListMove: Animation? {
+        guard booth.lastMove == .pick else { return nil }
+        return .linear(duration: 0.01).delay(Self.mixedInOut)
+    }
+
+    /// The options' list as one piece: a new Now or (outside the tabletop, where the pick stays in the list) a new
+    /// Up Next is a new list, swapped in sequence.
+    private func listKey(_ plan: BoothPlan, keepsPick: Bool) -> String {
+        "\(plan.nowID ?? "")|\(keepsPick ? "" : booth.night?.upNext?.songID ?? "")"
     }
 
     /// How Now and Up Next move when Now changes: Booth's spring, which on Mixed In waits until the old words have
@@ -1041,8 +1083,8 @@ struct BoothScreen: View {
         plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat, pick: String? = nil
     ) -> some View {
         let couldWork = Array(booth.couldWork(plan).prefix(BoothPlan.couldWorkLimit))
-        // One list per Now: Mixed In fades the old Now's options out where they are, then the new Now's in, so
-        // no row's words cross another's (art-gaps 17).
+        // One list per Now and Up Next (`listKey`): Mixed In and a pick fade the old options out where they are, then
+        // the new ones in, so no row's words cross another's (art-gaps 17).
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {
                 if let next = plan.setNext, let song = library.song(next.songID) {
@@ -1098,14 +1140,14 @@ struct BoothScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .id(plan.nowID)
+            .id(listKey(plan, keepsPick: pick != nil))
             .transition(Self.swap)
         }
         .padding(.top, firstTop)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Where the options share a scroll view with Now and Up Next (accessibility sizes), they wait to move up too.
         .animation(listMove ?? (reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25)), value: booth.night?.nowID)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
+        .animation(pickListMove ?? (reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85)), value: booth.night?.upNext)
     }
 
     /// Up Next tapped where it stands among the tabletop's options: what a tap on Up Next does, its whole
