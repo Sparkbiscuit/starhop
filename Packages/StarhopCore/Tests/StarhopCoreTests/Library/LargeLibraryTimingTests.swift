@@ -9,10 +9,12 @@ import Testing
 ///     STARHOP_TIMING=1 swift test -c release -Xswiftc -enable-testing --filter LargeLibraryTiming
 ///
 /// (release, as TestFlight builds are; leave out `-c release ...` for the Debug build's numbers).
+/// `STARHOP_TIMING_SONGS=10000` times a library of that many songs instead.
 @Suite("Timing over a big library", .serialized, .enabled(if: ProcessInfo.processInfo.environment["STARHOP_TIMING"] != nil))
 struct LargeLibraryTimingTests {
+    static let count = ProcessInfo.processInfo.environment["STARHOP_TIMING_SONGS"].flatMap(Int.init) ?? 5_000
     /// In title order, as the app's library hands them out (`SongRepository.songs(_:order: .title)`).
-    static let songs = LargeLibrary.songs().sorted { ($0.title, $0.id) < ($1.title, $1.id) }
+    static let songs = LargeLibrary.songs(count).sorted { ($0.title, $0.id) < ($1.title, $1.id) }
     static let transitions = LargeLibrary.transitions(among: songs)
 
     private func time(_ label: String, runs: Int = 7, _ body: () -> Any) {
@@ -72,6 +74,68 @@ struct LargeLibraryTimingTests {
         time("RecentSongs.newest, 14") { RecentSongs.newest(songs, count: 14) }
         time("Set of Apple Music IDs") { Set(songs.compactMap(\.appleMusicId)) }
         time("NextSongRanking.ranked (Into, empty)") { NextSongRanking.ranked(songs, relativeTo: songs[17], direction: .next) }
+    }
+
+    /// Typing into Jot as `JotSheet` does on each keystroke: the notes matcher's library match for the line,
+    /// then Go to Song's search, with the names remembered from the keystrokes before. Each word typed is a new
+    /// line; the slowest keystroke is what a person feels.
+    @Test("Jot: typing, keystroke by keystroke")
+    func jotTyping() {
+        let songs = Self.songs
+        let matcher = NoteMatching(librarySongs: songs)
+        let clock = ContinuousClock()
+        func ms(_ duration: Duration) -> Double {
+            Double(duration.components.attoseconds) / 1e15 + Double(duration.components.seconds) * 1e3
+        }
+        for pass in 1...3 {
+            var times: [Double] = []
+            for line in ["lantern zoe", "love fire", "harbor keeping up", "summer night dance", "kalomi"] {
+                for end in 1...line.count {
+                    let text = String(line.prefix(end))
+                    let start = clock.now
+                    let matched = NotesParser.parse(text).refs.first.map { matcher.libraryMatch(for: $0) }
+                    let searched = GoToSongSearch.results(songs, query: text)
+                    times.append(ms(clock.now - start))
+                    withExtendedLifetime((matched, searched)) {}
+                }
+            }
+            let sorted = times.sorted()
+            print(String(
+                format: "TIMING Jot typing, %d songs, pass %d: %d keystrokes, median %6.2f ms, 90th %6.2f ms, slowest %6.2f ms",
+                songs.count, pass, times.count, sorted[sorted.count / 2], sorted[sorted.count * 9 / 10], sorted.last ?? 0
+            ))
+        }
+        print("TIMING MatchText names remembered: \(MatchText.rememberedCount)")
+    }
+
+    /// The Library's search as `LibraryScreen` runs it on each keystroke, over the order worked out once.
+    @Test("Library: searching, keystroke by keystroke")
+    func librarySearchTyping() {
+        let songs = Self.songs
+        let graph = TransitionGraph(Self.transitions)
+        let sorted = LibraryOrder(field: .dateAdded, ascending: false).sorted(songs) { id in
+            let degree = graph.degree(of: id)
+            return degree.incoming + degree.outgoing
+        }
+        let clock = ContinuousClock()
+        for pass in 1...3 {
+            var times: [Double] = []
+            for line in ["lantern zoe", "love fire", "harbor", "8A", "128"] {
+                for end in 1...line.count {
+                    let query = LibraryQuery(String(line.prefix(end)))
+                    let start = clock.now
+                    let found = query.filter(sorted)
+                    let elapsed = clock.now - start
+                    times.append(Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1e3)
+                    withExtendedLifetime(found) {}
+                }
+            }
+            let sortedTimes = times.sorted()
+            print(String(
+                format: "TIMING Library search, %d songs, pass %d: median %6.2f ms, slowest %6.2f ms",
+                songs.count, pass, sortedTimes[sortedTimes.count / 2], sortedTimes.last ?? 0
+            ))
+        }
     }
 
     @Test("Try Next: the widget's picks, and what runs on the main actor around them")
