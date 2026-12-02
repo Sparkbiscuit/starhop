@@ -21,6 +21,19 @@ enum TestLibrary {
     /// UITests/Fixtures/made-up-library.json: Night Drive into Low Tide into Warehouse Edit, which has no
     /// key and no tempo.
     case madeUp
+    /// UITests/Fixtures/long-names-library.json, the whole-names audit's long titles and credits
+    /// (docs/design/whole-names.md): Low Orbit into Glasshouse Summer Anthem (Club Edit), and Tidewater (Extended
+    /// Night Version) into both. Loaded as the demo store (`-StarhopDemoStoreDir`), so Apple Music is never asked
+    /// and Jot's and Paste Notes' lists hold only these songs.
+    case longNames
+}
+
+/// A text size for a launch, by its content size category's name.
+enum TextSize: String {
+    /// The default, Large.
+    case standard = "UICTContentSizeCategoryL"
+    /// AX1, the first accessibility size.
+    case ax1 = "UICTContentSizeCategoryAccessibilityM"
 }
 
 /// One element on screen, read from a single snapshot of the app.
@@ -36,6 +49,8 @@ struct ScreenElement {
     let ancestorTypes: [XCUIElement.ElementType]
     /// False for a control that's off (Song's No Preview without a preview, say), and its words.
     var isEnabled = true
+    /// Its value as words, when it has one (Jot's From and Into hold their song there).
+    var value = ""
 
     func isInside(_ container: ScreenElement) -> Bool {
         ancestors.contains(container.index)
@@ -140,14 +155,16 @@ extension StarhopUITestCase {
     /// the text size is the largest accessibility size (AX5).
     @discardableResult
     func launch(_ library: TestLibrary, _ arguments: String..., largestText: Bool = false, appearance: String = "dark",
-                portrait: Bool = false) throws -> XCUIApplication {
-        try launch(library, arguments: arguments, largestText: largestText, appearance: appearance, portrait: portrait)
+                portrait: Bool = false, textSize: TextSize? = nil) throws -> XCUIApplication {
+        try launch(library, arguments: arguments, largestText: largestText, appearance: appearance, portrait: portrait,
+                   textSize: textSize)
     }
 
-    /// With `portrait`, the iPad launches upright instead of in landscape.
+    /// With `portrait`, the iPad launches upright instead of in landscape. `textSize` sets another text size
+    /// than the simulator's (`largestText` is AX5).
     @discardableResult
     func launch(_ library: TestLibrary, arguments: [String], largestText: Bool = false, appearance: String = "dark",
-                portrait: Bool = false) throws -> XCUIApplication {
+                portrait: Bool = false, textSize: TextSize? = nil) throws -> XCUIApplication {
         // -StarhopNoTips: the Star Map's one tip would otherwise pop over the screens the tests audit.
         // -StarhopSyncOff: iCloud sync never starts under a test (the simulator keeps it off too; this says so
         // even if a test passes -StarhopSyncOn).
@@ -157,6 +174,7 @@ extension StarhopUITestCase {
         case .empty: break
         case .nicks: launchArguments += ["-StarhopImport", try Self.nicksLibrary()]
         case .madeUp: launchArguments += ["-StarhopImport", try Self.madeUpLibrary()]
+        case .longNames: launchArguments += ["-StarhopDemoStore", "YES", "-StarhopDemoStoreDir", try Self.longNamesFolder()]
         }
         // The Star Map opens on Keys, the sky (2026-11-17); the tests written for the tree open on One Song
         // unless they ask for another view with their own -StarhopMapMode (keys, links, onesong).
@@ -171,6 +189,8 @@ extension StarhopUITestCase {
         launchArguments += arguments
         if largestText {
             launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        } else if let textSize {
+            launchArguments += ["-UIPreferredContentSizeCategoryName", textSize.rawValue]
         }
         // iPad in landscape, as the shots are: in portrait the Library beside the inspector is a compact
         // table with no column header (UITests/README.md).
@@ -209,6 +229,19 @@ extension StarhopUITestCase {
             throw XCTSkip("Nick's library (\(name)) isn't on this Mac; set STARHOP_SEED to its path.")
         }
         return path
+    }
+
+    /// A folder holding long-names-library.json as the demo store's library file (`DemoStore.libraryFileName`).
+    private static func longNamesFolder() throws -> String {
+        guard let path = Bundle(for: StarhopUITestCase.self).path(forResource: "long-names-library", ofType: "json") else {
+            throw XCTSkip("long-names-library.json isn't in the test bundle")
+        }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "LongNames", directoryHint: .isDirectory)
+        let file = folder.appending(path: "Starhop Demo.segue.json")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: file)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: file)
+        return folder.path
     }
 
     private static func madeUpLibrary() throws -> String {
@@ -283,7 +316,8 @@ extension StarhopUITestCase {
             let index = result.count
             result.append(ScreenElement(
                 index: index, type: node.elementType, label: node.label, identifier: node.identifier,
-                frame: node.frame, ancestors: ancestors, ancestorTypes: types, isEnabled: node.isEnabled
+                frame: node.frame, ancestors: ancestors, ancestorTypes: types, isEnabled: node.isEnabled,
+                value: node.value as? String ?? ""
             ))
             for child in node.children {
                 visit(child, ancestors: ancestors + [index], types: types + [node.elementType])

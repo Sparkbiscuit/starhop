@@ -1283,7 +1283,8 @@ enum JotText {
 ///
 /// At accessibility sizes the title and artist wrap before they're cut (docs/design/listen.md, Jot's chips):
 /// the names get the line's whole width beside Clear, and the key and BPM go under them. Below accessibility
-/// sizes it's one line, as it always was.
+/// sizes it's one line, as it always was, while the names fit there; a longer name stacks the same way, the
+/// title whole and the artists in two lines or not at all (docs/design/whole-names.md).
 private struct JotChip: View {
     let pick: JotPick
     /// "From" or "Into", for VoiceOver: the song reads as "From, Wasted", and Clear stays its own button.
@@ -1297,41 +1298,58 @@ private struct JotChip: View {
 
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                VStack(alignment: .leading, spacing: 6) {
-                    names(lines: nil)
-                        .fixedSize(horizontal: false, vertical: true)
-                    facts
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                clear
-            }
-            .padding(.vertical, 8)
+            stacked(creditLines: nil, spacing: 6)
+                .padding(.vertical, 8)
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                names(lines: 1)
-                Spacer(minLength: 0)
-                facts
-                clear
+            WholeNamesFit {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    names(.oneLine)
+                    Spacer(minLength: 0)
+                    facts
+                    clear
+                }
+            } stacked: {
+                stacked(creditLines: 2, spacing: 4)
             }
         }
     }
 
-    private func names(lines: Int?) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: pick.song.display.title)
-                .font(.body.weight(.semibold))
-                .lineLimit(lines)
-            Group {
-                if pick.source == .typed {
-                    Text(pick.song.artist.isEmpty ? .jotNewSongBadge : .jotNewSongBy(pick.song.display.artists))
-                } else {
-                    Text(verbatim: pick.song.display.artists)
-                }
+    /// The names over the key and BPM, beside Clear.
+    private func stacked(creditLines: Int?, spacing: CGFloat) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: spacing) {
+                names(.whole(creditLines: creditLines))
+                    .fixedSize(horizontal: false, vertical: true)
+                facts
             }
-            .font(.system(size: artistSize))
-            .foregroundStyle(.ink2)
-            .lineLimit(lines)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            clear
+        }
+    }
+
+    private enum NamesLayout {
+        /// The title and the artists one line each, beside the key and BPM.
+        case oneLine
+        /// The title whole over the artists in `creditLines` (nil: every line they need).
+        case whole(creditLines: Int?)
+    }
+
+    private func names(_ layout: NamesLayout) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            switch layout {
+            case .oneLine:
+                Text(verbatim: pick.song.display.title)
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+                Text(verbatim: credit[0])
+                    .font(.system(size: artistSize))
+                    .foregroundStyle(.ink2)
+                    .lineLimit(1)
+            case let .whole(creditLines):
+                WholeTitle(pick.song.display.title, weight: .semibold)
+                WholeCredit(candidates: credit, font: .system(size: artistSize), lines: creditLines)
+                    .foregroundStyle(.ink2)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(label))
@@ -1340,6 +1358,13 @@ private struct JotChip: View {
             + (pick.isNew ? [] : [
                 KeyName.accessibilityLabel(pick.song.effectiveKey), BPMText.accessibilityLabel(pick.song.effectiveBPM),
             ])).joined(separator: ", ")))
+    }
+
+    /// The line under the title: the artists, or for a song typed in, "New song by …", then "New song".
+    private var credit: [String] {
+        guard pick.source == .typed else { return [pick.song.display.artists] }
+        if pick.song.artist.isEmpty { return [String(localized: .jotNewSongBadge)] }
+        return [String(localized: .jotNewSongBy(pick.song.display.artists)), String(localized: .jotNewSongBadge)]
     }
 
     @ViewBuilder
@@ -1371,7 +1396,9 @@ private struct JotChip: View {
 
 /// A song in Jot's lists: the art, the names, then the key's code and BPM trailing. At accessibility sizes
 /// the code and BPM go under the names, which wrap, as in the Library's rows: beside them the names were
-/// left as "…" (Jot at AX5, 2026-11-28).
+/// left as "…" (Jot at AX5, 2026-11-28). Below them a row whose names don't fit beside the code and BPM
+/// stacks the same way: the title whole, the second line in two lines or not at all, fewer rows above the
+/// keyboard (docs/design/whole-names.md). An "Add …" row shows what was typed, whole.
 private struct JotRowView: View {
     let row: JotRow
     /// From, when this is Into's list: the chips say how each song mixes after it.
@@ -1387,19 +1414,23 @@ private struct JotRowView: View {
         Button(action: onPick) {
             HStack(alignment: stacked ? .top : .center, spacing: 12) {
                 leading
-                VStack(alignment: .leading, spacing: 2) {
-                    title
-                    subtitle
-                    if stacked {
-                        trailing
-                            .padding(.top, 2)
+                if stacked {
+                    whole(creditLines: nil)
+                    Spacer(minLength: 0)
+                } else {
+                    WholeNamesFit {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                title
+                                subtitle
+                            }
+                            .lineLimit(1)
+                            Spacer(minLength: 0)
+                            trailing
+                        }
+                    } stacked: {
+                        whole(creditLines: 2)
                     }
-                }
-                .lineLimit(stacked ? nil : 1)
-                .fixedSize(horizontal: false, vertical: stacked)
-                Spacer(minLength: 0)
-                if !stacked {
-                    trailing
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -1411,6 +1442,18 @@ private struct JotRowView: View {
         .accessibilityInputLabels([inputName])
         .accessibilityAddTraits(isHighlighted ? .isSelected : [])
         .accessibilityIdentifier("jot.row.\(row.id)")
+    }
+
+    /// The names whole, the key and BPM under them.
+    private func whole(creditLines: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            wholeTitle
+            wholeSubtitle(creditLines: creditLines)
+            trailing
+                .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// The row's first line, as words.
@@ -1501,6 +1544,67 @@ private struct JotRowView: View {
         case .idea:
             Text(.jotIdeaSubtitle)
                 .font(.subheadline)
+                .foregroundStyle(.ink2)
+        }
+    }
+
+    /// The first line as `title` has it, whole: every line it needs.
+    private var wholeTitle: some View {
+        switch row {
+        case let .song(song): WholeTitle(song.display.title)
+        case let .catalog(candidate): WholeTitle(candidate.title)
+        case let .playing(pick): WholeTitle(pick.song.display.title, weight: .semibold)
+        case let .typed(title, _): WholeTitle(String(localized: .jotAddTyped(title)))
+        case let .idea(text): WholeTitle(String(localized: .jotKeepAsIdea(text)))
+        }
+    }
+
+    /// The second line as `subtitle` has it, given way whole: in `creditLines` lines (nil: every line it needs),
+    /// else left out. Into's relation to From keeps whole clauses, beside the artists or under them.
+    @ViewBuilder
+    private func wholeSubtitle(creditLines: Int?) -> some View {
+        switch row {
+        case let .song(song):
+            if let reference {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        Text(verbatim: song.display.artists)
+                            .lineLimit(1)
+                        RelationWords(from: reference, to: song)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        WholeCredit(song.display.artists, font: .subheadline, lines: creditLines)
+                        RelationWords(from: reference, to: song, wraps: creditLines == nil, wholeClauses: true)
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.ink2)
+            } else {
+                WholeCredit(song.display.artists, font: .subheadline, lines: creditLines)
+                    .foregroundStyle(.ink2)
+            }
+        case let .catalog(candidate):
+            WholeCredit(candidate.artist, font: .subheadline, lines: creditLines)
+                .foregroundStyle(.ink2)
+        case let .playing(pick):
+            Label {
+                WholeCredit(String(localized: .jotNowPlaying(pick.song.display.artists)), font: .subheadline, lines: creditLines)
+            } icon: {
+                Image(systemName: "waveform")
+                    .symbolEffect(.variableColor.iterative, options: .repeating)
+            }
+            .font(.subheadline)
+            .foregroundStyle(.goldText)
+        case let .typed(_, artist):
+            WholeCredit(
+                candidates: artist.isEmpty
+                    ? [String(localized: .jotTypedSubtitle)]
+                    : [String(localized: .jotTypedSubtitleBy(artist)), String(localized: .jotTypedSubtitle)],
+                font: .subheadline, lines: creditLines
+            )
+            .foregroundStyle(.ink2)
+        case .idea:
+            WholeCredit(String(localized: .jotIdeaSubtitle), font: .subheadline, lines: creditLines)
                 .foregroundStyle(.ink2)
         }
     }

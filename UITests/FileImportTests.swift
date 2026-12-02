@@ -147,6 +147,59 @@ final class FileImportTests: StarhopUITestCase {
         }
     }
 
+    /// Whole names in Paste Notes' review (docs/design/whole-names.md, 1.1), at the default size and AX1, on the
+    /// long-names library. The song rows read their titles and artists whole; the third line's own text wraps to
+    /// two lines. In Transitions, Glasshouse Summer Anthem (Club Edit) → Tidewater (Extended Night Version) won't
+    /// fit one line, so it stacks (From with its rating, then → Into) and takes more room than Low Orbit → Night
+    /// Ferry, which still does. The last line, a new song whose title is one word wider than the row, draws that
+    /// title at 85%. Shots: `<device>-whole-names-paste-songs-<size>`, `-paste-links-<size>`.
+    @MainActor
+    func testPasteNotesReviewKeepsNamesWhole() throws {
+        let token = "Nachtschwärmerhymnenmaschinerieklub"
+        let notes = "\(LongNames.glasshouse) > \(LongNames.tidewater) 🔥🔥🔥🔥|Low Orbit > Night Ferry 🔥🔥|"
+            + "\(LongNames.tidewater) - \(LongNames.tidewaterArtists)|\(token)"
+        for size in [TextSize.standard, .ax1] {
+            let name = size == .standard ? "default" : "ax1"
+            for part in ["songs", "links"] {
+                let app = try launch(.longNames, arguments: [
+                    "-StarhopSection", "library", "-StarhopPasteNotes", "YES", "-StarhopPasteNotesText", notes,
+                    "-StarhopPasteNotesRead", "YES",
+                ] + (part == "links" ? ["-StarhopPasteNotesScroll", "transitions"] : []), textSize: size)
+                let first = app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "pasteNotes.row.", LongNames.glasshouse))
+                    .firstMatch
+                waitFor(first, "the review's Glasshouse row (\(name))", settle: 3, timeout: 30)
+                if part == "songs" {
+                    try assertNamesWhole(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "Paste Notes' songs (\(name))")
+                } else {
+                    let long = app.descendants(matching: .any).matching(NSPredicate(
+                        format: "label BEGINSWITH %@ AND label CONTAINS %@", LongNames.glasshouse, LongNames.tidewater
+                    )).firstMatch
+                    let short = app.descendants(matching: .any).matching(NSPredicate(
+                        format: "label BEGINSWITH %@ AND label CONTAINS %@", "Low Orbit", "Night Ferry"
+                    )).firstMatch
+                    scrollIntoView(app, long, "the Glasshouse → Tidewater link (\(name))")
+                    try assertNamesWhole(app, [LongNames.glasshouse, LongNames.tidewater, token], on: "Paste Notes' transitions (\(name))")
+                    // Stacked, it still reads From, then Into, then the rating, as the one-line row does.
+                    let label = long.label
+                    if let from = label.range(of: LongNames.glasshouse), let into = label.range(of: LongNames.tidewater),
+                       let rating = label.range(of: "Rated 4 of 5") {
+                        XCTAssertTrue(from.lowerBound < into.lowerBound && into.lowerBound < rating.lowerBound,
+                                      "From, Into, then the rating: \(label)")
+                    } else {
+                        XCTFail("the long link reads From, Into and its rating: \(label)")
+                    }
+                    if size == .standard, short.exists {
+                        XCTAssertGreaterThan(long.frame.height, short.frame.height + 12,
+                                             "the long link stacked and grew: \(long.frame) beside \(short.frame)")
+                    }
+                }
+                attachShot("whole-names-paste-\(part)-\(name)")
+                app.terminate()
+            }
+        }
+    }
+
     /// A folder of `count` copies of analyzer step 1's MP3 fixture, each with its own title and artist tag in
     /// front (the Nick pass's crate), written under this checkout's `build/` and removed after the test.
     private func makeCrate(count: Int) throws -> URL {

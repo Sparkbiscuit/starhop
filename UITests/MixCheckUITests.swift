@@ -29,6 +29,37 @@ final class MixCheckUITests: StarhopUITestCase {
         // the mix check); SprintTests audits Jot with From alone, ListenTests with both songs heard.
     }
 
+    /// Whole names on the Song page (docs/design/whole-names.md, 1.1), at the default size and AX1: Low Orbit's
+    /// Mixes Into (Glasshouse Summer Anthem (Club Edit)), Comes From and Try Next (Tidewater (Extended Night
+    /// Version)) read their titles and artists whole, inside the window. On iPhone at the default size the long
+    /// rows take more room than Night Ferry's, whose name fits beside its key and BPM: the facts went under the
+    /// names. Shots: `<device>-whole-names-song-links-<size>`, `-song-trynext-<size>`.
+    @MainActor
+    func testSongPageKeepsNamesWhole() throws {
+        for size in [TextSize.standard, .ax1] {
+            let name = size == .standard ? "default" : "ax1"
+            let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopSong", "Low Orbit", textSize: size)
+            waitForSong(app)
+            let into = transitionRow(app, titled: LongNames.glasshouse, artists: LongNames.glasshouseArtists)
+            scrollIntoView(app, into, "Mixes Into's Glasshouse row (\(name))")
+            try assertNamesWhole(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "Mixes Into (\(name))")
+            attachShot("whole-names-song-links-\(name)")
+            let from = transitionRow(app, titled: LongNames.tidewater, artists: LongNames.tidewaterArtists)
+            scrollIntoView(app, from, "Comes From's Tidewater row (\(name))")
+            try assertNamesWhole(app, [LongNames.tidewater, LongNames.tidewaterArtists], on: "Comes From (\(name))")
+            let tryNext = byID(app, "song.tryNext.local:tidewater-extended")
+            scrollIntoView(app, tryNext, "Try Next's Tidewater row (\(name))")
+            try assertNamesWhole(app, [LongNames.tidewater, LongNames.tidewaterArtists], on: "Try Next (\(name))")
+            let short = byID(app, "song.tryNext.local:night-ferry")
+            if size == .standard, !isPad, short.exists {
+                XCTAssertGreaterThan(tryNext.frame.height, short.frame.height + 12,
+                                     "Tidewater's Try Next row grew, its facts under the names: \(tryNext.frame) beside \(short.frame)")
+            }
+            attachShot("whole-names-song-trynext-\(name)")
+            app.terminate()
+        }
+    }
+
     /// The Fits filter: the token over the list, and its button shows every song again.
     @MainActor
     func testLibraryFitsFilter() throws {

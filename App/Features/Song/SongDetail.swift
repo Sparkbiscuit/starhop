@@ -329,27 +329,36 @@ private struct SongTryNext: View {
                 Color.clear
                     .frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            // Two lines for the title beside the key and BPM: in the iPad's inspector one line
-                            // was predicted cut at the larger sizes ("Glass Elevator", the audit, 2026-11-28).
-                            Text(verbatim: other.display.title)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(Color.primary)
-                                .lineLimit(stacked ? nil : 2)
-                            Text(verbatim: other.display.artists)
-                                .font(.system(size: artistSize))
-                                .foregroundStyle(Color.ink2)
-                                .lineLimit(stacked ? nil : 1)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        if !stacked {
-                            SongRowFacts(song: other)
-                                .fixedSize()
-                        }
-                    }
                     if stacked {
+                        names(other, creditLines: nil)
                         SongRowFacts(song: other)
+                    } else {
+                        // The names beside the key and BPM while the title fits there in two lines and the
+                        // artists in one; else the key and BPM go under names that wrap (whole-names.md).
+                        WholeNamesFit {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    // Two lines for the title beside the key and BPM: in the iPad's inspector one
+                                    // line was predicted cut at the larger sizes ("Glass Elevator", the audit,
+                                    // 2026-11-28).
+                                    WholeTitle(other.display.title, weight: .semibold, idealLines: 2)
+                                        .foregroundStyle(Color.primary)
+                                    Text(verbatim: other.display.artists)
+                                        .font(.system(size: artistSize))
+                                        .foregroundStyle(Color.ink2)
+                                        .lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                SongRowFacts(song: other)
+                                    .fixedSize()
+                            }
+                        } stacked: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                names(other, creditLines: 2)
+                                SongRowFacts(song: other)
+                                    .padding(.top, 2)
+                            }
+                        }
                     }
                     MixCheckSummary(result: suggestion.result, from: song, to: other)
                         .padding(.top, 1)
@@ -376,6 +385,17 @@ private struct SongTryNext: View {
         .overlay(alignment: .leading) {
             PreviewButton(song: other, style: .artwork, artSize: 44, isListRow: true)
         }
+    }
+
+    /// The title whole over the artists: two lines of them at most below the accessibility sizes, else none.
+    private func names(_ other: Song, creditLines: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            WholeTitle(other.display.title, weight: .semibold)
+                .foregroundStyle(Color.primary)
+            WholeCredit(other.display.artists, font: .system(size: artistSize), lines: creditLines)
+                .foregroundStyle(Color.ink2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Share as Image: the pair card, with the row's own band and reason, free. Nothing renders until the share

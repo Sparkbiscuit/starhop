@@ -48,7 +48,13 @@ struct TransitionRow: View {
                     if stacked {
                         self.stacked
                     } else {
-                        regular
+                        // As it's always been while the names fit beside the key, BPM and rating; else the
+                        // facts go under names that wrap (docs/design/whole-names.md).
+                        WholeNamesFit {
+                            regular
+                        } stacked: {
+                            factsBelow
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,12 +138,32 @@ struct TransitionRow: View {
         }
     }
 
+    /// A name too long to sit beside the facts: the title whole over the artists (two lines, else left out),
+    /// the marks and the words in whole clauses, then the key, BPM and rating on a line of their own.
+    private var factsBelow: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            WholeTitle(other.display.title, weight: .semibold)
+                .foregroundStyle(.primary)
+            WholeCredit(other.display.artists, font: .system(size: artistSize))
+                .foregroundStyle(.ink2)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                marks
+                words(wrapping: false, wholeClauses: true)
+            }
+            HStack(spacing: 8) {
+                SongRowFacts(song: other)
+                starAndRating
+            }
+            .padding(.top, 4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     /// Accessibility sizes: everything in one column, wrapping rather than cut, so nothing pushes the
     /// inspector past its edges (the 360pt inspector at AX5).
     private var stacked: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: other.display.title)
-                .font(.body.weight(.semibold))
+            WholeTitle(other.display.title, weight: .semibold)
                 .foregroundStyle(.primary)
             Text(verbatim: other.display.artists)
                 .font(.system(size: artistSize))
@@ -172,11 +198,13 @@ struct TransitionRow: View {
     }
 
     @ViewBuilder
-    private func words(wrapping: Bool) -> some View {
+    private func words(wrapping: Bool, wholeClauses: Bool = false) -> some View {
         if let this {
             switch direction {
-            case .into: RelationWords(from: this, to: other, transition: transition, wraps: wrapping)
-            case .from: RelationWords(from: other, to: this, transition: transition, wraps: wrapping)
+            case .into:
+                RelationWords(from: this, to: other, transition: transition, wraps: wrapping, wholeClauses: wholeClauses)
+            case .from:
+                RelationWords(from: other, to: this, transition: transition, wraps: wrapping, wholeClauses: wholeClauses)
             }
         }
     }
