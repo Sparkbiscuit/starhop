@@ -64,4 +64,5 @@ At main 6fd054a, on the demo store with the engine's fixtures (ad-m3/build/gate-
 - **Blocker: the way in is gone.** The sample sky's merge wrote `OnboardingWayIn.available` out by hand and left `.screenshots` out, so the row isn't in Add Songs, the empty states or page 4 on any device.
 - **Blocker: text that isn't songs becomes songs.** A screenshot of Starhop's own About page gave seven "songs" ("Support", "Privacy Policy", …), where this spec promises the empty state. The rule: a line with no artist counts only when its row shows a tracklist (a track number, a duration, or a key or BPM); otherwise it's dropped. Add a settings-page fixture that must read nothing.
 - **To see at the re-gate:** Link Them in Order, and the Mac's Add Songs with djay in its first screen.
+- **The re-gate at main fb2fb22: passes.** A screenshot's "A > B" lines land in Transitions whole; a title over its artist reads "Title - Artist"; Link Them in Order, on and off, rests on Transitions with the chain under it.
 

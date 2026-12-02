@@ -278,6 +278,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 |---|---|
 | Social still and cover | Nick's yes (2026-12-01, late night): the Star Map's own render, the route lit with only its names, the caption in clear night above, no phone screen. |
 | Social cut (9:16, 24.9 s) | Final, over the PC's sky (video.md, The final). Nick's yes, 2026-12-01 night ("Yes, go for it"); handed to the marketing session to post, from `build/video/social/final/` in the main checkout. |
+| 1.1 custom product pages (requests, notes, beginners) | Three frames each for iPhone 6.3", 6.9" and iPad, made 2026-12-02 at fb2fb22 by `Tools/storeshots/pages.sh` (screenshots.md, Custom product pages); out in `build/storeshots/out-pages/`. **Held for Nick's yes**, review sheets sent to him; then the lead uploads each set to its page. Redo on final 1.1 code Thursday with the same script. |
 
 **Settled**
 
