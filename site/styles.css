@@ -667,6 +667,168 @@ h2.feature-title,
 .reading tbody tr:last-child th, .reading tbody tr:last-child td { border-bottom: 1px solid var(--hairline); }
 .reading section[id] { scroll-margin-top: 16px; }
 
+/* ---------- the shared page: s/ (docs/design/share-links.md) ---------- */
+
+/* The hero's sky behind everything, the map on the left 58% of a 1200px column and the words on the right, top
+   aligned. On a phone, one column: the name, the summary, the map, the rows, the line and the badge. share.js sets
+   data-state: shared, broken or newer. Without script it stays noscript; until the link is read it's loading. */
+.share {
+  position: relative;
+  overflow-x: hidden;
+  overflow-x: clip;
+  --sky-h: min(56vw, 800px);
+  --sky-clear: 46%;
+  --sky-night: 88%;
+  /* A short page still ends past the sky's fade, so the footer sits on the night. */
+  min-height: calc(var(--sky-h) * 0.9 - var(--section));
+}
+
+.share-grid {
+  display: grid;
+  grid-template-columns: 58% minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto 1fr;
+  grid-template-areas:
+    "map name"
+    "map summary"
+    "map rows"
+    "map line"
+    "map badge"
+    "map .";
+  column-gap: 40px;
+  align-items: start;
+  width: 100%;
+  max-width: calc(1200px + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: 40px var(--gutter) 0;
+}
+.share[data-state="loading"] .share-grid { visibility: hidden; }
+
+.share-map {
+  grid-area: map;
+  position: relative;
+  aspect-ratio: 4 / 3;
+  touch-action: pan-y;
+}
+/* The canvas overhangs the map's box so a star's cloud fades out instead of stopping at the box's edge. */
+.share-canvas {
+  position: absolute;
+  left: -80px;
+  top: -80px;
+  width: calc(100% + 160px);
+  height: calc(100% + 160px);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.share-name, .share-summary, .share-rows, .share-line, .share-badge {
+  position: relative;
+  z-index: 1;
+  /* Type on the sky carries the captions' faint shadow, and nothing behind it. */
+  text-shadow: 0 1px 2.5px rgb(0 0 0 / 0.55);
+}
+.share-name {
+  grid-area: name;
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.share-part { display: inline-block; }
+.share-summary {
+  grid-area: summary;
+  margin: 8px 0 0;
+  font-size: 18px;
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.7);
+}
+.share-summary:empty { display: none; }
+
+.share-rows {
+  grid-area: rows;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.share-rows:empty { display: none; }
+.share-row {
+  display: grid;
+  grid-template-columns: 2.25em minmax(0, 1fr) auto;
+  column-gap: 12px;
+  color: var(--ink-1);
+  text-decoration: none;
+}
+.share-key { font-weight: 600; }
+.share-key--unknown { color: var(--ink-3); }
+.share-title {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.share-bpm { color: var(--ink-2); text-align: right; }
+.share-more { padding-left: calc(2.25em + 12px); color: var(--ink-2); }
+/* Each title links to its song on Apple Music, with no underline until hover. With a mouse only the title is the
+   link; on touch the whole row is. */
+a.share-row .share-title {
+  text-decoration-line: none;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a.share-row:hover .share-title, a.share-row:focus-visible .share-title { text-decoration-line: underline; }
+@media (hover: hover) and (pointer: fine) {
+  a.share-row { pointer-events: none; }
+  a.share-row .share-title { pointer-events: auto; }
+}
+
+.share-line {
+  grid-area: line;
+  margin: 32px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-1);
+}
+.share-line:empty { display: none; }
+.share-badge {
+  grid-area: badge;
+  margin: 16px 0 0;
+}
+.share-badge .badge img { height: 40px; width: auto; }
+
+/* No map: a broken link, a newer one, or no script. The words alone, centred on the sky. */
+.share:not([data-state="shared"]) .share-map { display: none; }
+.share:not([data-state="shared"]) .share-grid {
+  grid-template-columns: minmax(0, 640px);
+  grid-template-rows: none;
+  grid-template-areas: "name" "line" "badge";
+  justify-content: center;
+  padding-top: clamp(64px, 14vh, 160px);
+  text-align: center;
+}
+.share:not([data-state="shared"]) .share-name { font-size: clamp(28px, 4vw, 36px); line-height: 1.2; }
+.share:not([data-state="shared"]) .share-line { margin-top: 16px; font-size: 18px; color: rgb(255 255 255 / 0.7); }
+.share:not([data-state="shared"]) .share-badge { display: flex; justify-content: center; margin-top: 28px; }
+
+@media (min-width: 701px) and (max-width: 1023px) {
+  .share { --sky-h: 68vw; }
+}
+@media (max-width: 700px) {
+  .share { --sky-h: 125vw; --sky-clear: 50%; --sky-night: 86%; }
+  .share-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "name" "summary" "map" "rows" "line" "badge";
+    padding: 24px 20px 0;
+  }
+  .share-name { font-size: clamp(30px, 9vw, 40px); }
+  .share-map { margin-top: 20px; }
+  .share-rows { margin-top: 16px; }
+}
+
 /* ---------- no scripts, no problem ---------- */
 
 @media print {
