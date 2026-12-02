@@ -23,9 +23,15 @@ final class VoiceControlTests: StarhopUITestCase {
         XCTAssertTrue(try element(ax, label: "Save").isButton)
         XCTAssertTrue(try element(ax, label: "Into").value.hasPrefix("Ritual, Tiësto"))
         XCTAssertTrue(try element(ax, label: "From").value.hasPrefix("Wasted, Tiësto"))
-        XCTAssertTrue(ax.contains { $0.label == "Notes" }, "the note field has a name")
+        XCTAssertTrue(ax.contains { $0.label == "Notes" && !$0.traits.contains("header") }, "the note field has a name")
         XCTAssertTrue(try element(ax, label: "Mashup").traits.contains("toggle"))
         XCTAssertTrue(try element(ax, label: "Rating").traits.contains("adjustable"))
+        // The key's menu reads its keys in words too.
+        byID(app, "jot.key").tap()
+        pause(1.5)
+        let menu = try axElements(app, "vc-jot-key-menu")
+        XCTAssertTrue(menu.contains { $0.label == "2B, F sharp major" }, "the menu's 2B in words")
+        XCTAssertFalse(menu.contains { $0.label.contains("♯") || $0.label.contains("♭") }, "no sharp or flat signs read")
     }
 
     /// Add Songs: each way in answers to its title, not its title and its line.
@@ -86,9 +92,14 @@ final class VoiceControlTests: StarhopUITestCase {
         XCTAssertTrue(rating.value == "Not rated" || rating.value.hasPrefix("Rated "), "\(rating)")
         let heart = try element(ax, label: "Favorite")
         XCTAssertTrue(heart.traits.contains("toggle"), "\(heart)")
-        XCTAssertTrue(ax.contains { $0.label == "Notes" }, "the note field has a name")
-        let share = try element(ax, label: "Share")
-        XCTAssertEqual(share.hint, "Share as an image")
+        XCTAssertEqual(try element(ax, label: "Share").hint, "Share as an image")
+        // The two songs over the pair open their pages, as buttons that answer to their titles.
+        let wasted = try element(ax, labelPrefix: "Wasted, Tiësto", where: { $0.hint == "Opens the song." })
+        XCTAssertTrue(wasted.isButton, "\(wasted)")
+        XCTAssertEqual(wasted.voiceControlNames, ["Wasted"])
+        scrollEditor(editor, to: "transition.notes")
+        ax = try axElements(editor, "vc-transition-notes")
+        XCTAssertTrue(ax.contains { $0.label == "Notes" && !$0.traits.contains("header") }, "the note field has a name")
     }
 
     // MARK: 3. The Star Map
@@ -135,6 +146,9 @@ final class VoiceControlTests: StarhopUITestCase {
         let between = try element(ax, labelPrefix: row.voiceControlNames[0] + " to ")
         XCTAssertTrue(between.isButton)
         XCTAssertTrue(["Edit Transition", "Save Transition"].contains(between.voiceControlNames.first ?? ""), "\(between)")
+        // The line's drawn parts are hidden: its button has said them.
+        let drawn = ax.filter { ($0.traits.contains("image") && ["Down", "Light Bulb"].contains($0.label)) || $0.label.hasPrefix("In G") }
+        XCTAssertTrue(drawn.isEmpty, "the line's own parts read again: \(drawn)")
         XCTAssertTrue(ax.contains { $0.label == "Booth" && $0.isButton }, "Booth")
         XCTAssertTrue(ax.contains { $0.label == "Set flow" }, "the flow chart")
     }
@@ -175,6 +189,12 @@ final class VoiceControlTests: StarhopUITestCase {
         XCTAssertTrue(try element(ax, label: "Request").isButton)
         XCTAssertTrue(try element(ax, label: "End").isButton)
         XCTAssertNotNil(ax.first { $0.label.hasPrefix("Now playing, ") }, "Now")
+        // Request: its search field has a name, whatever's typed in it.
+        byID(app, "booth.request").tap()
+        waitFor(byID(app, "booth.search"), "Request's search", settle: 1)
+        let request = try axElements(app, "vc-booth-request")
+        XCTAssertTrue(request.contains { $0.label == "Title, artist, key or BPM" && $0.id == "booth.search" }, "the search field's name")
+        XCTAssertTrue(request.contains { $0.label == "Request" && $0.traits.contains("header") }, "the sheet's heading")
         let options = ax.filter { $0.isButton && $0.input.count == 1 && $0.label.hasPrefix($0.input[0] + ", ") && $0.label.contains(" BPM") }
         XCTAssertFalse(options.isEmpty, "Booth's options answer to their titles")
     }
@@ -200,7 +220,8 @@ final class VoiceControlTests: StarhopUITestCase {
     @MainActor
     func testPlansAndAbout() throws {
         let app = try walkLaunch(.nicks, "-StarhopPro", "free", "-StarhopPlans", "upgrade")
-        waitFor(byID(app, "plans.title"), "the plans screen", settle: 1)
+        // It opens once the library is in, which under a loaded machine took more than 20 seconds.
+        waitFor(byID(app, "plans.title"), "the plans screen", settle: 1, timeout: 45)
         var ax = try axElements(app, "vc-plans")
         XCTAssertTrue(try element(ax, label: "Restore Purchases").isButton)
         XCTAssertTrue(try element(ax, label: "Redeem Code").isButton)
@@ -210,7 +231,9 @@ final class VoiceControlTests: StarhopUITestCase {
         waitFor(byID(about, "about.done"), "About", settle: 1)
         ax = try axElements(about, "vc-about")
         XCTAssertTrue(try element(ax, label: "Done").isButton)
-        XCTAssertTrue(ax.contains { $0.isButton && $0.label.hasPrefix("Acknowledg") }, "Acknowledgments")
+        XCTAssertTrue(try element(ax, label: "Restore Purchases").isButton)
+        XCTAssertTrue(try element(ax, label: "Support").traits.contains("link"))
+        XCTAssertTrue(try element(ax, label: "About Starhop").traits.contains("header"))
     }
 
     // MARK: 9. Onboarding

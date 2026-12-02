@@ -54,7 +54,7 @@ Accessibility identifiers the app sets, and what each lands on (`byID` and `byID
 | `picker.search`, `picker.row.<songID>` | The picker's list (not its search field, which is the system's), and a song's row, labelled "Title, Artists. Key. BPM. How the pair mixes." |
 | `sets.new`, `sets.new.empty`, `sets.row.<id>` | The Sets list's New menu, the empty list's New Set button, a row |
 | `set.add.row`, `set.add.empty`, `set.booth`, `set.edit`, `set.rename`, `set.flow` | The set page's one Add Songs… (the row after the songs; `tapAddSongsRow` scrolls to it), the empty set's button, Booth and Edit in the bar, the name field, the flow chart |
-| `set.row.<itemID>`, `set.between.<itemID>`, `set.after.add.<songID>` | A song's line (one element, not a button), the line under it, the After list's add button |
+| `set.row.<itemID>`, `set.between.<itemID>`, `set.after.add.<songID>` | A song's line (one button), the line under it, the After list's add button |
 | `ideas.libraryRow`, `ideas.list`, `ideas.new`, `ideas.field`, `ideas.row.<id>` | iPhone's Ideas row in the Library, the list, New Idea, its field, a row |
 | `importHome.ways`, `importHome.dropLine` | Add Songs' list of ways in (each a button, `empty.<way>`) and the drop line under it (iPad and the Mac) |
 | `empty.jot`, `empty.appleMusic`, `empty.pasteNotes`, `empty.screenshots`, `empty.file`, `empty.djay` (Mac) | The ways in on Add Songs and in the Map's and Library's empty states, one `WayInRow` each |

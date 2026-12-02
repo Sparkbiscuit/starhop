@@ -22,11 +22,11 @@ extension StarhopUITestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// The set page's song lines. Each is one element that isn't a button (`set.row.<itemID>`); asking for that
-    /// type is much cheaper than for any type, which on the iPad's set page, with its chart and every line's
-    /// parts in the tree, took a minute a query.
+    /// The set page's song lines. Each is one button (`set.row.<itemID>`; it was one element that wasn't a button
+    /// until the 1.1 VoiceOver walk); asking for that type is much cheaper than for any type, which on the iPad's
+    /// set page, with its chart and every line's parts in the tree, took a minute a query.
     func setRows(_ app: XCUIApplication) -> XCUIElementQuery {
-        app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "set.row."))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "set.row."))
     }
 
     /// The first element, of any type, whose identifier starts with `prefix`.
@@ -34,8 +34,8 @@ extension StarhopUITestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
     }
 
-    /// Every element, of any type, whose identifier starts with `prefix`: the rows of a set (VoiceOver reads
-    /// each as one element that isn't a button), of the Sets list and of Ideas.
+    /// Every element, of any type, whose identifier starts with `prefix`: the rows of a set, of the Sets list
+    /// and of Ideas.
     func elements(_ app: XCUIApplication, withIDPrefix prefix: String) -> XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
     }
