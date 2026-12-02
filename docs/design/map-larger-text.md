@@ -30,6 +30,8 @@ It follows Dynamic Type to AX5, like every card in Starhop:
 - **The title** wraps with no line cap, never "…" (2026-12-02, the lead's code review: `.lineLimit(3)` cut a 44-character title at AX5, where three lines hold about 35 characters). It keeps WholeWordText's rule for a word too wide.
 - **The artists** wrap to two lines. If they need a third, they're left out whole, and VoiceOver still reads them (whole-names.md, rule 3).
 - **The docked nameplate** grows upward with its words. Past 60% of the map's height, the words scroll inside it, with the indicator showing, and the artwork and chevron row stays put.
+  - **The key and BPM ride in that row** when the card stacks, between the artwork and the chevron. StackedNameplateLayout places them there; they're the same views, not swapped. So the song's facts never scroll away.
+  - **The fold is soft**, using the system's soft scroll edge (`.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])`). A line at the fold fades into it rather than being sliced (the gate, 2026-12-02: "8A 124" and "Extended" cut in half at AX5).
 - The key badge and BPM row grow with `.caption`.
 - **The gate:** the 17 Pro at AX3 and AX5, docked, with a 44-character title and a long artist credit; the iPad's floating nameplate at AX5.
 

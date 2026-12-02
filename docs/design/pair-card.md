@@ -84,3 +84,10 @@ From the lead's code review. A title too long for two 120 pt lines, or one word 
 - the path card and the week card with a 44-character title.
 
 It passes when both songs are named somewhere on every card, there's no "…", every name is at 1×, and no name crosses the question or the verdict.
+
+**The gate (2026-12-02, at main e3ffeb3e): passes.** The cards are from the builder's shots (card-names worktree, build/gate-card-names/).
+- Both songs are named on every pair card. The 44 into the 50 takes three lines each. The 70 takes four, on a near pair and a far one, clear of the question and the verdict.
+- "Superstratospherical" sets whole, "Wondermoonwalkerwave" at 85%, and "SUPERSTRATOSPHERICAL" breaks between letters.
+- No "…" on the sky.
+- The card's own type is ruled in share-card.md (the title and the rows, never "…").
+- The week card's sky is ruled in week-card.md.

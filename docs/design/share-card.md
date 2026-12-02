@@ -66,7 +66,10 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `
 **The title.**
 - A path is named as Find a Path names it (`route.chainName`): "Velvet Static to Tidewater".
 - A set or a chain uses its own name.
-- It takes two lines at most, broken at words, never inside one. A path breaks after " to ", so the destination reads whole ("Lemonade Lido to / Last Tram Home"), when each half fits its line. Past two lines the end is cut with an ellipsis.
+- It wraps at words, never inside one. A path breaks after " to ", so the destination reads whole ("Lemonade Lido to / Last Tram Home"), when each half fits its line. **Never "…"** (whole-names.md; 2026-12-02, for 1.1):
+  - **A path's title** takes up to three lines. One that needs a fourth becomes "Find a Path" (`route.title`), and the list below names every stop whole.
+  - **A set's name** takes the lines it needs.
+  - Each line past the first moves the subtitle and the band's top down 28 pt, as a second line did.
 - A second line moves the subtitle down 28 pt, and the map band gives up that room.
 
 **The subtitle.**
@@ -76,7 +79,11 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `
 
 **A row.**
 - **The key:** `Camelot.formatKey` in the notation the person chose ("8A", "1m" or "B♭m"; the column fits the widest), in the key's colour as the app sets key text on the night (StarhopCore's palette, `darkA` for A keys and `darkB` for B). An unknown key shows the app's unknown-key mark in ink3.
-- **The title:** the song's display title. One line, cut at the end with an ellipsis.
+- **The title:** the song's display title, whole. **Never "…"** (2026-12-02, for 1.1):
+  - A title too wide for its column wraps at words to a second and third line under itself, and the row grows by its pitch for each line.
+  - The list grows upward and the map band gives up the room, down to a band of 160 pt.
+  - When the rows won't fit above the footer with the band at 160 pt, the list ends after the last whole row with "and N more", as a long set does.
+  - The sky still shows every star.
 - **The BPM:** a whole number at the trailing margin, or nothing when it's unknown.
 
 **The columns.**
