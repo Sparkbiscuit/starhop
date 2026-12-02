@@ -42,7 +42,7 @@ followed from frame to frame; `contact-search.png` is the first three at the 230
 - **`shots.txt`** is the shot list: `device|name|wait seconds|launch arguments`. Add a line to add a shot (and its
   entry in `config.json`).
 - **`compose.swift`** draws the finals from `config.json`: the night sky (seeded stars in the app's key colours),
-  the caption in New York Bold (the system serif; the run stops if it resolves to anything else), the gold hop line
+  the caption in Starhop Semibold (Tools/promo/face; the run stops if the font isn't built), the gold hop line
   that runs through the whole set with its eight-point star (44px on the 1320 canvas, every notch at 45% of the long
   radius, so all eight points read), the Pro tag on captions that end " (Pro)", and the real
   screen with the device's corner radius and a hairline, running off the bottom edge. It also scales the banner
