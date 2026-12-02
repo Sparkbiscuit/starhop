@@ -1,0 +1,54 @@
+# The Star Map's names at Larger Text
+
+**For 1.1.** Written 2026-12-01, night, by the art director, for the lead and the builders. Art director's calls; Nick may overrule. One of the three accessibility holds: the store's Larger Text label needs text that grows to at least 200%, and the Star Map's names stop at 15 pt (`min(labelSize, 15)` in StarMapView, 1.36× of 11), its cards about the same, and Booth's band names are a fixed 13 pt. With this built and gated, and the VoiceOver walk done, the held labels can be published (docs/marketing/app-store/listing.md).
+
+## The rule: names grow to twice their size, then stop
+
+Every name the map draws grows with Dynamic Type to exactly twice its default size, and no further. Past 2×, the sky can't hold names that big and stay a map, and 2× is Apple's bar. Nothing the map names is ever cut with "…" (art-bar.md: a name reads whole or isn't drawn).
+
+| What | Default | Grows with | Stops at |
+|---|---|---|---|
+| A star's name | 11 pt `.caption2` medium | `.caption2` | 22 pt (between AX1's 20 and AX2's 24) |
+| The Wheel's ring of key codes | as now | `.caption2` | 2× their default |
+| Booth's band: a name | 13 pt medium | `.footnote` | 26 pt |
+| Booth's band: a key code | 10 pt `booth` semibold | `.caption2` | 20 pt |
+| The nameplate's title, artists, key and BPM | `.subheadline` semibold, `.caption` | their styles | AX5 (no cap; it's a card, not the sky) |
+
+## How a bigger name sits on the sky
+
+- **Its shadow grows with it.** The 2 pt `nightNavy` shadow drawn twice becomes 2 pt × size ÷ 11, at most 4 pt, so a big name keeps its edge on a bright cloud.
+- **Its width grows with it.** 120 pt at most becomes 120 × size ÷ 11, and never more than half the map's width. In the Wheel, 96 pt becomes 96 × size ÷ 11, at most 160.
+- **Two lines before none.** A name wider than its limit breaks at a word onto a second line, aligned as its placement is (leading on the right of its star, trailing on the left, centred above or below). It never takes a third line. A name that won't fit in two isn't drawn; the nameplate and VoiceOver still have it. In the Wheel, two lines are allowed only above or below a star, never outward along the radius.
+- **Fewer names, never smaller ones.** The placement pass keeps its order: the selected, playing, hovered and dragged stars always, then the selection's linked stars, then its harmonic neighbours, then the rest. Bigger names just mean fewer fit, and the order decides which. The rest, the unlinked stars, are named only once the map is zoomed in past Fit × 1.25 today. That threshold scales with the names: Fit × 1.25 × (size ÷ 15) when the size is over 15 pt, so at 22 pt, Fit × 1.83.
+- **The camera makes room.** At accessibility sizes the map opens at Fit × 1.25 (at most 1.5). It follows the names instead: Fit × √(size ÷ 11), at most 1.6, so 1.41 at 22 pt. Pinching out still reaches Fit.
+
+## The nameplate (the selected star's card)
+
+It follows Dynamic Type to AX5, like every card in Starhop:
+- **On iPhone at accessibility sizes,** it docks to the bottom, full width less 16 pt each side, 12 pt above the tab bar. It no longer floats by the star, where it would cover half the sky; the star keeps its selection ring, so which one it names stays clear.
+- **On the iPad and the Mac** it still floats, anchored as now. Its width is 200 to 280 pt × the type's growth, at most the map's width less 32.
+- **Title and artists** wrap to three lines each, never "…". The key badge and BPM row grow with `.caption`.
+
+## Booth's band
+
+The band is a picture of the map, so it keeps its height. At accessibility sizes it names only Now and the lit next star (Up Next's, or the option Mixed In is on). Every other name on the band goes, so the two that matter can be big. The band's names never overlap the cue sheet's type below it: a name that would cross the band's bottom 12 pt goes above its star instead.
+
+## What the gate checks
+
+On the iPhone 17 Pro and the iPad 13", at Large (the default), xxxLarge, AX1, AX3 and AX5 (`-UIPreferredContentSizeCategoryName`), with the demo store:
+- the map in Constellations and in the Wheel, nothing selected, then Glasshouse selected;
+- the nameplate;
+- Booth (Friday at Kiln, Up Next on).
+
+It passes when:
+- the names measure at least 22 pt from AX2 up;
+- no name overlaps another name or a card, and no "…" appears anywhere;
+- the selection's name is always drawn;
+- Booth's band names Now and the next star, clear of the cue sheet;
+- the 60 fps budget holds while panning at AX5 (star-map.md, Drawing it at 60fps).
+
+The Mac follows its own text size setting where macOS gives one, by the same table.
+
+## Then
+
+With the gate passed and the VoiceOver walk done, Larger Text goes to Yes for iPhone and iPad in listing.md's table, and the lead publishes the held labels.
