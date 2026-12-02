@@ -385,14 +385,23 @@ enum OneLineReading {
         guard isNumbered || isDashed else { return nil }
 
         let numberedX = median(numbered.map(\.minX))
+        // The titles' left edge on numbered rows with a length at the right (title over artist).
+        let titleColumn = body.compactMap(\.artistEdge)
+        let titleX = titleColumn.isEmpty ? nil : median(titleColumn)
         let widest = body.map(\.cell.maxX).max() ?? 0
         var entries: [Entry] = []
         var previous: Cell?
-        for (cell, showsTrack, artistEdge, _, line) in body {
+        for (cell, showsTrack, candidateEdge, _, line) in body {
             defer { previous = cell }
             if cell.kind == .chrome { continue }
             let parts = ScreenshotText.listNumber(cell.text)
             let noteLink = line.noteLink
+            // A row whose number Vision missed (a lone "4" it didn't read): no number, but its words start on
+            // the titles' column and a length sits at its right, like the numbered rows around it.
+            let missedNumber = isNumbered && parts == nil && noteLink == nil && candidateEdge == nil
+                && titleX.map { abs(cell.minX - $0) <= tolerance } == true
+                && line.cells.contains { $0.kind == .duration && $0.minX >= cell.maxX }
+            let artistEdge = missedNumber ? cell.minX : candidateEdge
             let gap = previous.map { cell.minY - $0.maxY } ?? .infinity
             let follows = gap < bodyHeight * 0.6
             if isNumbered, let last = entries.last, let edge = last.artistEdge, last.artist == nil, artistEdge == nil,
@@ -403,7 +412,7 @@ enum OneLineReading {
                 entries[entries.count - 1].maxY = cell.maxY
                 continue
             }
-            if isNumbered, parts == nil, noteLink == nil {
+            if isNumbered, parts == nil, noteLink == nil, !missedNumber {
                 // Unnumbered in a numbered list: a wrapped line (indented past the numbers, right under its
                 // line) carries on the entry; anything else is a header.
                 if follows, cell.minX > numberedX + tolerance, let last = entries.last, last.artist == nil, last.noteLink == nil {
