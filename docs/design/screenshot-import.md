@@ -74,3 +74,5 @@ At main 6fd054a, on the demo store with the engine's fixtures (ad-m3/build/gate-
 - its 44 pt target.
 
 No new string.
+
+**The gate (2026-12-02, nickfix-b): passes.** "Choose Other Screenshots…" is the page's gold action, glyph and words under the line. At AX1 it wraps beside the glyph, which sits on its first line.

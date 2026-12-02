@@ -231,3 +231,8 @@ Read Screenshots and Explore a Sample Sky made page 4's list six rows, which pus
 - **The camera frames the sky above the words:** between the status bar and 16 pt above the heading's cap top, however far that means easing out. On the iPhone 17 Pro that's about 0.7× of page 3's framing, not 0.85×.
 - At accessibility sizes the 34% sky and the scrolling words hold, as now.
 - **Gate:** page 4 on the iPhone 17 Pro and the 6.1-inch iPhone at the default size, and at AX1. No word on a star, a line or another word.
+
+**The gate (2026-12-02, nickfix-b): passes.** Page 4's names, codes and hub fade with the stars, and the Wheel is framed above the heading, so no word sits on the sky. That holds at the default size, at XL and after Skip (Links). The builder's two calls stand:
+- At XXL and XXXL, where the room above the heading falls under 110 pt, the sky leaves page 4. That's better than a wheel squeezed under the clock.
+- The iPad keeps its 15% ease-out, since its words sit beside or under the sky, never over it.
+The 6.1-inch phone stands in at XL and XXL on the 17 Pro; the framing is measured from the heading, so that's a fair stand-in.
