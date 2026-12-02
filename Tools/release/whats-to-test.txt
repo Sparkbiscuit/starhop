@@ -1,6 +1,9 @@
-1.0.1, the store build that goes to App Review.
-Share card: Find a Path's Share button, or a set's Share menu > Star Map (Image). It's a 1080 x 1920 picture of your path or set on the Star Map, free for everyone. Try it into Instagram Stories, Messages and AirDrop; the message carries the store link.
-Ratings are one star now, lit a point at a time. Tap a point to set it, tap it again to clear.
-Favorites are a heart now (the Star button was easy to mix up with the rating star).
-Booth v3.1: the map band, the cue sheet with times, your note as you wrote it, and Mixed In as a crossfader (drag it, or Command-Return with a keyboard).
-The new wordmark in About, and as the iPad sidebar's title.
+1.1, the store build that goes to App Review.
+Share links: share a set or a path from its Share menu and send the link. Someone with Starhop opens it and adds it in a tap; anyone else sees it drawn on the web.
+Will these mix? On a transition's page, or from Try Next's menu, share any two songs as a picture with Starhop's answer and why.
+Read Screenshots: in Add Songs, pick screenshots of a playlist, a tracklist or the mixes in your notes. They're read on your device into songs and transitions for you to check.
+Explore a Sample Sky: on an empty Star Map, or the last page of the welcome. 44 made-up songs, marked Sample sky, gone with Use My Songs or Leave the Sample.
+Share This Week: from the Library's More, the mixes you saved this week, lit on your sky.
+Give a friend two weeks of Pro, from About.
+Larger Text: the Star Map's names, the nameplate and Booth grow with it. Booth's options run beside the fader on a sideways iPhone.
+Booth: Mixed In and picking Up Next swap their words in order; the band's names sit clear of its lines.
