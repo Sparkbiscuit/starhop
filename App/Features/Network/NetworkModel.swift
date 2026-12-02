@@ -278,6 +278,23 @@ final class NetworkModel {
     /// With a star selected, a long press on another asks for a path between them: (from, to).
     @ObservationIgnored var onPathTo: ((String, String) -> Void)?
 
+    /// The week card's sky (`setStillWeek`): the stars lit at full strength over a sky at `StillHighlight.dim`,
+    /// and the hops drawn whole as a lit path. Nil everywhere else.
+    struct StillHighlight {
+        struct Hop: Hashable {
+            let from: Int
+            let to: Int
+        }
+
+        /// Every star and line not lit, at a quarter of its strength (docs/design/week-card.md, The map band).
+        static let dim = 0.25
+
+        var lit: Set<Int>
+        var hops: [Hop]
+    }
+
+    @ObservationIgnored private var highlight: StillHighlight?
+
     // MARK: Onboarding's sample sky (App/Onboarding/OnboardingSky.swift)
 
     /// Stars whose nameplates show together, beside the selection's: onboarding's Keys page shows three.
@@ -1277,16 +1294,20 @@ final class NetworkModel {
     /// but 40pt apart at sigma 18 they overlap about 1.1 times, and 3% made a 3.4% lane, the faintness the
     /// constellations' clouds were just lifted out of.
     private func routeNebulaRecipe() -> NebulaRecipe? {
-        guard routeIndices.count > 1 else { return nil }
+        // The week card's lane runs along its hops, each whole; a route's, star to star in order.
+        let pairs = highlight.map { $0.hops.map { ($0.from, $0.to) } } ?? Array(zip(routeIndices, routeIndices.dropFirst()))
+        guard !pairs.isEmpty else { return nil }
         let targets = targets(for: arrangement)
         let wheelness = arrangement == .wheel ? 1.0 : 0
         let sigma = 18.0, spacing = 40.0, peak = 0.08
         let white = SRGBColor(red: 1, green: 1, blue: 1)
         var blobs: [NebulaRecipe.Blob] = []
         var points: [MapPoint] = []
-        let hops = routeIndices.count - 1
+        let isWeek = highlight != nil
+        var starBlobs: Set<Int> = []
+        let hops = pairs.count
         for k in 0..<hops {
-            let i = routeIndices[k], j = routeIndices[k + 1]
+            let (i, j) = pairs[k]
             guard i < targets.count, j < targets.count, i < looks.count, j < looks.count else { continue }
             let a = targets[i], b = targets[j]
             guard let curve = StarMapGeometry.line(
@@ -1297,14 +1318,18 @@ final class NetworkModel {
             let to = looks[j].camelot.map { KeyPalette.color($0, scheme: .dark) } ?? white
             let fromPeak = looks[i].camelot == nil ? peak * 0.375 : peak
             let toPeak = looks[j].camelot == nil ? peak * 0.375 : peak
-            // The curve's length, from 16 chords, sets how many blobs it takes; the last hop adds its end.
+            // The curve's length, from 16 chords, sets how many blobs it takes.
             let samples = curve.points(segments: 16)
             var length = 0.0
             for m in 1..<samples.count {
                 length += hypot(samples[m].x - samples[m - 1].x, samples[m].y - samples[m - 1].y)
             }
             let count = max(1, Int((length / spacing).rounded()))
-            for m in 0...(k == hops - 1 ? count : count - 1) {
+            for m in 0...count {
+                // A route's hop leaves its end to the next hop's start, so the last hop adds its end. The week
+                // card's hops are drawn whole, and the ones that meet at a star share its blob.
+                if m == 0, isWeek, !starBlobs.insert(i).inserted { continue }
+                if m == count, isWeek ? !starBlobs.insert(j).inserted : k < hops - 1 { continue }
                 let t = Double(m) / Double(count)
                 let p = curve.point(at: t)
                 let color = SRGBColor(
@@ -1848,7 +1873,44 @@ final class NetworkModel {
             zoom = 1
             return 1
         }
-        let box = Self.bounds(of: routeIndices.map { positions[$0] })
+        let scale = frameStill(routeIndices, named: showNames ? routeIndices : [], in: band, zoomsOutFreely: zoomsOutFreely)
+        updateEmphasis(immediately: true)
+        if showNames { relabel(immediately: true, routeOnly: true) }
+        return scale
+    }
+
+    /// The week card's sky (docs/design/week-card.md, The map band): the whole library framed into `band` as Fit
+    /// frames the sky, every star and line at 25%, the stars `lit` at full strength in their key colours, `hops`
+    /// drawn whole as a lit path in their keys' colours over a lane, and the names of `named`'s stars only (the
+    /// best new mix's two, or none). A still sky only, as `setStillRoute`.
+    func setStillWeek(lit: Set<String>, hops: [(from: String, to: String)], named: [String], in band: CGRect) -> CGFloat {
+        guard isStill else { return 1 }
+        highlight = StillHighlight(
+            lit: Set(lit.compactMap { indexByID[$0] }),
+            hops: hops.compactMap { hop in
+                guard let i = indexByID[hop.from], let j = indexByID[hop.to], i != j else { return nil }
+                return StillHighlight.Hop(from: i, to: j)
+            }
+        )
+        // The named stars stand as the route, so the labels pass names them first and only them. The highlight, not
+        // the route, says what's lit and drawn (`updateEmphasis`, `scene`, `routeNebulaRecipe`).
+        route = named
+        routeIndices = named.compactMap { indexByID[$0] }
+        routeProgress = Double(max(0, routeIndices.count - 1))
+        guard !positions.isEmpty else {
+            zoom = 1
+            return 1
+        }
+        let scale = frameStill(Array(positions.indices), named: routeIndices, in: band, zoomsOutFreely: true)
+        updateEmphasis(immediately: true)
+        if routeIndices.count > 1 { relabel(immediately: true, routeOnly: true) }
+        return scale
+    }
+
+    /// Frames the stars at `indices` into a card's `band`, with the names of the stars at `named` inside its
+    /// margins, and returns the picture's scale.
+    private func frameStill(_ indices: [Int], named: [Int], in band: CGRect, zoomsOutFreely: Bool) -> CGFloat {
+        let box = Self.bounds(of: indices.map { positions[$0] })
         let cardSize = viewport.size
         let usual = NetworkCamera.fit(
             box, visible: MapSize(width: cardSize.width, height: cardSize.height), margin: fitMargin,
@@ -1863,11 +1925,13 @@ final class NetworkModel {
         // (the Nick pass, 2026-12-01). Names scale with the card, so the fit is on the names' extent too, and the
         // camera centres that extent. In the camera's units at zoom 1: a star at x * usual, its name w wide.
         var midX = box.midX
-        if showNames {
-            let extents = routeIndices.map { i -> (Double, Double) in
+        if !named.isEmpty {
+            var extents = named.map { i -> (Double, Double) in
                 let half = Double(labelSize(titles[looks[i].id] ?? "").width) / 2
                 return (positions[i].x * usual - half, positions[i].x * usual + half)
             }
+            // Stars framed without names (the week card's sky) hold their place in the extent too.
+            if indices != named { extents.append((box.minX * usual, box.maxX * usual)) }
             let left = extents.map(\.0).min() ?? 0
             let right = extents.map(\.1).max() ?? 0
             if right > left {
@@ -1885,8 +1949,6 @@ final class NetworkModel {
             x: midX - (band.midX / scale - viewport.safeCenter.x) / usual,
             y: box.midY - (band.midY / scale - viewport.safeCenter.y) / usual
         )
-        updateEmphasis(immediately: true)
-        if showNames { relabel(immediately: true, routeOnly: true) }
         return scale
     }
 
@@ -2090,7 +2152,10 @@ final class NetworkModel {
         }
         let onRoute = Set(routeIndices.count > 1 ? routeIndices : [])
         for i in 0..<n {
-            if !onRoute.isEmpty {
+            if let highlight {
+                // The week card: the week's stars lit, the rest of the sky at a quarter.
+                starAlphaTarget[i] = highlight.lit.contains(i) ? 1 : StillHighlight.dim
+            } else if !onRoute.isEmpty {
                 // A route: its stars lit, the rest dim.
                 starAlphaTarget[i] = onRoute.contains(i) ? 1 : 0.3
             } else if let sel {
@@ -2106,7 +2171,9 @@ final class NetworkModel {
             }
             glowTarget[i] = i == drg ? 1.5 : (i == hov ? 1.4 : 1)
             scaleTarget[i] = i == drg ? 1.25 : (i == prs ? 0.92 : 1)
-            spikesTarget[i] = looks[i].magnitude.hasSpikes || i == sel || i == drg || onRoute.contains(i) ? 1 : 0
+            // The week card's named stars stand as its route only for their names: no glints of their own.
+            let routeGlints = highlight == nil && onRoute.contains(i)
+            spikesTarget[i] = looks[i].magnitude.hasSpikes || i == sel || i == drg || routeGlints ? 1 : 0
             ringSelectedTarget[i] = i == sel ? 1 : 0
             ringHoverTarget[i] = (i == hov || i == prs) && i != sel ? 1 : 0
         }
@@ -2114,7 +2181,10 @@ final class NetworkModel {
         for (l, line) in lines.enumerated() {
             let rest = highContrast ? 1 : line.restOpacity
             let touchesLit = lit.contains(line.from) || lit.contains(line.to)
-            if !onRoute.isEmpty {
+            if highlight != nil {
+                // The week card: every line at a quarter; the week's hops draw whole over theirs.
+                lineAlphaTarget[l] = rest * StillHighlight.dim
+            } else if !onRoute.isEmpty {
                 // The route draws its own path over the lines.
                 lineAlphaTarget[l] = touchesLit ? 0.6 : 0.12
             } else if let sel {
@@ -3249,7 +3319,8 @@ final class NetworkModel {
         s.hubAlpha = hubAlpha
         s.playing = playingIndex
         s.highContrast = highContrast
-        s.route = routeIndices.count > 1 ? routeIndices : []
+        s.route = highlight == nil && routeIndices.count > 1 ? routeIndices : []
+        s.litHops = highlight?.hops.map { StarMapScene.Hop(from: $0.from, to: $0.to) } ?? []
         s.routeProgress = routeProgress
         s.wheelField = wheelField
         s.constellationField = constellationField

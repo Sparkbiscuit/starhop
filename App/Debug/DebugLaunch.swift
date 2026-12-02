@@ -54,6 +54,8 @@ import SwiftUI
 /// - `-StarhopShareCard <png>` (with the demo store): writes a share-card PNG and quits (`ShareCardDebug` lists the route and set flags).
 /// - `-StarhopPairCard <png> -StarhopPairCardSongs "<title>|<title>"` (with the demo store): writes that pair's
 ///   pair-card PNG and quits (`PairCardDebug`).
+/// - `-StarhopWeekCard <png>` (with the demo store), `-StarhopWeekCardNow yyyy-MM-dd` and
+///   `-StarhopWeekCardWeek typical|first|quiet|demo`: writes the week card's PNG and quits (`WeekCardDebug`).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
@@ -310,6 +312,9 @@ enum DebugLaunch {
         }
         if PairCardDebug.isRequested {
             await PairCardDebug.run(library: library)
+        }
+        if WeekCardDebug.isRequested {
+            await WeekCardDebug.run(library: library)
         }
         // The sky banner: renders the Star Map with no chrome to a PNG and quits (App/Debug/SkyBanner.swift).
         if SkyBanner.isRequested {

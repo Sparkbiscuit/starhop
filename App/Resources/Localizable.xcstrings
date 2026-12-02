@@ -10695,6 +10695,162 @@
         }
       }
     },
+    "weekCard.best" : {
+      "comment" : "The highest-rated transition saved this week.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best new mix: %1$@ into %2$@"
+          }
+        }
+      }
+    },
+    "weekCard.dates" : {
+      "comment" : "The week's first and last day, as \"Nov 25\" and \"Dec 1\" (the locale's short month and day).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "weekCard.fileName" : {
+      "comment" : "The week card's file name (\"Starhop week to Dec 1.png\"): the week's last day, as the card's dates give it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop week to %@"
+          }
+        }
+      }
+    },
+    "weekCard.message" : {
+      "comment" : "The text with the image; the App Store link follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My week in Starhop:"
+          }
+        }
+      }
+    },
+    "weekCard.saved" : {
+      "comment" : "The count, plural: \"1 transition saved\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transition saved"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transitions saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "weekCard.sets" : {
+      "comment" : "Plural: \"1 set\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld set"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "weekCard.share" : {
+      "comment" : "The Library's … menu and the Mac's File menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share This Week"
+          }
+        }
+      }
+    },
+    "weekCard.songs" : {
+      "comment" : "Plural.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "weekCard.title" : {
+      "comment" : "The week card's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week in Starhop"
+          }
+        }
+      }
+    },
+    "weekCard.tried" : {
+      "comment" : "Of this week's saved transitions, how many are tested or played now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tried"
+          }
+        }
+      }
+    },
     "widget.home.description" : {
       "comment" : "The medium Home Screen widget's description in the widget gallery (iPhone, iPad and the Mac): its three doors, Jot a Transition, Booth and the Star Map. Its name is app.name.",
       "extractionState" : "manual",

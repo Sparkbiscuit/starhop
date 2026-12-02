@@ -25,11 +25,26 @@ enum CardRenderer {
         onPlaced: (NetworkModel, CGFloat) -> Void = { _, _ in },
         @ViewBuilder content: (NetworkModel, CGFloat) -> Content
     ) async -> RenderedCard? {
+        await render(
+            in: library, locale: locale, flag: flag,
+            frame: { $0.setStillRoute(songIDs, in: band, showNames: showNames, zoomsOutFreely: zoomsOutFreely) },
+            onPlaced: onPlaced, content: content
+        )
+    }
+
+    /// As above, with the sky lit and framed by `frame` (a `NetworkModel.setStill…` call), which returns the
+    /// picture's scale: the week card lights a week over the whole library (`setStillWeek`).
+    static func render<Content: View>(
+        in library: LibraryModel, locale: Locale, flag: String,
+        frame: (NetworkModel) -> CGFloat,
+        onPlaced: (NetworkModel, CGFloat) -> Void = { _, _ in },
+        @ViewBuilder content: (NetworkModel, CGFloat) -> Content
+    ) async -> RenderedCard? {
         let model = StarMapSnapshot.model(
             library: library, device: .pad, viewport: MapViewport(size: ShareCard.size), scale: ShareCard.scale, still: true
         )
         guard await StarMapSnapshot.place(model, seconds: 60) else { return nil }
-        let skyScale = model.setStillRoute(songIDs, in: band, showNames: showNames, zoomsOutFreely: zoomsOutFreely)
+        let skyScale = frame(model)
         // Where the stars landed, for a share link that carries their places (share-links.md).
         onPlaced(model, skyScale)
         await model.prepareStillNebulae()

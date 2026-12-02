@@ -15,7 +15,7 @@ import UIKit
 ///   (`GiftOffer`), then Starhop Pro… and Redeem Code….
 /// - **File:** every way in, as the Add Songs page lists them (Jot a Transition ⌘N, Add from Apple Music…,
 ///   Paste Notes… ⇧⌘V, Import a File… ⌘O, Import from djay… on the Mac), then New Window ⌥⌘N, New Set ⇧⌘N
-///   and New Chain ⌥⇧⌘N.
+///   and New Chain ⌥⇧⌘N; on the Mac, Back Up Library and Share This Week (while the week has a save).
 /// - **Edit:** Delete ⌫ removes the selected set song, deletes the selected idea, or asks to delete the
 ///   Library's selected song: the Mac's own Delete item (`RootView`'s `onDeleteCommand`), and on iPad this
 ///   menu's (UIKit's comes out, MainMenuSetup.swift).
@@ -260,6 +260,11 @@ struct StarhopCommands: Commands {
                 Divider()
                 BackupShareLink()
                     .environment(library) // menus don't inherit the window's environment
+                // Share This Week under it, a submenu of share services, while the week has a save
+                // (docs/design/week-card.md, Where it's offered).
+                if WeekCard.isOffered(in: library, now: .now) {
+                    WeekShareLink(library: library)
+                }
             }
         }
         #endif
