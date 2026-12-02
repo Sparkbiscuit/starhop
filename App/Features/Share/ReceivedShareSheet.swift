@@ -230,7 +230,8 @@ private struct SharedSelectionSheet: View {
     }
 
     /// Add: on the free plan over its limits, the plans sheet first, with its headline for the set or the
-    /// transitions. Pro adds it all; closing it without adds the songs and the transitions that fit, and no set.
+    /// transitions. Pro adds it all; its Continue Free adds the songs and the transitions that fit, and no set.
+    /// Closing it any other way (a swipe, the close, Escape) adds nothing and leaves this sheet up.
     private func add() {
         guard canAdd, let plan = model.plan(library: library) else { return }
         let allowance = proGate.allowance

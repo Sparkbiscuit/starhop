@@ -21,6 +21,9 @@ import UIKit
 ///   StoreKit's own compact `ProductView`.
 /// - **The close.** Onboarding's is Continue Free; everywhere else the system's close (the glass ×). On the
 ///   Mac, the word at the foot's leading edge, Continue Free or Not Now, with Esc. On iPhone a swipe down closes it.
+///   Where the free plan can carry on (`continueFree`: a shared set's Add, share-links.md), Continue Free takes the
+///   ×'s place as onboarding's does, and on the Mac sits beside Not Now. Only Continue Free carries on; a swipe,
+///   the close or Escape backs out and nothing happens (`PlansSlot`).
 /// - **Restore Purchases** is ours, across from the close (StoreKit's hands nothing back). A restore that
 ///   finds nothing, a failed purchase and one waiting for approval (Ask to Buy) each say so in an alert;
 ///   anything that turns Pro on closes the sheet.
@@ -32,6 +35,9 @@ import UIKit
 /// it closes with Pro on; this view only takes the reason.
 struct PlansSheet: View {
     let reason: PlansReason
+    /// Tells the presenter the person picked Continue Free, so its `onFree` runs once the sheet closes. Nil when
+    /// nothing carries on within the free plan.
+    var continueFree: PlansContinuation? = nil
 
     @Environment(ProStore.self) private var pro
     @Environment(\.dismiss) private var dismiss
@@ -496,9 +502,20 @@ struct PlansSheet: View {
 
     // MARK: - The close
 
+    /// Onboarding's close, and where the free plan can carry on, the one way to.
+    private var offersContinueFree: Bool {
+        reason == .onboarding || continueFree != nil
+    }
+
+    /// Continue Free: closes the sheet and, where something waits on it, lets that carry on within the free plan.
+    private func chooseFree() {
+        continueFree?()
+        dismiss()
+    }
+
     #if os(iOS)
-    /// Onboarding's Continue Free; elsewhere the system's close. Restore Purchases across from it, while there's
-    /// something to buy.
+    /// Onboarding's Continue Free, and where the free plan can carry on; elsewhere the system's close. Restore
+    /// Purchases across from it, while there's something to buy.
     @ToolbarContentBuilder
     private var closeButton: some ToolbarContent {
         if pro.status.plan != .lifetime {
@@ -514,9 +531,9 @@ struct PlansSheet: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            if reason == .onboarding, pro.status.plan != .lifetime {
+            if offersContinueFree, pro.status.plan != .lifetime {
                 Button {
-                    dismiss()
+                    chooseFree()
                 } label: {
                     Text(.plansContinueFree)
                         .font(.body.weight(.semibold))
@@ -537,7 +554,8 @@ struct PlansSheet: View {
     }
     #else
     /// The Mac's foot, under the plans: what iOS has in its bar, in the Mac's place for a sheet's buttons. The
-    /// close at the leading edge, Continue Free in onboarding or Not Now elsewhere, with Esc; Restore Purchases
+    /// close at the leading edge, Continue Free in onboarding or Not Now elsewhere, with Esc, and beside Not Now,
+    /// Continue Free where the free plan can carry on (Esc still backs out); Restore Purchases
     /// at the trailing edge while there's something to buy. Both are the system's glass buttons, large, as on
     /// iPhone and iPad, in `ink1`: the macOS 26 control, not a template's filled pill (art-bar.md 16), and the
     /// subscribe button stays the screen's one gold. A row of our own, not the sheet's toolbar, whose
@@ -547,7 +565,7 @@ struct PlansSheet: View {
         GlassEffectContainer {
             HStack(spacing: 16) {
                 Button {
-                    dismiss()
+                    if reason == .onboarding { chooseFree() } else { dismiss() }
                 } label: {
                     Text(reason == .onboarding ? .plansContinueFree : .plansNotNow)
                         .font(.body.weight(.semibold))
@@ -557,6 +575,18 @@ struct PlansSheet: View {
                 .controlSize(.large)
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier(reason == .onboarding ? "plans.continueFree" : "plans.close")
+                if reason != .onboarding, continueFree != nil, pro.status.plan != .lifetime {
+                    Button {
+                        chooseFree()
+                    } label: {
+                        Text(.plansContinueFree)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Color.ink1)
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("plans.continueFree")
+                }
                 Spacer(minLength: 0)
                 if pro.status.plan != .lifetime {
                     restoreButton

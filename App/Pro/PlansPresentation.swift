@@ -9,7 +9,9 @@ import SwiftUI
 // - `presentPlans(_ reason:onPro:)` puts the plans sheet up, saying why (`PlansReason`). Onboarding's end
 //   calls it with `.onboarding`, and every gate below calls it when it stops something. `onPro`, if given,
 //   runs when the sheet closes with Pro on (bought, restored or redeemed), so what was stopped can carry on;
-//   `onFree`, when it closes without, for what carries on within the free plan (a shared set's songs).
+//   `onFree`, for what carries on within the free plan (a shared set's songs), runs only when the person picks
+//   the sheet's Continue Free, which it shows when there's an `onFree`. Closing it any other way (a swipe, the
+//   close, Escape) runs nothing: the stopped action doesn't happen.
 // - `proGate(_ use:onPro:)` asks the free plan before something is added or a Pro feature opens (`PlanUse`):
 //   true when it's allowed, and otherwise it calls `presentPlans` with the reason and is false. Every entry
 //   point asks it first; the store never does, so imports, sync from another device and undo always pass.
@@ -37,6 +39,8 @@ final class PlansSlot {
     var request: Request?
     /// The request on screen, kept past the sheet's binding clearing it, for `didDismiss(isPro:)`.
     @ObservationIgnored private var shown: Request?
+    /// Continue Free was picked on the sheet that's up (`continueFree()`).
+    @ObservationIgnored private var choseFree = false
     /// The presenters of the sheets and covers open over this window, newest last (`presentsPlans()`).
     @ObservationIgnored private var sheets: [PlansSlot] = []
 
@@ -62,14 +66,30 @@ final class PlansSlot {
         guard request == nil, shown == nil else { return }
         let request = Request(reason: reason, onPro: onPro, onFree: onFree)
         shown = request
+        choseFree = false
         self.request = request
     }
 
-    /// The sheet closed: what was stopped carries on if Pro is on now, and `onFree` runs if it isn't.
+    /// The person picked Continue Free on the sheet that's up: once it closes, `onFree` runs.
+    func continueFree() {
+        choseFree = shown != nil
+    }
+
+    /// What the sheet's Continue Free calls for `request`: nil when nothing waits on the free plan, so the sheet
+    /// keeps its usual close.
+    func continueFreeAction(for request: Request) -> PlansContinuation? {
+        guard request.onFree != nil else { return nil }
+        return { [weak self] in self?.continueFree() }
+    }
+
+    /// The sheet closed: what was stopped carries on if Pro is on now; without it, `onFree` runs only if the
+    /// person picked Continue Free. A swipe, the close or Escape runs nothing.
     func didDismiss(isPro: Bool) {
         let closed = shown
+        let choseFree = choseFree
         shown = nil
-        if isPro { closed?.onPro?() } else { closed?.onFree?() }
+        self.choseFree = false
+        if isPro { closed?.onPro?() } else if choseFree { closed?.onFree?() }
     }
 }
 
@@ -84,7 +104,8 @@ struct PresentPlansAction: Sendable {
     /// - Parameters:
     ///   - reason: why it's up, for its headline.
     ///   - onPro: runs when the sheet closes with Pro on, so what was stopped can carry on.
-    ///   - onFree: runs when it closes without Pro.
+    ///   - onFree: runs when the person picks Continue Free, which the sheet shows when this is given. Any
+    ///     other close runs nothing.
     @MainActor func callAsFunction(_ reason: PlansReason, onPro: PlansContinuation? = nil, onFree: PlansContinuation? = nil) {
         action(reason, onPro, onFree)
     }
@@ -106,8 +127,8 @@ struct ProGate: Sendable {
         self.presenter = present
     }
 
-    /// Puts the plans sheet up with `reason`, through the presenter this gate belongs to. `onFree` runs if it
-    /// closes without Pro.
+    /// Puts the plans sheet up with `reason`, through the presenter this gate belongs to. `onFree` runs if the
+    /// person picks its Continue Free; any other close without Pro runs nothing.
     @MainActor func present(_ reason: PlansReason, onPro: PlansContinuation? = nil, onFree: PlansContinuation? = nil) {
         presenter(reason, onPro: onPro, onFree: onFree)
     }
@@ -191,7 +212,7 @@ struct PlansHost: ViewModifier {
             .environment(\.proGate, app.proGate)
             .environment(\.plansRoot, slot)
             .sheet(item: $slot.request, onDismiss: { slot.didDismiss(isPro: pro.isPro) }) { request in
-                PlansSheet(reason: request.reason)
+                PlansSheet(reason: request.reason, continueFree: slot.continueFreeAction(for: request))
                     .readsProWhileOpen(pro)
             }
             .redeemOfferCode(isPresented: $app.isRedeemCodePresented, store: pro)
@@ -252,7 +273,7 @@ private struct SheetPlansPresenter: ViewModifier {
             .environment(\.proGate, ProGate(pro: pro, library: library, present: present))
             .environment(\.plansRoot, owner)
             .sheet(item: $slot.request, onDismiss: { slot.didDismiss(isPro: pro?.isPro ?? false) }) { request in
-                PlansSheet(reason: request.reason)
+                PlansSheet(reason: request.reason, continueFree: slot.continueFreeAction(for: request))
                     .readsProWhileOpen(pro)
             }
             .onAppear { root?.addSheet(slot) }
