@@ -118,6 +118,8 @@ struct StarMapScene: Sendable {
     /// How far outside the rim the B codes' middles sit, on screen: `WheelLayout.outerCodeOffset`, grown with the
     /// codes at larger text sizes (docs/design/map-larger-text.md).
     var codeOffset: Double = WheelLayout.outerCodeOffset
+    /// How far below its default place the hub's tempo goes as it grows with the type (`NetworkModel.hubTempoDrop`).
+    var hubTempoDrop: Double = 0
     var dialTrim: Double = 0
     var dialFade: Double = 0
     var cellAlpha: [Double] = []
@@ -317,7 +319,7 @@ enum StarMapRenderer {
             }
             // The code alone: the key's name is the Song page's detail, and the sky stays calm.
             if let tempo = ctx.resolveSymbol(id: StarMapSymbol.hubTempo) {
-                ctx.draw(tempo, at: CGPoint(x: c.x, y: c.y + 16), anchor: .center)
+                ctx.draw(tempo, at: CGPoint(x: c.x, y: c.y + 16 + s.hubTempoDrop), anchor: .center)
             }
         }
         return rects

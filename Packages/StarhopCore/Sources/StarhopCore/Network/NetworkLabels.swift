@@ -376,10 +376,14 @@ public enum NetworkLabels {
     /// Wheel's codes), and stays inside `bounds` when there are bounds. A forced star with no such spot takes its
     /// first spot that's at least clear of the labels before it (inside the bounds, then anywhere), so two
     /// labels never run together while the star's other side is free of them; failing that, its first spot.
+    /// With `forcedKeepsClear` (accessibility sizes; docs/design/map-larger-text.md), a forced star tries first
+    /// for a spot clear of the labels, the bounds and the obstacles too, and lets only the other stars' cores go:
+    /// a big selected name ran into the Wheel's centre readout ("Glasshouse124"), the docked nameplate and the
+    /// view control, which were in its way and not in the stars'.
     /// Returns, by star index, the spot taken. Everything is in screen points.
     public static func place(
         spots: [[Spot]], cores: [MapPoint], coreRadii: [Double], order: [Int], forced: Set<Int> = [],
-        obstacles: [MapRect] = [], bounds: MapRect? = nil, clearance: Double = padding
+        obstacles: [MapRect] = [], bounds: MapRect? = nil, clearance: Double = padding, forcedKeepsClear: Bool = false
     ) -> [Int: Spot] {
         var placed: [MapRect] = []
         var result: [Int: Spot] = [:]
@@ -406,11 +410,18 @@ public enum NetworkLabels {
                 }
                 return true
             }
+            func clearOfObstacles(_ spot: Spot) -> Bool {
+                let padded = spot.rect.outset(by: padding)
+                return !obstacles.contains(where: { $0.overlaps(padded) })
+            }
             let spot: Spot
             if let fit = options.first(where: fits) {
                 spot = fit
             } else if forced.contains(i) {
-                spot = options.first { clearOfLabels($0) && inBounds($0) } ?? options.first(where: clearOfLabels) ?? options[0]
+                let clear = forcedKeepsClear
+                    ? options.first { clearOfLabels($0) && inBounds($0) && clearOfObstacles($0) }
+                    : nil
+                spot = clear ?? options.first { clearOfLabels($0) && inBounds($0) } ?? options.first(where: clearOfLabels) ?? options[0]
             } else {
                 continue
             }
@@ -418,6 +429,30 @@ public enum NetworkLabels {
             placed.append(spot.rect)
         }
         return result
+    }
+
+    /// Where a forced name may go at accessibility sizes when none of its usual `spots` is clear
+    /// (docs/design/map-larger-text.md; the art director's 1.1 gate, 2026-12-02: a big selected name on the Wheel
+    /// had nowhere to go between "9B" and the centre readout, and ran into "124"): each spot moved by up to
+    /// `across` sideways and `down` up or down, in `step`s, the nearest moves first and, at a distance, the earlier
+    /// spots first. The unmoved spots aren't repeated. `place` tries them after the usual ones.
+    public static func nearbySpots(_ spots: [Spot], across: Double, down: Double, step: Double = 6) -> [Spot] {
+        guard step > 0 else { return [] }
+        let columns = Int(across / step), rows = Int(down / step)
+        var moved: [(distance: Double, order: Int, spot: Spot)] = []
+        for (order, spot) in spots.enumerated() {
+            for i in -columns...columns {
+                for j in -rows...rows where i != 0 || j != 0 {
+                    let dx = Double(i) * step, dy = Double(j) * step
+                    let r = spot.rect
+                    moved.append((
+                        (dx * dx + dy * dy).squareRoot(), order,
+                        Spot(rect: MapRect(x: r.minX + dx, y: r.minY + dy, width: r.width, height: r.height), alignment: spot.alignment)
+                    ))
+                }
+            }
+        }
+        return moved.sorted { ($0.distance, $0.order) < ($1.distance, $1.order) }.map(\.spot)
     }
 
     // MARK: - A word beside a star

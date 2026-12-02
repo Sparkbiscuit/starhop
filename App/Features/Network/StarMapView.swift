@@ -192,6 +192,8 @@ struct StarMapCanvas: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.starMapShowcase) private var showcase
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
+    /// The Wheel's centre tempo's size (`.footnote`, as `StarMapChart` draws it).
+    @ScaledMetric(relativeTo: .footnote) private var hubTempoSize: CGFloat = 13
     @FocusState private var keyboardFocused: Bool
     @GestureState private var isTouching = false
 
@@ -259,6 +261,10 @@ struct StarMapCanvas: View {
         // Names grow with Dynamic Type to twice their default size, then stop (docs/design/map-larger-text.md).
         .onChange(of: NetworkLabels.fontSize(scaled: labelSize), initial: true) { _, size in
             model.setLabelFontSize(size)
+        }
+        // The Wheel's centre readout grows with the type, and the names keep clear of it.
+        .onChange(of: hubTempoSize, initial: true) { _, size in
+            model.setHubTempoFontSize(size)
         }
         .onChange(of: highContrast, initial: true) { _, value in
             model.highContrast = value
@@ -696,8 +702,9 @@ struct StarNameplateLayer: View {
 
     /// On iPhone at accessibility sizes (docs/design/map-larger-text.md, The nameplate): across the bottom of the
     /// sky, the full width less 16pt each side, 12pt above what's under it there (the view control, and the
-    /// lines over it while they show). Over the star it names, it goes across the top instead, so the star
-    /// and its selection ring stay in sight.
+    /// lines over it while they show). Where it would come within 12pt of the star it names or of that star's
+    /// name, it goes across the top instead, so the star, its selection ring and its name stay in sight (the art
+    /// director's gate, 2026-12-02: "Glasshouse" had sat half under the card).
     private func acrossDock(star: CGPoint) -> Dock {
         _ = model.frame
         let clear = model.clearRect
@@ -706,9 +713,23 @@ struct StarNameplateLayer: View {
         let h = nameplateSize.height
         let bottom = CGRect(x: visible.minX + 16, y: clear.maxY - 12 - h, width: width, height: h)
         let top = CGRect(x: visible.minX + 16, y: clear.minY + 12, width: width, height: h)
-        // The star with its ring (core and ring, about 14pt out) clear of the card.
-        let covered = bottom.insetBy(dx: 0, dy: -14).contains(star)
-        let rect = covered && !top.insetBy(dx: 0, dy: -14).contains(star) ? top : bottom
+        // The star with its ring (core and ring, about 14pt out), and its name where the sky has put it.
+        let ring = CGRect(x: star.x - 14, y: star.y - 14, width: 28, height: 28)
+        let name = model.selection.flatMap { model.index(of: $0) }.flatMap { model.labelSpots[$0] }.map { spot in
+            CGRect(origin: CGPoint(x: star.x + spot.offset.x, y: star.y + spot.offset.y), size: spot.size)
+        }
+        // How much of the star and its name the card and the 12pt round it would cover, the star counting far more
+        // than its name: none at the bottom, where it goes when it can; otherwise wherever covers less.
+        func covered(_ card: CGRect) -> CGFloat {
+            let reach = card.insetBy(dx: -12, dy: -12)
+            func area(_ rect: CGRect) -> CGFloat {
+                let overlap = reach.intersection(rect)
+                return overlap.isNull ? 0 : overlap.width * overlap.height
+            }
+            return 1000 * area(ring) + (name.map(area) ?? 0)
+        }
+        let below = covered(bottom)
+        let rect = below == 0 || below <= covered(top) ? bottom : top
         return Dock(point: CGPoint(x: rect.midX, y: rect.midY), maximumWidth: width)
     }
 
@@ -897,6 +918,10 @@ private struct StarNameplate: View {
 
     @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 272
     @ScaledMetric(relativeTo: .subheadline) private var artSize: CGFloat = 36
+    /// `.subheadline` and `.caption`'s point sizes now (15 and 12 at the default size), for the docked card's
+    /// type set smaller to fit.
+    @ScaledMetric(relativeTo: .subheadline) private var subheadlineSize: CGFloat = 15
+    @ScaledMetric(relativeTo: .caption) private var captionSize: CGFloat = 12
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -928,9 +953,13 @@ private struct StarNameplate: View {
         .environment(\.colorScheme, .dark)
     }
 
-    /// Find a Path from this song: a row across the card's foot, 44pt tall.
+    /// Find a Path from this song: a row across the card's foot, 44pt tall. Docked across the sky (iPhone at
+    /// accessibility sizes) it keeps to one line, set as small as 70% where it must be, and breaks between its words
+    /// only past that (the art director's gate, 2026-12-02: it had wrapped to "Path From / Here" at AX5). Always in
+    /// its text style, so it follows Dynamic Type.
     private var pathFromHere: some View {
-        Button(action: onPathFromHere) {
+        let oneLine = fillsWidth && pathFromHereFits(at: 0.7)
+        return Button(action: onPathFromHere) {
             Label {
                 Text(.starMapPathFromHere)
             } icon: {
@@ -938,6 +967,8 @@ private struct StarNameplate: View {
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color.goldText)
+            .lineLimit(oneLine ? 1 : nil)
+            .minimumScaleFactor(oneLine ? 0.7 : 1)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -945,23 +976,53 @@ private struct StarNameplate: View {
         .accessibilityIdentifier("starMap.pathFromHere")
     }
 
+    /// Whether Path From Here, its symbol and the gap after it fit the docked card's width on one line at `scale`
+    /// of `.subheadline` semibold now.
+    private func pathFromHereFits(at scale: CGFloat) -> Bool {
+        let size = subheadlineSize * scale
+        let font = StarMapFont.systemFont(ofSize: size, weight: .semibold)
+        let words = NSAttributedString(string: String(localized: .starMapPathFromHere), attributes: [.font: font]).size().width
+        // The symbol is about 1.25 em wide, and Label puts about half an em after it.
+        return words + size * 1.75 + 4 <= maximumWidth - 20
+    }
+
+    /// The artwork, then the song's button: its title, artists and key, and the chevron. Docked across the sky
+    /// (iPhone at accessibility sizes; the art director's gate, 2026-12-02) the card stacks: the artwork and the
+    /// chevron on a row of their own at the top, then the words across the card's whole width, so a long word
+    /// has all of it, and a word too wide even so is set smaller rather than broken (`WholeWordText`). The same
+    /// views in either arrangement (`AnyLayout`), so the card keeps its identity, and VoiceOver its place, as
+    /// the text size changes.
     private var songRow: some View {
-        HStack(spacing: 10) {
+        let stacked = fillsWidth
+        let artSide = min(artSize, 56)
+        let row = stacked ? AnyLayout(ZStackLayout(alignment: .topLeading)) : AnyLayout(HStackLayout(spacing: 10))
+        let label = stacked
+            ? AnyLayout(StackedNameplateLayout(top: (song == nil ? 44 : max(artSide, 44)) + 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        let wordsWidth = max(1, maximumWidth - 20)
+        return row {
             if let song, !showcase {
-                PreviewButton(song: song, style: .artwork, artSize: min(artSize, 56))
+                PreviewButton(song: song, style: .artwork, artSize: artSide)
+                    // Over the song's button where they stack.
+                    .zIndex(1)
             }
             Button(action: onShowSong) {
-                HStack(spacing: 8) {
+                label {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: info.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.primary)
-                            .lineLimit(3)
+                        // Set smaller only where a word won't fit the docked card's width; as ever otherwise.
+                        WholeWordText(
+                            info.title, font: .subheadline.weight(.semibold), size: subheadlineSize, semibold: true,
+                            width: stacked ? wordsWidth : .infinity
+                        )
+                        .foregroundStyle(Color.primary)
+                        .lineLimit(3)
                         if !compact {
-                            Text(verbatim: info.artists)
-                                .font(.caption)
-                                .foregroundStyle(Color.ink2)
-                                .lineLimit(4)
+                            WholeWordText(
+                                info.artists, font: .caption, size: captionSize, semibold: false,
+                                width: stacked ? wordsWidth : .infinity
+                            )
+                            .foregroundStyle(Color.ink2)
+                            .lineLimit(4)
                         }
                         HStack(spacing: 6) {
                             // The tree's order: the song's key, the key it's played in on this hop, the tempo.
@@ -1010,6 +1071,70 @@ private struct StarNameplate: View {
             .filter { !$0.isEmpty }
             .map { $0.hasSuffix(".") ? $0 : $0 + "." }
             .joined(separator: " ")
+    }
+}
+
+/// The song's button on the docked nameplate, stacked (`StarNameplate.songRow`): its words across the whole width
+/// under a row `top` tall, where the chevron sits at the trailing end, level with the artwork laid over the row's
+/// leading end. The subviews are the words, then (on a card that opens its song) the spacer and the chevron.
+private struct StackedNameplateLayout: Layout {
+    let top: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let words = subviews.first else { return .zero }
+        let width = proposal.width ?? words.sizeThatFits(.unspecified).width
+        let height = words.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        return CGSize(width: width, height: top + height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let words = subviews.first else { return }
+        words.place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY + top), anchor: .topLeading,
+            proposal: ProposedViewSize(width: bounds.width, height: nil)
+        )
+        guard subviews.count > 2, let chevron = subviews.last else { return }
+        // The spacer has no place here.
+        subviews[1].place(at: bounds.origin, anchor: .topLeading, proposal: .zero)
+        let size = chevron.sizeThatFits(.unspecified)
+        chevron.place(at: CGPoint(x: bounds.maxX, y: bounds.minY + (top - 6) / 2), anchor: .trailing, proposal: ProposedViewSize(size))
+    }
+}
+
+/// A line of the nameplate's type: `text` in `font`. Docked across the sky (iPhone at accessibility sizes) it may
+/// be given a `width`: where its widest word is wider than that at the font's size now (`size`), the whole line is
+/// set just small enough for that word to fit, never broken inside it ("Glasshous / e" at AX5, the art director's
+/// gate, 2026-12-02). With no width to keep to it's a plain `Text`.
+private struct WholeWordText: View {
+    let text: String
+    let font: Font
+    let size: CGFloat
+    let semibold: Bool
+    let width: CGFloat
+
+    init(_ text: String, font: Font, size: CGFloat, semibold: Bool, width: CGFloat) {
+        self.text = text
+        self.font = font
+        self.size = size
+        self.semibold = semibold
+        self.width = width
+    }
+
+    var body: some View {
+        let scale = width.isFinite ? Self.scale(text, size: size, semibold: semibold, width: width) : 1
+        Text(verbatim: text)
+            .font(scale < 1 ? .system(size: size * scale, weight: semibold ? .semibold : .regular) : font)
+    }
+
+    /// 1 when every word of `text` fits `width` at `size`; otherwise the scale that fits the widest, with 2pt
+    /// to spare, at least half.
+    static func scale(_ text: String, size: CGFloat, semibold: Bool, width: CGFloat) -> CGFloat {
+        let font = StarMapFont.systemFont(ofSize: size, weight: semibold ? .semibold : .regular)
+        let widest = text.split(whereSeparator: \.isWhitespace).map { word in
+            NSAttributedString(string: String(word), attributes: [.font: font]).size().width
+        }.max() ?? 0
+        guard widest + 2 > width, widest > 0 else { return 1 }
+        return max(0.5, (width - 2) / widest)
     }
 }
 

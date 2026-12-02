@@ -131,4 +131,27 @@ struct CardCameraTests {
         #expect(framing.center == pair.box.center)
         #expect(abs(framing.scale * pair.usual * pair.box.height - (Self.band.height - 48)) < 1e-9)
     }
+
+    /// The share card's set (12 songs, so 15 pt rows): its band runs from 146 pt to 313 pt, 24 pt under the summary
+    /// and over the first row's cap top. Friday at Kiln's stars, as the demo store lays them out: taller than wide.
+    static let setBand = MapRect(x: 0, y: 146, width: 360, height: 166.6)
+    static let setBox = MapRect(x: -120, y: -150, width: 200, height: 260)
+
+    @Test("A set draws no names, so its stars take the band's whole height; a path's keep 24 pt for theirs")
+    func namelessCardKeepsNoRoomForNames() {
+        // Zoomed out under 1.2x, as the set's is (about 0.46x on the demo store).
+        let usual = 1.0
+        func litHeight(_ band: MapRect) -> Double {
+            let framing = CardCamera.frame(
+                box: Self.setBox, usual: usual, names: [], band: band, margin: Self.margin, zoomsOutFreely: true
+            )
+            return Self.setBox.height * usual * framing.scale
+        }
+        // As at the 1.0.1 gate: 167 pt, 501 px at 3x.
+        #expect(abs(litHeight(CardCamera.namelessBand(Self.setBand)) - Self.setBand.height) < 0.001)
+        // With the ends kept, as a path keeps them for its names: 119 pt, the 70% the 1.1 gate caught on the set.
+        #expect(abs(litHeight(Self.setBand) - (Self.setBand.height - 2 * CardCamera.endInset)) < 0.001)
+        // The band's middle doesn't move: the camera centres the stars on the same line either way.
+        #expect(CardCamera.namelessBand(Self.setBand).midY == Self.setBand.midY)
+    }
 }
