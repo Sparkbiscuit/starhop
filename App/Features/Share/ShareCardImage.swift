@@ -34,7 +34,9 @@ struct ShareCardImage: Transferable {
             library: library, device: .pad, viewport: MapViewport(size: ShareCard.size), scale: ShareCard.scale, still: true
         )
         guard await StarMapSnapshot.place(model, seconds: 60) else { return nil }
-        let skyScale = model.setStillRoute(card.songIDs, in: layout.band, showNames: card.isPath, numbered: card.numbered)
+        // Only a set zooms out as far as it needs: a path (or chain) of any length keeps the 0.65x floor, so its
+        // star names stay readable (the fresh review, 2026-12-01).
+        let skyScale = model.setStillRoute(card.songIDs, in: layout.band, showNames: card.isPath, zoomsOutFreely: !card.isPath)
         await model.prepareStillNebulae()
         guard !Task.isCancelled else { return nil }
         let view = ShareCardView(card: card, layout: layout, model: model, notation: notation, skyScale: skyScale)
@@ -102,9 +104,16 @@ private struct ShareCardPreparation: ViewModifier {
     @Binding var result: PreparedShareCard?
     @State private var notation: KeyNotation?
 
+    /// What restarts a render: the card's rows, its locale and the key notation. Not the library's revision, which
+    /// moves on every write: during sync or key finding it would cancel each render before it finished, and Share
+    /// would stay off until the writes stopped. The sky behind the card catches up the next time the page opens.
     private struct RenderRequest: Equatable {
         let card: ShareCardRequest
         let notation: KeyNotation
+
+        static func == (a: Self, b: Self) -> Bool {
+            a.card.card == b.card.card && a.card.locale == b.card.locale && a.notation == b.notation
+        }
     }
 
     func body(content: Content) -> some View {
