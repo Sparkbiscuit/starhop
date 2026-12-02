@@ -80,3 +80,11 @@ Everywhere `Flames` and `FlameRating` draw today:
 - **F. Lit stars.** A's stars with the icon's light, a hot middle and a soft glow. Glowing gold stars are a mobile game's level score, and in lists it's A.
 
 ![Round three](rating-mark/options-star.png)
+
+## The star means the rating, and only the rating (2026-12-01, late night)
+
+The Nick pass on 1.0.1 found a second gold star: the transition header's Star button (a stock SF star, gold when on) sat right above the rating star, and the Song and set rows showed both side by side, meaning different things. Art director's ruling; Nick may overrule:
+- **Starred becomes a favourite, drawn as a heart, never gold.** The header's toggle is `heart.fill` in `ink1` when on and `heart` in `ink2` when off (22 pt, the same seam, its replace and bounce kept); the rows show `heart.fill` at 10 pt in `ink2` before the rating star, only when on.
+- **The words:** Favorite and Unfavorite in the menu (Photos' pair), Favorite in the rows' VoiceOver. The keys stay (`command.star`, `command.unstar`, `transition.starred`); the values change.
+- **No other star glyph** stands for anything but the rating: the Library sort menu's "Starhop Pro…" item loses its `star` icon.
+

@@ -47,35 +47,22 @@ struct SocialPost: View {
     var tall: Bool
     var face: CaptionFace = .starhop
     var body: some View {
+        // Redrawn 2026-12-01, late night (promo.md, Status): no phone screen and no status bar, since social shows no
+        // phone screens (Nick). The picture is the Star Map's own render (SkyBanner, from the demo store through
+        // build/promo/social/banners.txt): the request's route lit, Velvet Static to Tidewater, with only its names,
+        // on the app's own sky. The caption sits straight on it; the cover adds the lockup above, where a reel's own
+        // text doesn't sit.
         Canvas { ctx, size in
             let w = size.width, h = size.height
             let top = tall ? (h - 1350) / 2 : 0.0   // the 4:5 window inside the cover
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Ink.night))
-            drawFarStars(&ctx, size: size, seed: 71, boost: 2.4, density: 1.2)
-            let clouds: [(Double, Double, String, Double)] = [
-                (0.02, 0.10, "10A", 1.0), (0.96, 0.08, "12A", 1.0), (1.00, 0.36, "1A", 0.9), (0.00, 0.40, "9A", 0.9),
-                (0.04, 0.80, "8A", 0.8), (0.98, 0.78, "11A", 0.9), (0.50, 0.02, "11B", 0.5), (0.50, 1.00, "10A", 0.6),
-            ]
-            drawNebula(&ctx, clouds: skyClouds(clouds, unit: size, sigma: w * 0.18, peak: 0.17, seed: 13), in: CGRect(origin: .zero, size: size),
-                       noisePeriod: w * 0.4)
-            let screenTop = top + 1350 * 0.235
-            // The hop: in from the left under the caption, a star where it crosses the band, behind the screen and
-            // out at the right.
-            let star = CGPoint(x: w * 0.30, y: screenTop - 40)
-            var path = Path()
-            path.move(to: CGPoint(x: -20, y: screenTop + 120))
-            path.addCurve(to: star, control1: CGPoint(x: w * 0.10, y: screenTop + 40), control2: CGPoint(x: w * 0.18, y: star.y))
-            path.addCurve(to: CGPoint(x: w + 20, y: screenTop + 520), control1: CGPoint(x: w * 0.48, y: star.y), control2: CGPoint(x: w * 0.80, y: screenTop + 420))
-            drawGoldThread(&ctx, path, core: 5.5)
-            if let img = loadImage("\(rawRoot)/phone/02-route.png") {
-                let sw = w * 0.70, sh = sw * Double(img.height) / Double(img.width)
-                drawScreen(&ctx, img, in: CGRect(x: (w - sw) / 2, y: screenTop, width: sw, height: sh), radius: 140 * sw / 1109, edge: 2)
+            if let img = loadImage("\(rawRoot)/banner/\(tall ? "social-cover-sky" : "social-still-sky").png") {
+                ctx.draw(Image(decorative: img, scale: 1), in: CGRect(origin: .zero, size: size))
+            } else {
+                drawFarStars(&ctx, size: size, seed: 71, boost: 2.4, density: 1.2)
             }
-            drawStar(&ctx, at: star, color: Ink.gold, magnitude: .first, scale: 2.0, glow: 1.6)
-            drawCaption(&ctx, ["Find the way", "to any request"], size: 88, pro: false, centerX: w / 2, centerY: top + 1350 * 0.10, gap: 0, reserveTag: false, face: face)
+            drawCaption(&ctx, ["Find the way", "to any request"], size: 88, pro: false, centerX: w / 2, centerY: top + 1350 * (tall ? 0.10 : 0.16), gap: 0, reserveTag: false, face: face)
             if tall {
-                // Above the window, where a reel's own text doesn't sit: the logo, small (logo.swift). The lockup,
-                // never the name alone.
                 drawLogo(&ctx, centre: CGPoint(x: w / 2, y: top / 2 + 10), cap: 30)
             }
         }

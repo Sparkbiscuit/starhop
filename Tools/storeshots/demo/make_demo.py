@@ -106,7 +106,7 @@ LINKS = [
     ("dovetail", "saltwater-radio", "played", 4, "blend", None, None),
     ("glasshouse", "night-ferry", "tested", 4, "blend", None, None),
     # The rest.
-    ("lemonade-lido", "sundial", "played", 4, "blend", "Warm-up opener pair.", None),
+    ("lemonade-lido", "sundial", "played", 4, "blend", "Warm-up.", None),
     ("sundial", "paper-lanterns", "played", 4, "blend", None, None),
     ("night-ferry", "glasshouse", "played", 4, "blend", None, None),
     ("dovetail", "iron-bloom", "tested", 3, "drop", "Energy jump. Wait for the breakdown.", None),

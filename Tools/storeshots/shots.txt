@@ -11,9 +11,11 @@
 # portrait, 2064x2752), mac (the Mac app's window, 1440x900 points, 2880x1800), duo (starhop-duo, the open
 # inner screen, 2007x2853).
 
+# The route frames light the route with no star selected (2026-12-01): the nameplate card sliced the labels under
+# it ("…ertow", "Kopf hoch, Kiez"), and the store gate allows no cut label. The Mac's card docks below the map.
 # --- iPhone (ten) ---------------------------------------------------------------------------------------
 phone|01-sky|9|-StarhopMapMode links
-phone|02-route|11|-StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
+phone|02-route|11|-StarhopMapMode links -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
 phone|03-song|9|-StarhopSong Glasshouse
 phone|04-booth|14|-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 2 -StarhopBoothDemo after -StarhopBoothDemoSongs "Golden Mile|Tidewater|Lemonade Lido" -StarhopBoothUpNext proven -StarhopBoothClock "11:41 PM"
 phone|05-onesong|10|-StarhopMapMode onesong -StarhopFocus Glasshouse
@@ -27,7 +29,7 @@ phone|site-booth|14|-StarhopOrientation landscape -StarhopBooth "Everything Afte
 
 # --- iPad 13" (eight, portrait; starhop-ipad13 boots in portrait and nothing here turns it) -------------------
 ipad|01-sky|10|-sidebarVisibility hidden -StarhopMapMode links -StarhopSong Glasshouse
-ipad|02-route|14|-sidebarVisibility hidden -StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopMapZoom 1.2
+ipad|02-route|14|-sidebarVisibility hidden -StarhopMapMode links -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopMapZoom 1.2
 ipad|03-set|10|-StarhopSet "Friday at Kiln" -StarhopTransition "Glasshouse|Low Orbit"
 ipad|04-booth|14|-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 2 -StarhopBoothDemo after -StarhopBoothDemoSongs "Golden Mile|Tidewater|Lemonade Lido" -StarhopBoothUpNext proven -StarhopBoothClock "11:41 PM"
 ipad|05-keys|10|-sidebarVisibility hidden -StarhopMapMode keys -StarhopSong "Velvet Static"

@@ -189,7 +189,7 @@ Shoot these on the 1.0.1 build, after the recheck passes.
 - **They don't wait for the share card.** The route frame is the Star Map with the path lit, not Find a Path's sheet, and the set's Share button doesn't change when the menu gains an item. They can be shot on ec0d040.
 - **Read the raws before composing.** A raw from before 1.0.1 shows the flames. The current route raw also cuts a map label ("Bis die Sonne k…"), which the store gate doesn't allow. Check each raw's date and look.
 - **Frame B** is the first frame for the Product Page Optimization test: the Song page, "Know what to play next". It's `docs/marketing/store/ppo/frame-b-iphone*.png`. Recompose it from the new raws.
-- **The gate:** the template test, the store's caption rules (visual-system.md), and no "…" in any label. Every label reads whole or isn't drawn.
+- **The gate:** the template test, the store's caption rules (visual-system.md), and no "…" in any name or label: every one reads whole or isn't drawn. A note the user wrote may end where the app cuts it (Booth's Up Next note on the iPhone); fix the demo data first when it's ours (the set's "Warm-up." note, the four long titles, 2026-12-01).
 
 ### 3.5 The App Previews, finished
 
