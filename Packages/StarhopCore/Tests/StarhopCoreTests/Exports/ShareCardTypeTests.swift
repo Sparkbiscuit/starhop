@@ -76,6 +76,24 @@ struct ShareCardTypeTests {
         #expect(list.bandBottom - 146 >= ShareCardType.bandFloor)
     }
 
+    @Test func aPathRowsOwnLinesSitAtTheTypesLeading() {
+        // The 17 pt type's 22 pt leading inside a row, 28 pt between rows (the gate, 2026-12-02).
+        let list = ShareCardType.list(
+            rowLines: [1, 2, 1, 1], limit: 4, pitch: 28, linePitch: 22, lastBaseline: 500, bandTop: 146, capHeight: 12
+        )
+        #expect(list.baselines == [394, 422, 472, 500])
+        // The wrapped row's second line, at 422 + 22, sits 28 over the next row's 472.
+        #expect(list.baselines[2] - (list.baselines[1] + 22) == 28)
+        #expect(list.bandBottom == 394 - 12 - 24)
+        // With "and N more" after a wrapped last row.
+        let more = ShareCardType.list(
+            rowLines: [1, 3, 1], limit: 2, pitch: 28, linePitch: 22, lastBaseline: 500, bandTop: 146, capHeight: 12
+        )
+        #expect(more.baselines == [400, 428])
+        // The wrapped row's three lines (428, 450, 472), then a pitch.
+        #expect(more.moreBaseline == 500.0)
+    }
+
     @Test func pastTheBandsFloorTheListEndsWithAndNMore() {
         // Six rows of three lines: 18 lines would leave the band far under 160 pt.
         let list = path([3, 3, 3, 3, 3, 3])
