@@ -79,3 +79,5 @@ The Nick pass is right that this spec runs against Nick's own rule. N8 (nick-led
 5. Paste Notes reading "(Extended Night Version)" as a note: the parser, older than this work, and it reads sensibly. Not an art item.
 
 Accepted without a shot of my own: ee66b283's unknown-stat dash in ink2 (the accessibility audit's contrast fix).
+
+**The header fix at 9f4783ae: passes.** `-transition-short-default` on the phone and the iPad: Low Orbit's "8A 124" and Glasshouse's "9A 125" share one line, the short side's names top-aligned under its art. N8 is through the gate for 1.1.
