@@ -72,7 +72,7 @@ Updated Dec 2 for the push. Nick pastes it (agents can't open Reddit). Link toke
 >
 > Free to start: 20 transitions, one set, the whole map and every Apple Music feature. Pro is $4.99 a month, $29.99 a year with two weeks free, or $79.99 once. No account, nothing collected.
 >
-> Students: the code STUDENT gives you two weeks free, then $14.99 for your first year. A Mac version is in App Review.
+> Students: the code STUDENT gives you two weeks free, then $14.99 for your first year. It's on iPhone, iPad and Mac, one purchase for all three.
 >
 > https://christoforakis.com/starhop/ios
 >
@@ -100,7 +100,7 @@ Updated Dec 2 for the push. Nick pastes it. Link token `reddit-sideproject`.
 >
 > I made this, so grain of salt. I'm pretty new to DJing, and every blend that worked went into my notes app as "Song A > Song B". Mid-set I could never find them, and I had no idea why some worked and others didn't.
 >
-> So I built Starhop (iPhone and iPad, with a Mac version in App Review). You save a transition in a few seconds, or paste your old notes and it reads them as they are. It puts your library on a star map by key, gives every song its BPM and key, and Try Next tells you what should mix next and why.
+> So I built Starhop (iPhone, iPad and Mac). You save a transition in a few seconds, or paste your old notes and it reads them as they are. It puts your library on a star map by key, gives every song its BPM and key, and Try Next tells you what should mix next and why.
 >
 > A few things I learned shipping it:
 > 1. Start from what people already do. Paste Notes exists because that's where everyone's transitions already live.
