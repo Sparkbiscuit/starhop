@@ -355,9 +355,9 @@ extension StarhopUITestCase {
         }
     }
 
-    /// One line a name, below accessibility sizes (N8): rows built alike are as tall as each other whatever their
-    /// names' lengths, so a long title or credit doesn't grow its row. `rows` are (what, element) pairs, the first a
-    /// row with short names; each is checked against it, within a point.
+    /// One line a name, below accessibility sizes (N8): a long title or credit doesn't grow its row. `rows` are
+    /// (what, element) pairs, the first a row built alike with short names; none of the others is taller than it, to
+    /// within a point. (It may be a point or two shorter: an idea's bulb stands a little taller than its line.)
     func assertRowsDontGrow(_ rows: [(String, XCUIElement)], on what: String,
                             file: StaticString = #filePath, line: UInt = #line) {
         guard let (shortName, short) = rows.first else { return }
@@ -365,9 +365,9 @@ extension StarhopUITestCase {
         for (name, row) in rows.dropFirst() {
             XCTAssertTrue(row.exists, "\(what): \(name)'s row", file: file, line: line)
             guard short.exists, row.exists else { continue }
-            XCTAssertEqual(row.frame.height, short.frame.height, accuracy: 1,
-                           "\(what): \(name)'s row \(row.frame) is as tall as \(shortName)'s \(short.frame), its names one line each",
-                           file: file, line: line)
+            XCTAssertLessThanOrEqual(row.frame.height, short.frame.height + 1,
+                                     "\(what): \(name)'s row \(row.frame) no taller than \(shortName)'s \(short.frame), its names one line each",
+                                     file: file, line: line)
         }
     }
 

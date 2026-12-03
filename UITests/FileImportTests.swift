@@ -174,8 +174,8 @@ final class FileImportTests: StarhopUITestCase {
     /// Long names in Paste Notes' review (docs/design/whole-names.md, N8), on the long-names library, at the default
     /// size, AX1 and (on the phone) AX3. VoiceOver reads every name whole at every size. At the default size each
     /// title and artist is one line ending in "…" (N8): Glasshouse's song row is as tall as Low Orbit's, and
-    /// Glasshouse Summer Anthem (Club Edit) → Tidewater (Extended Night Version) stays one line, as tall as Low Orbit
-    /// → Night Ferry. At accessibility sizes the rows are as 1.0 and 5f300d1a had them: the titles wrap whole, and
+    /// Glasshouse Summer Anthem (Club Edit) → Tidewater (Extended Night Version) stays one line, less than a line
+    /// taller than Low Orbit → Night Ferry for the note it carries. At accessibility sizes the rows are as 1.0 and 5f300d1a had them: the titles wrap whole, and
     /// the long link stacks (From with its rating, then → Into) and takes more room than the short one. The last
     /// line, a new song whose title is one word wider than the row, draws that title at 85% there. Shots:
     /// `<device>-n8-names-paste-songs-<size>`, `-paste-links-<size>`.
@@ -221,9 +221,12 @@ final class FileImportTests: StarhopUITestCase {
                     } else {
                         XCTFail("the long link reads From, Into and its rating: \(label)")
                     }
-                    if size == .standard {
-                        assertRowsDontGrow([("Low Orbit → Night Ferry", short), ("Glasshouse → Tidewater", long)],
-                                           on: "Paste Notes' transitions (\(name))")
+                    if size == .standard, short.exists {
+                        // One line, not stacked: the long link reads its note ("Extended Night Version", from the
+                        // title's brackets) under it, which the short one hasn't, but no title line more (a body line
+                        // is 22 pt; the short row sits at the list's 52 pt).
+                        XCTAssertLessThan(long.frame.height, short.frame.height + 12,
+                                          "the long link on one line: \(long.frame) beside \(short.frame)")
                     } else if short.exists {
                         XCTAssertGreaterThan(long.frame.height, short.frame.height + 12,
                                              "the long link stacked and grew: \(long.frame) beside \(short.frame)")
