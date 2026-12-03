@@ -334,7 +334,8 @@ if ProcessInfo.processInfo.environment["SET"] == "basics" {
         c.restoreGState()
         caption(c, "Next door on the wheel usually mixes: 9A into 8A, 10A or 9B.", size: capSize, y: capTop)
         let ly = 1010.0, ih = lockup(c, top: ly, ih: 130)
-        caption(c, "Every song's key and BPM. Free on iPhone and iPad.", size: 40, y: ly + ih + 80, colour: ink2)
+        // The Mac is listed everywhere (Nick, 2026-12-02: "report it as being on mac already").
+        caption(c, "Every song's key and BPM. Free on iPhone, iPad and Mac.", size: 40, y: ly + ih + 80, colour: ink2)
         save(c, "6-next-door.png")
     }
     exit(0)
@@ -397,7 +398,7 @@ do { // 6: Try Next with its header, and the lockup.
     feather(c, top: 470, height: 34, up: true); feather(c, top: bottom - 34, height: 34, up: false)
     caption(c, "Starhop's Try Next checks both and says why.", size: capSize, y: capTop)
     let ly = 1020.0, ih = lockup(c, top: ly)
-    // FREE_LINE and SLIDE6 make the version for before the Mac is live ("Free on iPhone and iPad.").
+    // FREE_LINE and SLIDE6 make another version of the line; the default lists the Mac, as everything now does.
     let free = ProcessInfo.processInfo.environment["FREE_LINE"] ?? "Free on iPhone, iPad and Mac."
     caption(c, free, size: 44, y: ly + ih + 92, colour: CGColor(srgbRed: 165 / 255, green: 171 / 255, blue: 184 / 255, alpha: 1))
     save(c, ProcessInfo.processInfo.environment["SLIDE6"] ?? "6-try-next.png")
