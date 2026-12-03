@@ -896,6 +896,23 @@ def show_version(platform, version):
 
 def cmd_version(args):
     versions = app_store_versions(args.platform)
+    if args.rename_to:
+        # A rejected or unsubmitted version takes a new number instead of a second record: 1.0.1, rejected
+        # and pulled, became 1.1 with its frames, previews and text (docs/plans/1.1.md, Dec 2).
+        version = editable_version(args.platform)
+        old_name = version["attributes"]["versionString"]
+        if any(v["attributes"]["versionString"] == args.rename_to for v in versions):
+            die(f"{args.platform} {args.rename_to} already exists")
+        print(f"rename {args.platform} {old_name} ({version['attributes']['appStoreState']}) to {args.rename_to}")
+        if args.dry_run:
+            print("dry run: nothing changed")
+            return
+        call("PATCH", f"/v1/appStoreVersions/{version['id']}", {"data": {
+            "type": "appStoreVersions", "id": version["id"], "attributes": {"versionString": args.rename_to}}})
+        held = next((v for v in app_store_versions(args.platform) if v["id"] == version["id"]), None)
+        check_attributes(held, {"versionString": args.rename_to}, f"{args.platform} {args.rename_to}")
+        print(f"renamed to {args.rename_to}")
+        return
     if args.create is None:
         for version in versions:
             show_version(args.platform, version)
@@ -1392,6 +1409,7 @@ def main(argv=None):
     v = sub.add_parser("version")
     v.add_argument("--platform", choices=PLATFORMS, required=True)
     v.add_argument("--create")
+    v.add_argument("--rename-to", help="give the one editable version this number instead")
     v.add_argument("--dry-run", action="store_true")
     v.set_defaults(fn=cmd_version)
 
