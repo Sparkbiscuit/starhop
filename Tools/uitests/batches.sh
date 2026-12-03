@@ -38,6 +38,7 @@ GateShots                  210   400
 GateShotsFinal             260   300
 GhostCardTests              25    50
 HitTargetTests              60   120
+JotAccessibilitySizeTests  115   250
 JotAnywhereTests           280   420
 KeyboardTests               10   300
 LargerTextMapTests         140    60
