@@ -97,7 +97,7 @@ The words for christoforakis.com/starhop (track E builds the pages; the art dire
 >
 > **Starhop Pro**
 > Unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set and exports. `[if sync ships]` Plus iCloud sync.
-> **$29.99 a year** with two weeks free · $4.99 a month · $79.99 once
+> **$29.99 a year** with two weeks free · $7.99 a month · $79.99 once
 >
 > **Students:** two weeks free, then $14.99 for your first year with code **STUDENTDJ**.
 >

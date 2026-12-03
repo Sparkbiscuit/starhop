@@ -130,7 +130,7 @@ Starhop sounds like Nick: a DJ who knows the craft, says it plainly and doesn't 
 
 - **Free, forever:** 20 transitions, one set or chain, the Star Map, BPM and key on every song, Try Next, and every Apple Music feature. Enough to try it properly; not enough to run a season on.
 - **Starhop Pro:** unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, exports `[if sync ships]` and iCloud sync.
-- **The prices:** $29.99 a year with two weeks free for new subscribers (the one we lead with), $4.99 a month, or $79.99 once for life. Lead with the yearly price as billed. If a per-month figure appears ("about $2.50 a month"), it's smaller than the billed price, always.
+- **The prices:** $29.99 a year with two weeks free for new subscribers (the one we lead with), $7.99 a month (from Dec 5, 2026; $4.99 before), or $79.99 once for life. Lead with the yearly price as billed. If a per-month figure appears ("about $2.50 a month"), it's smaller than the billed price, always.
 - **No price comparisons.** Several DJ apps have free tiers, so "cheaper than your DJ app" isn't always true. Let the yearly price and the trial speak.
 - **Students:** "Two weeks free, then $14.99 for your first year," with a club or student code. On the App Store, where prices vary by region, say "half off your first year."
 - **Lifetime** is for DJs who hate subscriptions. Say it plainly: "Pay once, keep Pro."

@@ -20,7 +20,7 @@ All of this is public on the App Store page and the site.
 - **What it is:** a planning companion for DJs who prep. It sits beside the DJ app they play in (djay, rekordbox, Serato, Engine) and never touches audio. A DJ saves the transitions they know work ("Ritual > Saving Up"), sees their library as a night sky of songs with those links drawn as lines, gets BPM and key on every song, checks whether two songs should mix, and builds sets. On the night, Booth shows big type, the next songs they've proven, and a way to any request from what's playing.
 - **Platforms:** iPhone, iPad and Mac, one app with one purchase across all three. iCloud sync.
 - **Price:** free to start. Free gets 20 transitions, one set or chain, the Star Map, BPM and key, Try Next, and every Apple Music feature.
-- **Starhop Pro:** $4.99 a month, $29.99 a year (two weeks free for new subscribers) or $79.99 once. Family Sharing is on. Pro adds unlimited transitions and sets, Find a Path, Booth, the flow chart, exports and iCloud sync. If Pro lapses, nothing is locked away.
+- **Starhop Pro:** $29.99 a year (two weeks free for new subscribers), $7.99 a month (from Dec 5, 2026; $4.99 before) or $79.99 once. Family Sharing is on. Pro adds unlimited transitions and sets, Find a Path, Booth, the flow chart, exports and iCloud sync. If Pro lapses, nothing is locked away.
 - **Privacy:** no account, no ads, no tracking. The privacy label is Data Not Collected.
 - **Category:** Music, then Productivity. Rated 4+. Sold in 174 regions, everywhere except China mainland.
 - **Who made it:** Nick, a student developer and college DJ: house, pop and German party rap, on djay Pro on the Mac and iPhone. The App Store seller name is Nicholas Christoforakis.

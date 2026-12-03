@@ -29,7 +29,7 @@ Starhop is a planning companion, not a DJ app. It never touches audio. It works 
 
 **Pricing and availability**
 
-Starhop is free to download on the App Store for iPhone, iPad and Mac (iOS 26, iPadOS 26 and macOS 26 or later). The free version includes 20 transitions, one set or chain, the Star Map, BPM and key on every song, Try Next and every Apple Music feature. Starhop Pro adds unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set and exports[if sync ships: , plus iCloud sync], for $29.99 a year with a two-week free trial, $4.99 a month, or $79.99 once. Students get two weeks free, then $14.99 for their first year, with a code. Starhop collects no data: there's no account, no ads and no tracking.
+Starhop is free to download on the App Store for iPhone, iPad and Mac (iOS 26, iPadOS 26 and macOS 26 or later). The free version includes 20 transitions, one set or chain, the Star Map, BPM and key on every song, Try Next and every Apple Music feature. Starhop Pro adds unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set and exports[if sync ships: , plus iCloud sync], for $29.99 a year with a two-week free trial, $7.99 a month, or $79.99 once. Students get two weeks free, then $14.99 for their first year, with a code. Starhop collects no data: there's no account, no ads and no tracking.
 
 **About Starhop**
 

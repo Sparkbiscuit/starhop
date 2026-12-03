@@ -318,7 +318,7 @@ Display names are at most 30 characters and descriptions at most 45 (App Store C
 
 | Product | ID | Display name | Count | Description | Count |
 |---|---|---|---|---|---|
-| Monthly, $4.99, no trial | com.christoforakis.starhop.pro.monthly | Starhop Pro Monthly | 19 | Unlimited transitions, Booth, paths, exports | 44 |
+| Monthly, $7.99 from Dec 5, 2026 ($4.99 before), no trial | com.christoforakis.starhop.pro.monthly | Starhop Pro Monthly | 19 | Unlimited transitions, Booth, paths, exports | 44 |
 | Yearly, $29.99, 2 weeks free for new subscribers | com.christoforakis.starhop.pro.yearly | Starhop Pro Yearly | 18 | All of Pro for a year, renewing yearly | 38 |
 | Lifetime, $79.99, non-consumable | com.christoforakis.starhop.pro.lifetime | Starhop Pro Lifetime | 20 | All of Pro, paid once and yours to keep | 39 |
 

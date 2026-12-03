@@ -17,7 +17,7 @@ Read from the main branch's code on 2026-12-01 (1.0 plus what's merged for 1.0.1
 | Exports: set sheet, CSV, M3U8, rekordbox XML | No | Yes |
 | iCloud sync | No | Yes |
 
-Prices (US): $4.99 a month, $29.99 a year with two weeks free for new subscribers, $79.99 once. Students today: two weeks free, then $14.99 for the first year, by emailing support for a code. Family Sharing is on. iOS and macOS 26 or later.
+Prices (US): $7.99 a month from Dec 5, 2026 ($4.99 before; set in App Store Connect, not in the code), $29.99 a year with two weeks free for new subscribers, $79.99 once. Students today: two weeks free, then $14.99 for the first year, by emailing support for a code. Family Sharing is on. iOS and macOS 26 or later.
 
 ## Facts that shape marketing
 
