@@ -32,6 +32,37 @@ Seen at the gap-7 re-shoot (1.1 candidate, 2026-12-02); in the sheet since 1.0 (
 - **Two filled buttons side by side**, Done (glass) and Show in Star Map (glass prominent). One filled control: Show in Star Map gold and full width, Done a plain text button under it.
 - **"Show in Star Map" wraps to two lines at the default size** in its half-width button (N8: a label takes one line). Full width fixes it with the change above.
 
+## For 1.2: Jot keeps what you type and what it finds in view at accessibility sizes
+
+Found by the lead's iPad suite (ListenTests.testDenied's audit on the "Recently Added" header, 2026-12-03), shot the same night on the 1.1 candidate with the demo store (build/gate/jot-results-1.1 in the art director's worktree). In Jot since 1.0. At accessibility sizes the fields scroll (`HuggingScroll`, `layoutPriority(1)`), but they take all the height their content asks for, and the results get whatever is left. N30 (two songs and Save in seconds) fails wherever there's nothing left. **The iPhone is worse than the iPad**, because the keyboard takes half its screen:
+- **iPhone 17 Pro, AX5, keyboard up, typing in From** (`phone-ax5-typed`): about 70 pt of results show above the keyboard, which is Gold Collar's title line and nothing more.
+- **iPhone, AX5, typing in Into** (`phone-ax5-into`): From's chip, the arrow and the top of the word "Into" fill the room. Into's own line, the one being typed in, is under the keyboard, and so are the results. You can't see what you type.
+- **iPhone, AX3, typing in Into** (`phone-ax3-into`): one title line of results.
+- **iPad 11", landscape, AX5** (the lead's probe): no room at all. The results header lands at y 722.5, past the sheet's edge at 700.5. At AX3 the results get 120 pt.
+- **iPad 11", portrait, AX5**: with the hint showing, the header and the top of one row (`ipad11-port-ax5-open`). Typing in From gives one row whole and the top of the next. Typing in Into gives one title and half an artist (`ipad11-port-ax5-into`).
+- **iPad, portrait, AX3**: passes today, with the first row whole and the top of the next even under From's chip (`ipad11-port-ax3-into`).
+
+**The rule.** At every size, three things share the sheet's height above the keyboard, in this order of claim:
+1. **The field being typed in, or listening:** its label and its line are always in view. When focus or Listen moves to the other field (a tap, Return or Tab, or a typed "A > B" splitting), the fields scroll the least that shows that field's line. From's chip, the arrow, the hint, Listen's footnotes and the details scroll above or below it.
+2. **The results' floor, whenever there are results:** their header (Recently Added, Best after, when one shows), the first result whole (title, artist, key and BPM, and in Into the line saying how it mixes), and the top of the next result, about one line. The floor gives way only to claim 1. On the iPhone at AX5 with the keyboard up, that can cost the peek at the next result, never the first result.
+3. **The rest of the fields** get the remaining height and scroll in it, as they do now.
+
+With no results (both songs in, so it's the rating and the note), there's no floor, and the fields take the whole sheet as today.
+
+**Not two rows.** The lead suggested two rows, but at AX5 a result is about 200 pt (260 in Into), and the header is 75. Two rows would leave the iPhone's fields less than their own line. One whole result and the top of the next is the floor that still holds at AX5. Where there's room, as on the iPad in portrait at AX3, more rows show.
+
+**Below accessibility sizes nothing changes:** the Large shots must match 1.1's. If one layout at every size gives that, because a scroll that hugs its content doesn't scroll when it fits, the `isAccessibilitySize` branch in `fieldsArea` can go. That's the same reason as the other branch removals on the 1.2 list. The Mac's fixed sheet doesn't change.
+
+**How it's built is the builder's call, with two limits.** It's sized in the layout pass, as `HuggingScroll` is: one `Layout` over the fields' scroll and the results, with the floor from a `@ScaledMetric`, so a text-size change never meets a stale height. And it uses no `ViewThatFits` and no state round-trip through `onGeometryChange`. The fields' scroll indicator flashes once when the fields first clip (`scrollIndicatorsFlash(onAppear:)`), so it's clear they scroll. The results header stays a section header, as now.
+
+**Gate**, on the 1.2 build, with the demo store and each frame beside its 1.1 twin in build/gate/jot-results-1.1:
+- **iPhone 17 Pro with the on-screen keyboard:** AX5 open (Recently Added), AX5 typing in From (`-StarhopJot Gol`), AX5 typing in Into (`-StarhopJot "Glasshouse > Go"`), and AX3 typing in Into.
+- **iPad 11" (starhop-ipad), portrait and landscape:** AX3 and AX5, each open, typing in From and typing in Into.
+- **The tightest room:** landscape at AX5 with the on-screen keyboard (the hardware keyboard off), and the microphone refused at AX5 in landscape (ListenTests.testDenied's own attachment).
+- **Large:** typing in From and in Into on both devices, unchanged.
+- **Landscape on the iPad means turning the simulator** with the iOS Simulator tool. `-StarhopOrientation landscape` turned nothing on the iPad: all six of tonight's "landscape" frames came out portrait.
+- **Passes when**, in every frame, the field being typed in shows its label and line, and the results show their header (when one shows) and the first result whole. In every frame but the iPhone's at AX5, the top of the next result shows too. Then `jotRecentHeaderPad` comes out of ListenTests, and its iPad audits pass without it.
+
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
 - **2, the Mac sidebar under the night: passes.** Built at 2681525a (the sidebar on `nightNavy`); the Mac audit shows one night across the window (shots/audit-map/mac-sky-links, 2026-11-28). The iPad keeps `surface1` under its glass, as desk 2026-11-17-whole-app item 10 settled.
