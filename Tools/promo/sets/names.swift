@@ -7,7 +7,8 @@
 //   swiftc -O -o build/promo/set-names Tools/promo/sets/names.swift
 //   build/promo/set-names <sky.png> <stars.json> <out.png> [max names, default 8]
 //   TITLE="Fred again.. at Boiler Room London, 2022" build/promo/set-names ...   (a title line at the top, see below)
-//   SUBTITLE="Alexandra Palace, London, 27 Feb 2026" CAPTION="..." ...   (under the title: a grey line, then the caption)
+//   SUBTITLE="Alexandra Palace, London, 27 Feb 2026" CREDIT="visualized with Starhop" CAPTION="..." ...
+//   (under the title: a grey line, a quiet grey credit, then a caption)
 // With forks in stars.json (set_sky.py --forks), each fork is named first and wins over the route's other names: its
 // song, then each night's next song with the night under it in small grey type. Those may sit on the crate's faint
 // threads, never on a lit line. The route's other stops then take what room is left, in grey.
@@ -157,6 +158,11 @@ if let title = ProcessInfo.processInfo.environment["TITLE"], !title.isEmpty {
     if let sub = env["SUBTITLE"], !sub.isEmpty {
         let sf = NSFont.systemFont(ofSize: size * 1.05, weight: .regular) as CTFont
         rows += balanced(sub, sf).enumerated().map { Row(text: $1, font: sf, colour: ink2, advance: size * ($0 == 0 ? 1.55 : 1.3)) }
+    }
+    // CREDIT: a quiet line under the subtitle, in its grey and size, set a little apart ("visualized with Starhop").
+    if let credit = env["CREDIT"], !credit.isEmpty {
+        let cf = NSFont.systemFont(ofSize: size * 1.05, weight: .regular) as CTFont
+        rows += balanced(credit, cf).enumerated().map { Row(text: $1, font: cf, colour: ink2, advance: size * ($0 == 0 ? 1.75 : 1.3)) }
     }
     if let cap = env["CAPTION"], !cap.isEmpty {
         let cf = NSFont.systemFont(ofSize: size * 1.15, weight: .medium) as CTFont
