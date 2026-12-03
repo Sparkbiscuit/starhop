@@ -1248,8 +1248,8 @@ def cmd_nomination(args):
     same = [(st, n) for st, n in existing if n["attributes"].get("name") == fields["name"]]
     print(f"{fields['name']}: {fields['type']}, {len(fields['description'])} characters, "
           f"{fields['publishStartDate']} to {fields.get('publishEndDate')}, {', '.join(fields.get('deviceFamilies') or [])}")
-    if same and same[0][0] != "DRAFT":
-        die(f"'{fields['name']}' is already {same[0][0].lower()}; nothing changed")
+    if same and same[0][0] != "DRAFT" and not (same[0][0] == "SUBMITTED" and args.update_submitted):
+        die(f"'{fields['name']}' is already {same[0][0].lower()}; nothing changed (--update-submitted edits a submitted one)")
     if args.dry_run:
         print("dry run: nothing changed")
         return
@@ -1257,6 +1257,8 @@ def cmd_nomination(args):
     if same:
         nid = same[0][1]["id"]
         attributes.pop("type", None)
+        if same[0][0] == "SUBMITTED":
+            attributes["submitted"] = True   # Apple wants it on every update, and a submitted one stays so
         call("PATCH", f"/v1/nominations/{nid}",
              {"data": {"type": "nominations", "id": nid, "attributes": attributes}})
     else:
@@ -1456,6 +1458,7 @@ def main(argv=None):
     nm = sub.add_parser("nomination")
     nm.add_argument("--file", required=True)
     nm.add_argument("--submit", action="store_true")
+    nm.add_argument("--update-submitted", action="store_true", help="edit a nomination already sent to Apple")
     nm.add_argument("--dry-run", action="store_true")
     nm.set_defaults(fn=cmd_nomination)
 
