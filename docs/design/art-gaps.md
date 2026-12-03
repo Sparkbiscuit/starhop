@@ -32,7 +32,9 @@ Seen at the gap-7 re-shoot (1.1 candidate, 2026-12-02); in the sheet since 1.0 (
 - **Two filled buttons side by side**, Done (glass) and Show in Star Map (glass prominent). One filled control: Show in Star Map gold and full width, Done a plain text button under it.
 - **"Show in Star Map" wraps to two lines at the default size** in its half-width button (N8: a label takes one line). Full width fixes it with the change above.
 
-## For 1.2: Jot keeps what you type and what it finds in view at accessibility sizes
+## For 1.1.1: Jot keeps what you type and what it finds in view at accessibility sizes
+
+**Ships in 1.1.1**, a fast follow once 1.1 is live, not 1.2 (the lead, 2026-12-03): hiding the line being typed in at AX5 is too much to leave until January. The Larger Text accessibility label waits for it.
 
 Found by the lead's iPad suite (ListenTests.testDenied's audit on the "Recently Added" header, 2026-12-03), shot the same night on the 1.1 candidate with the demo store (build/gate/jot-results-1.1 in the art director's worktree). In Jot since 1.0. At accessibility sizes the fields scroll (`HuggingScroll`, `layoutPriority(1)`), but they take all the height their content asks for, and the results get whatever is left. N30 (two songs and Save in seconds) fails wherever there's nothing left. **The iPhone is worse than the iPad**, because the keyboard takes half its screen:
 - **iPhone 17 Pro, AX5, keyboard up, typing in From** (`phone-ax5-typed`): about 70 pt of results show above the keyboard, which is Gold Collar's title line and nothing more.
@@ -55,7 +57,7 @@ With no results (both songs in, so it's the rating and the note), there's no flo
 
 **How it's built is the builder's call, with two limits.** It's sized in the layout pass, as `HuggingScroll` is: one `Layout` over the fields' scroll and the results, with the floor from a `@ScaledMetric`, so a text-size change never meets a stale height. And it uses no `ViewThatFits` and no state round-trip through `onGeometryChange`. The fields' scroll indicator flashes once when the fields first clip (`scrollIndicatorsFlash(onAppear:)`), so it's clear they scroll. The results header stays a section header, as now.
 
-**Gate**, on the 1.2 build, with the demo store and each frame beside its 1.1 twin in build/gate/jot-results-1.1:
+**Gate**, on the 1.1.1 build, with the demo store and each frame beside its 1.1 twin in build/gate/jot-results-1.1:
 - **iPhone 17 Pro with the on-screen keyboard:** AX5 open (Recently Added), AX5 typing in From (`-StarhopJot Gol`), AX5 typing in Into (`-StarhopJot "Glasshouse > Go"`), and AX3 typing in Into.
 - **iPad 11" (starhop-ipad), portrait and landscape:** AX3 and AX5, each open, typing in From and typing in Into.
 - **The tightest room:** landscape at AX5 with the on-screen keyboard (the hardware keyboard off), and the microphone refused at AX5 in landscape (ListenTests.testDenied's own attachment).
