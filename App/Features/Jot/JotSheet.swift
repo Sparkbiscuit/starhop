@@ -157,10 +157,11 @@ struct JotSheet: View {
     #if os(iOS)
     private func phone(_ rows: [JotRow]) -> some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            FieldsOverResults(scrolls: dynamicTypeSize.isAccessibilitySize, floor: resultsFloor(rows)) {
                 fieldsArea
                 Divider().overlay(Color.hairline)
                 results(rows)
+                keptFieldProbe
             }
             .background(Color.nightNavy)
             .navigationTitle(Text(.jotTitle))
@@ -179,10 +180,17 @@ struct JotSheet: View {
         }
     }
 
-    /// The fields first, the results below in what's left: an even split squeezed a heard pair's footnotes
-    /// into the hop (usability, Listen). At accessibility sizes a heard pair, its footnotes and the details
-    /// outgrow the sheet (the song lines wrap, JotChip), so the fields scroll, as tall as they are until the sheet
-    /// has no more room.
+    /// The fields, in the room `FieldsOverResults` gives them over the results (docs/design/art-gaps.md, "Jot keeps
+    /// what you type and what it finds in view"). Below accessibility sizes they're as tall as they are, as they
+    /// always have been. At accessibility sizes a heard pair, its footnotes and the details outgrow the room (the
+    /// song lines wrap, JotChip), so they scroll; whenever the kept field changes or the room does, they scroll the
+    /// least that shows its label and line. Once both songs are in with nothing typed or heard (a heard pair, Try
+    /// Next), they scroll the least that shows From, so the pair reads from its top. The indicator flashes once as
+    /// they appear, so it's clear they scroll.
+    ///
+    /// Still two views, not one scroll at every size: one scroll matched 1.1's frames at Large, but then the
+    /// accessibility audit at Large read the rating line's key and Mashup as partial Dynamic Type (ListenTests' heard
+    /// pair on the phone, 3 runs of 3, 2026-12-03). 1.1 and this pass it.
     @ViewBuilder
     private var fieldsArea: some View {
         let padded = fields
@@ -190,15 +198,79 @@ struct JotSheet: View {
             .padding(.top, 8)
             .padding(.bottom, 12)
         if dynamicTypeSize.isAccessibilitySize {
-            HuggingScroll {
+            ScrollViewReader { proxy in
                 ScrollView { padded }
                     .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicatorsFlash(onAppear: true)
+                    .onChange(of: keptField, initial: true) { keepInView(proxy, orFrom: true) }
+                    .onScrollGeometryChange(for: [CGFloat].self) { [$0.containerSize.height, $0.contentSize.height] } action: { _, _ in
+                        keepInView(proxy, orFrom: false)
+                    }
             }
-            .layoutPriority(1)
         } else {
-            padded.layoutPriority(1)
+            padded
         }
     }
+
+    /// The field the sheet keeps in view (art-gaps.md's first claim): the one listening, else the note while it's
+    /// typed in, else the field whose results show.
+    private var keptField: Field? {
+        if let listeningSlot { return listeningSlot }
+        return focus == .notes ? .notes : activeSlot
+    }
+
+    /// Scrolls the fields the least that shows the kept field's label and line, or with `orFrom` and no field kept,
+    /// From's. Only as the kept field changes does no field mean From: a room or a height that changes while the
+    /// rating and the note are being looked at leaves the fields where they are. A turn later, once the update that
+    /// moved focus or the room has laid out: a scroll sent inside that update can be dropped (lessons.md,
+    /// 2026-11-16).
+    private func keepInView(_ proxy: ScrollViewProxy, orFrom: Bool) {
+        Task { @MainActor in
+            guard let field = keptField ?? (orFrom ? .from : nil) else { return }
+            withAnimation(Motion.standard.current) { proxy.scrollTo(field) }
+        }
+    }
+
+    /// The kept field's label and line as `slot` draws them, for `FieldsOverResults` to measure. Never drawn, read
+    /// or focused: a copy whose field is off, with no focus binding or identifier in it (lessons.md, 2026-12-02).
+    @ViewBuilder
+    private var keptFieldProbe: some View {
+        if dynamicTypeSize.isAccessibilitySize, let field = keptField, field != .notes {
+            slot(field, measuring: true)
+                .padding(.horizontal, 16)
+                .hidden()
+                .accessibilityHidden(true)
+        } else {
+            Color.clear.frame(height: 0)
+        }
+    }
+
+    /// The results' floor (art-gaps.md's second claim) whenever there are results: their header when one shows, the
+    /// first result whole, and the top of the next, about a line. Zero with none (both songs in), so the fields take
+    /// the whole sheet.
+    private func resultsFloor(_ rows: [JotRow]) -> CGFloat {
+        guard !rows.isEmpty, let slot = activeSlot else { return 0 }
+        var floor = Self.resultInsets + floorResult + floorPeek
+        if header(for: slot) != nil { floor += Self.headerPadding + floorHeader }
+        // Into's results say how each mixes after From, on a line of their own.
+        if slot == .into, from != nil { floor += floorRelation }
+        return floor
+    }
+
+    /// The results' floor, in pieces that grow with the text (`resultsFloor`), fitted to the rows as drawn on
+    /// starhop-phone and starhop-ipad from Large to AX5 (a result whose title or artists wrap is taller). The header:
+    /// its line, and fixed, its padding (`nightListHeader`, 10 over and 6 under) and the 22pt the list leaves over a
+    /// section (34pt at Large, 75 at AX5, and 22 over it).
+    @ScaledMetric(relativeTo: .subheadline) private var floorHeader: CGFloat = 18
+    private static let headerPadding: CGFloat = 38
+    /// A result: its lines (the title and the artists, and at accessibility sizes the key and BPM under them), and
+    /// fixed, its row insets (4 over and 4 under). 155pt at AX3, 203 at AX5.
+    @ScaledMetric(relativeTo: .body) private var floorResult: CGFloat = 62.5
+    private static let resultInsets: CGFloat = 8
+    /// The line Into's results add, how each mixes after From (`.footnote`).
+    @ScaledMetric(relativeTo: .footnote) private var floorRelation: CGFloat = 16.5
+    /// The top of the next result: about one line.
+    @ScaledMetric(relativeTo: .body) private var floorPeek: CGFloat = 22
     #endif
 
     // MARK: - Mac
@@ -254,9 +326,12 @@ struct JotSheet: View {
 
     private var fields: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Each field's label and line is what `keepInView` scrolls to.
             slot(.from)
+                .id(Field.from)
             connector
             slot(.into)
+                .id(Field.into)
             listenFootnote(.into)
                 .padding(.leading, titleColumn)
             if from != nil, into != nil {
@@ -300,9 +375,12 @@ struct JotSheet: View {
     /// star in its key colour in the gutter (a hollow ring while the field is empty, gold while it has the
     /// focus or listens), then the field's text or the picked song, its key's code and BPM trailing. On the
     /// night, with no box; the line is still 56pt, so nothing moves when a song goes in.
+    ///
+    /// `measuring`: the empty or listening field as `FieldsOverResults` measures it (`keptFieldProbe`): a field that's
+    /// off and bound to nothing, and Listen's glyph in place of its button, as tall as they are.
     @ViewBuilder
-    private func slot(_ field: Field) -> some View {
-        let pick = field == .from ? from : into
+    private func slot(_ field: Field, measuring: Bool = false) -> some View {
+        let pick = measuring ? nil : (field == .from ? from : into)
         let isListening = listeningSlot == field
         let isWaiting = listeningSlot != nil && !isListening
         let lift = starLift
@@ -335,6 +413,21 @@ struct JotSheet: View {
                         .transition(chipTransition)
                 } else if isListening {
                     listeningRow
+                } else if measuring {
+                    // A field of its own, off and unbound, so the line is as tall as the real one to the point (a
+                    // Text in its place came out 1pt short at AX5).
+                    TextField(text: .constant(""), prompt: Text(prompt(for: field))) {
+                        Text(field == .from ? .jotFrom : .jotInto)
+                    }
+                    .textFieldStyle(.plain)
+                    .font(.body)
+                    .disabled(true)
+                    .frame(minHeight: 44)
+                    if JotListening.isAvailable {
+                        listenGlyph
+                            .padding(.leading, 12)
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
+                    }
                 } else {
                     TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(prompt(for: field))) {
                         Text(field == .from ? .jotFrom : .jotInto)
@@ -398,11 +491,7 @@ struct JotSheet: View {
         Button {
             listen(in: field)
         } label: {
-            Image(systemName: "shazam.logo")
-                .font(.title3)
-                .foregroundStyle(Color.ink1)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            listenGlyph
         }
         .buttonStyle(.plain)
         // The glyph's edge on the field's, where the songs' BPM ends in the rows below. Not at accessibility
@@ -413,6 +502,15 @@ struct JotSheet: View {
         .help(Text(.listenButtonSpoken))
         .accessibilityFocused($listenFocus, equals: field)
         .accessibilityIdentifier(field == .from ? "jot.listen.from" : "jot.listen.into")
+    }
+
+    /// Listen's glyph in its 44pt target: the button's label, and the measured field's (`slot`).
+    private var listenGlyph: some View {
+        Image(systemName: "shazam.logo")
+            .font(.title3)
+            .foregroundStyle(Color.ink1)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 
     /// The field while it listens: the waveform (still with Reduce Motion), "Listening…", and Stop.
@@ -744,6 +842,7 @@ struct JotSheet: View {
             // once a note was typed.
             .accessibilityLabel(Text(.songSectionNotes))
             .accessibilityIdentifier("jot.notes")
+            .id(Field.notes)
         }
     }
 
@@ -1731,20 +1830,49 @@ private struct JotKeyMenu: View {
     }
 }
 
-/// A scroll view as tall as its content, or as tall as the room it's offered when that's less: the fields at
-/// accessibility sizes (`JotSheet.fieldsArea`). Sized in the layout pass, so a change of text size never
-/// meets a stale height.
-private struct HuggingScroll: Layout {
+#if os(iOS)
+/// Jot's fields over its results on iPhone and iPad (docs/design/art-gaps.md, "Jot keeps what you type and what it
+/// finds in view"). Its subviews, in order: the fields, the hairline, the results, and the kept field's label and
+/// line, measured and never drawn (`JotSheet.keptFieldProbe`). Where the fields scroll (accessibility sizes), the
+/// height under the hairline's is claimed in this order:
+/// 1. the kept field's label and line: the fields are never shorter than that (or than all of them, when less);
+/// 2. the results' `floor` (zero with no results), which gives way only to the first claim;
+/// 3. the rest of the fields, scrolling in what's left (the fields are as tall as they are, when that fits).
+/// Where they don't, they're as tall as they are, as the stack before this had them. The results take what the
+/// fields leave. Sized in the layout pass, so a change of text size never meets a stale height.
+private struct FieldsOverResults: Layout {
+    /// Whether the fields scroll.
+    var scrolls: Bool
+    var floor: CGFloat
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let scroll = subviews.first else { return .zero }
-        let content = scroll.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: proposal.width ?? content.width, height: min(proposal.height ?? content.height, content.height))
+        guard subviews.count == 4 else { return proposal.replacingUnspecifiedDimensions() }
+        let width = proposal.width ?? subviews[0].sizeThatFits(.unspecified).width
+        if let height = proposal.height { return CGSize(width: width, height: height) }
+        let measure = ProposedViewSize(width: width, height: nil)
+        let fields = subviews[0].sizeThatFits(measure).height
+        return CGSize(width: width, height: fields + subviews[1].sizeThatFits(measure).height + floor)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+        guard subviews.count == 4 else { return }
+        let measure = ProposedViewSize(width: bounds.width, height: nil)
+        let hairline = subviews[1].sizeThatFits(measure).height
+        let room = max(bounds.height - hairline, 0)
+        let content = subviews[0].sizeThatFits(measure).height
+        // Up to the whole point, so the place the fields round to never cuts the label's top.
+        let kept = subviews[3].sizeThatFits(measure).height.rounded(.up)
+        let fields = scrolls ? min(content, room, max(kept, room - floor)) : content
+        let width = bounds.width
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: width, height: fields))
+        subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + fields), anchor: .topLeading,
+                          proposal: ProposedViewSize(width: width, height: hairline))
+        subviews[2].place(at: CGPoint(x: bounds.minX, y: bounds.minY + fields + hairline), anchor: .topLeading,
+                          proposal: ProposedViewSize(width: width, height: max(room - fields, 0)))
+        subviews[3].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: width, height: kept))
     }
 }
+#endif
 
 // MARK: - Listen's matched footnote
 
