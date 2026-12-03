@@ -171,18 +171,20 @@ final class FileImportTests: StarhopUITestCase {
         try audit(app, "Read Screenshots, nothing found", modal: true)
     }
 
-    /// Whole names in Paste Notes' review (docs/design/whole-names.md, 1.1), at the default size and AX1, on the
-    /// long-names library. The song rows read their titles and artists whole; the third line's own text wraps to
-    /// two lines. In Transitions, Glasshouse Summer Anthem (Club Edit) → Tidewater (Extended Night Version) won't
-    /// fit one line, so it stacks (From with its rating, then → Into) and takes more room than Low Orbit → Night
-    /// Ferry, which still does. The last line, a new song whose title is one word wider than the row, draws that
-    /// title at 85%. Shots: `<device>-whole-names-paste-songs-<size>`, `-paste-links-<size>`.
+    /// Long names in Paste Notes' review (docs/design/whole-names.md, N8), on the long-names library, at the default
+    /// size, AX1 and (on the phone) AX3. VoiceOver reads every name whole at every size. At the default size each
+    /// title and artist is one line ending in "…" (N8): Glasshouse's song row is as tall as Low Orbit's, and
+    /// Glasshouse Summer Anthem (Club Edit) → Tidewater (Extended Night Version) stays one line, less than a line
+    /// taller than Low Orbit → Night Ferry for the note it carries. At accessibility sizes the rows are as 1.0 and 5f300d1a had them: the titles wrap whole, and
+    /// the long link stacks (From with its rating, then → Into) and takes more room than the short one. The last
+    /// line, a new song whose title is one word wider than the row, draws that title at 85% there. Shots:
+    /// `<device>-n8-names-paste-songs-<size>`, `-paste-links-<size>`.
     @MainActor
-    func testPasteNotesReviewKeepsNamesWhole() throws {
+    func testPasteNotesReviewLongNames() throws {
         let token = "Nachtschwärmerhymnenmaschinerieklub"
         let notes = "\(LongNames.glasshouse) > \(LongNames.tidewater) 🔥🔥🔥🔥|Low Orbit > Night Ferry 🔥🔥|"
             + "\(LongNames.tidewater) - \(LongNames.tidewaterArtists)|\(token)"
-        for size in wholeNamesSizes {
+        for size in longNamesSizes {
             let name = size.shotName
             for part in ["songs", "links"] {
                 let app = try launch(.longNames, arguments: [
@@ -194,7 +196,13 @@ final class FileImportTests: StarhopUITestCase {
                     .firstMatch
                 waitFor(first, "the review's Glasshouse row (\(name))", settle: 3, timeout: 30)
                 if part == "songs" {
-                    try assertNamesWhole(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "Paste Notes' songs (\(name))")
+                    try assertNamesRead(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "Paste Notes' songs (\(name))")
+                    if size == .standard {
+                        let lowOrbit = app.descendants(matching: .any)
+                            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "pasteNotes.row.", "Low Orbit, "))
+                            .firstMatch
+                        assertRowsDontGrow([("Low Orbit", lowOrbit), ("Glasshouse", first)], on: "Paste Notes' songs (\(name))")
+                    }
                 } else {
                     let long = app.descendants(matching: .any).matching(NSPredicate(
                         format: "label BEGINSWITH %@ AND label CONTAINS %@", LongNames.glasshouse, LongNames.tidewater
@@ -203,8 +211,8 @@ final class FileImportTests: StarhopUITestCase {
                         format: "label BEGINSWITH %@ AND label CONTAINS %@", "Low Orbit", "Night Ferry"
                     )).firstMatch
                     scrollIntoView(app, long, "the Glasshouse → Tidewater link (\(name))")
-                    try assertNamesWhole(app, [LongNames.glasshouse, LongNames.tidewater, token], on: "Paste Notes' transitions (\(name))")
-                    // Stacked, it still reads From, then Into, then the rating, as the one-line row does.
+                    try assertNamesRead(app, [LongNames.glasshouse, LongNames.tidewater, token], on: "Paste Notes' transitions (\(name))")
+                    // One line or stacked, it reads From, then Into, then the rating.
                     let label = long.label
                     if let from = label.range(of: LongNames.glasshouse), let into = label.range(of: LongNames.tidewater),
                        let rating = label.range(of: "Rated 4 of 5") {
@@ -214,11 +222,17 @@ final class FileImportTests: StarhopUITestCase {
                         XCTFail("the long link reads From, Into and its rating: \(label)")
                     }
                     if size == .standard, short.exists {
+                        // One line, not stacked: the long link reads its note ("Extended Night Version", from the
+                        // title's brackets) under it, which the short one hasn't, but no title line more (a body line
+                        // is 22 pt; the short row sits at the list's 52 pt).
+                        XCTAssertLessThan(long.frame.height, short.frame.height + 12,
+                                          "the long link on one line: \(long.frame) beside \(short.frame)")
+                    } else if short.exists {
                         XCTAssertGreaterThan(long.frame.height, short.frame.height + 12,
                                              "the long link stacked and grew: \(long.frame) beside \(short.frame)")
                     }
                 }
-                attachShot("whole-names-paste-\(part)-\(name)")
+                attachShot("n8-names-paste-\(part)-\(name)")
                 app.terminate()
             }
         }

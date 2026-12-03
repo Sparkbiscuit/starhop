@@ -46,16 +46,9 @@ struct TransitionRow: View {
                     .frame(width: 44, height: 44)
                 Group {
                     if stacked {
-                        column(accessibilitySize: true)
+                        column
                     } else {
-                        // As it's always been while the names fit beside the key, BPM and rating; else the
-                        // facts go under names that wrap (docs/design/whole-names.md). A credit left out under
-                        // the names is left out beside them too, and doesn't count against them.
-                        WholeNamesFit(credits: [WholeCreditCheck(text: other.display.artists, font: .system(size: artistSize))]) { leftOut in
-                            regular(leavingOutArtists: leftOut.contains(0))
-                        } stacked: {
-                            column(accessibilitySize: false)
-                        }
+                        regular
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,17 +106,19 @@ struct TransitionRow: View {
         }
     }
 
-    /// The names and the words, then the key, BPM and rating trailing.
-    private func regular(leavingOutArtists: Bool) -> some View {
+    /// Below accessibility sizes: the names and the words, one line each and ending in "…" where they're long (N8,
+    /// nick-ledger.md), then the key, BPM and rating trailing. The row never grows for a long name.
+    private var regular: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: other.display.title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                WholeCredit(other.display.artists, font: .system(size: artistSize))
+                Text(verbatim: other.display.artists)
+                    .font(.system(size: artistSize))
                     .foregroundStyle(.ink2)
-                    .wholeIdealWidth(ignored: leavingOutArtists)
+                    .lineLimit(1)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     marks
                     words(wrapping: false)
@@ -138,12 +133,12 @@ struct TransitionRow: View {
         }
     }
 
-    /// One column, in the order every row reads (the gate, 2026-12-02): the title whole, the artists in two lines
-    /// or none, the key, BPM and rating as a line of words, then the marks and the words in whole clauses. At
-    /// accessibility sizes the words wrap rather than cut, so nothing pushes the inspector past its edges (the
-    /// 360pt inspector at AX5).
-    private func column(accessibilitySize: Bool) -> some View {
-        VStack(alignment: .leading, spacing: accessibilitySize ? 6 : 2) {
+    /// Accessibility sizes: one column, in the order every row reads (the gate, 2026-12-02): the title whole, the
+    /// artists in two lines or none, the key, BPM and rating as a line of words, then the marks and the words, which
+    /// wrap rather than cut, so nothing pushes the inspector past its edges (the 360pt inspector at AX5). N8 leaves
+    /// this form as it was (docs/design/whole-names.md, N8).
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 6) {
             WholeTitle(other.display.title, weight: .semibold)
                 .foregroundStyle(.primary)
             WholeCredit(other.display.artists, font: .system(size: artistSize))
@@ -157,28 +152,20 @@ struct TransitionRow: View {
                         .fixedSize()
                     starAndRating
                 }
-                VStack(alignment: .leading, spacing: accessibilitySize ? 6 : 2) {
+                VStack(alignment: .leading, spacing: 6) {
                     SongFactsLine(song: other)
                         .fixedSize()
                     starAndRating
                 }
             }
-            .padding(.top, accessibilitySize ? 0 : 2)
-            if accessibilitySize {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        marks
-                        words(wrapping: true)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        marks
-                        words(wrapping: true)
-                    }
-                }
-            } else {
+            ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     marks
-                    words(wrapping: false, wholeClauses: true)
+                    words(wrapping: true)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    marks
+                    words(wrapping: true)
                 }
             }
         }
@@ -199,13 +186,11 @@ struct TransitionRow: View {
     }
 
     @ViewBuilder
-    private func words(wrapping: Bool, wholeClauses: Bool = false) -> some View {
+    private func words(wrapping: Bool) -> some View {
         if let this {
             switch direction {
-            case .into:
-                RelationWords(from: this, to: other, transition: transition, wraps: wrapping, wholeClauses: wholeClauses)
-            case .from:
-                RelationWords(from: other, to: this, transition: transition, wraps: wrapping, wholeClauses: wholeClauses)
+            case .into: RelationWords(from: this, to: other, transition: transition, wraps: wrapping)
+            case .from: RelationWords(from: other, to: this, transition: transition, wraps: wrapping)
             }
         }
     }

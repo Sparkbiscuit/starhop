@@ -10,6 +10,8 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 
 ## Inbox
 
+2026-12-02 | The N8 agent's worktree came up at 01ef75b0, 286 commits behind the main a251dfd4 its brief named, so whole-names.md and the files it names weren't there (n8-names) | An agent checks `git log -1` against its brief's base before reading anything, and fast-forwards (`git merge --ff-only <base>`) when HEAD is an ancestor | agents in worktrees, the lead writing briefs | words
+
 2026-12-02 | SampleSkyTests on starhop-ipad failed 1 to 3 tests a run with "Timed out while evaluating UI query", which read as a layout loop in the sample's bar. Measured from the Mac (`ps` on the simulator's app process, 30 s still windows, a Debug log counter on the Map's body): 0.0 to 0.5% CPU in and out of the sample, upright and in landscape, the same before the bar change; no body updates while still. The first query after every launch took 8 s at load 20 with the app at 0.0% CPU, and timed out at load 75 to 86 (sample-idle) | A "Timed out while evaluating UI query" right after a launch is XCUITest's first read under load, not the app: before calling it a hang, sample the app's CPU while the query waits, and rerun when the load is lower | anyone reading UI test failures | words
 
 2026-12-02 | Booth's VoiceOver focus after a pick broke BoothTests.testUpNextEndsAboveTheFadeAtAccessibilitySizes 3 of 3: `.accessibilityFocused` sat on Up Next and on the narrow layout's hidden measuring copies of it too | Put focus bindings, identifiers and other one-of-a-kind modifiers only on the copy that's drawn, never on hidden probes or measuring copies | anyone adding accessibility to a view that's measured by a hidden copy | words

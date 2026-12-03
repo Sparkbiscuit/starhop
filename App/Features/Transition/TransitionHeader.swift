@@ -8,10 +8,13 @@ import SwiftUI
 /// Map draws it (docs/design/star-map.md, Status). A mashup shows the merge arrows there instead. Under the
 /// line, in a 44pt seam between the two columns, the star.
 ///
+/// Below accessibility sizes the two are always side by side, whatever the pair, so the page keeps one shape. The
+/// header is the page's focus title (N8's exception, art-bar.md rules 1 and 10): each title takes up to two lines,
+/// then ends in "…"; its artists take one line, scaled to 0.95 first, then "…" (docs/design/whole-names.md, N8).
+///
 /// At accessibility sizes the two stack, From over To, each full width and centred, with the hop running down
-/// between them and the star beside it, so a name never breaks inside a word (desk/2026-11-28-app-audit.md, G).
-/// Below them, side by side each title and artist may take two lines; a name that needs more stacks the header
-/// the same way, each side wrapping whole (docs/design/whole-names.md).
+/// between them and the star beside it, so a name never breaks inside a word (desk/2026-11-28-app-audit.md, G):
+/// each title wraps whole, and the artists take two lines or none.
 ///
 /// The art plays the song's preview, as every artwork does (docs/spec/legal.md: play is one tap away
 /// wherever artwork appears); the words under it open the song.
@@ -42,65 +45,50 @@ struct TransitionHeader: View {
 
     var body: some View {
         if wraps {
-            stacked
-        } else {
-            // A credit left out in the stacked header doesn't count against the side-by-side one.
-            WholeNamesFit(credits: [
-                WholeCreditCheck(text: from.display.artists, font: .caption),
-                WholeCreditCheck(text: to.display.artists, font: .caption),
-            ]) { leftOut in
-                SideBySide(seam: Self.seam) {
-                    side(from, layout: .beside(leavingOutArtists: leftOut.contains(0)))
-                    side(to, layout: .beside(leavingOutArtists: leftOut.contains(1)))
-                }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
-                .overlay(alignment: .top) { hop }
-                // Just under the line, between the two arts.
-                .overlay(alignment: .top) { star.offset(y: artSize / 2) }
-            } stacked: {
-                stacked
+            VStack(spacing: 0) {
+                side(from, id: "transition.from")
+                stackedHop
+                side(to, id: "transition.into")
             }
-        }
-    }
-
-    /// From over To, the hop running down between them.
-    private var stacked: some View {
-        VStack(spacing: 0) {
-            side(from, layout: .stacked)
-            stackedHop
-            side(to, layout: .stacked)
+        } else {
+            HStack(alignment: .top, spacing: 0) {
+                side(from, beside: to, id: "transition.from")
+                    .frame(maxWidth: .infinity)
+                Color.clear
+                    .frame(width: Self.seam, height: 1)
+                side(to, beside: from, id: "transition.into")
+                    .frame(maxWidth: .infinity)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+            .overlay(alignment: .top) { hop }
+            // Just under the line, between the two arts.
+            .overlay(alignment: .top) { star.offset(y: artSize / 2) }
         }
     }
 
     // MARK: - A song
 
-    private enum SideLayout {
-        /// Half the header: the title and the artists two lines each at most, as `SideBySide` measures them; the
-        /// artists not measured where they're left out anyway.
-        case beside(leavingOutArtists: Bool)
-        /// The header's width: the title whole, the artists in two lines or none.
-        case stacked
-    }
-
-    private func side(_ song: Song, layout: SideLayout) -> some View {
+    /// One song: its art over its words, which open the song. `id` names the words for the UI tests
+    /// ("transition.from", "transition.into"). Side by side, `other` is the song in the next column: its names
+    /// are laid out unseen behind this song's, so both sides' names take the taller side's height and the two
+    /// key-and-BPM lines share one line, while each side's names stay at the top under its art (the N8 gate,
+    /// 2026-12-02). The columns are the same width, so the unseen copy wraps as the other side's does.
+    private func side(_ song: Song, beside other: Song? = nil, id: String) -> some View {
         VStack(spacing: 8) {
             PreviewButton(song: song, style: .artwork, artSize: artSize)
             Button {
                 onOpenSong(song)
             } label: {
                 VStack(spacing: 2) {
-                    switch layout {
-                    case let .beside(leavingOutArtists):
-                        WholeTitle(song.display.title, style: .subheadline, weight: .semibold, idealLines: 2)
-                            .foregroundStyle(Color.primary)
-                        WholeCredit(song.display.artists, font: .caption, idealLines: 2)
-                            .foregroundStyle(Color.ink2)
-                            .wholeIdealWidth(ignored: leavingOutArtists)
-                    case .stacked:
-                        WholeTitle(song.display.title, style: .subheadline, weight: .semibold)
-                            .foregroundStyle(Color.primary)
-                        WholeCredit(song.display.artists, font: .caption)
-                            .foregroundStyle(Color.ink2)
+                    if let other {
+                        ZStack(alignment: .top) {
+                            names(song)
+                            names(other)
+                                .hidden()
+                                .accessibilityHidden(true)
+                        }
+                    } else {
+                        names(song)
                     }
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 6) { facts(song) }
@@ -121,6 +109,31 @@ struct TransitionHeader: View {
             // Voice Control: the title the tile shows.
             .accessibilityInputLabels([Text(verbatim: song.display.title)])
             .accessibilityHint(Text(.playerOpenSongHint))
+            .accessibilityIdentifier(id)
+        }
+    }
+
+    /// The title over the artists. Below accessibility sizes the title takes two lines at most and the artists one,
+    /// scaled to 0.95 first, each then ending in "…"; at them the title wraps whole and the artists take two lines
+    /// or none.
+    private func names(_ song: Song) -> some View {
+        VStack(spacing: 2) {
+            if wraps {
+                WholeTitle(song.display.title, style: .subheadline, weight: .semibold)
+                    .foregroundStyle(Color.primary)
+                WholeCredit(song.display.artists, font: .caption)
+                    .foregroundStyle(Color.ink2)
+            } else {
+                Text(verbatim: song.display.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(2)
+                Text(verbatim: song.display.artists)
+                    .font(.caption)
+                    .foregroundStyle(Color.ink2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.95)
+            }
         }
     }
 
@@ -223,31 +236,6 @@ struct TransitionHeader: View {
         .accessibilityAddTraits(isStarred ? [.isToggle, .isSelected] : .isToggle)
         .help(Text(.commandStar))
         .accessibilityIdentifier("transition.star")
-    }
-}
-
-/// The two songs side by side in equal columns with the seam between them, top-aligned. Its ideal width is two
-/// of the wider side's ideal and the seam, so `ViewThatFits` takes it only where both sides fit their half.
-private struct SideBySide: Layout {
-    let seam: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let column = column(proposal.width, subviews: subviews)
-        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
-        return CGSize(width: proposal.width ?? column * 2 + seam, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let column = column(bounds.width, subviews: subviews)
-        for (index, subview) in subviews.enumerated() {
-            let x = bounds.minX + CGFloat(index) * (column + seam)
-            subview.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(width: column, height: nil))
-        }
-    }
-
-    private func column(_ width: CGFloat?, subviews: Subviews) -> CGFloat {
-        guard let width else { return subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0 }
-        return max(0, (width - seam) / 2)
     }
 }
 
