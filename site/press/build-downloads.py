@@ -48,9 +48,8 @@ def build():
             "starhop-keys-iphone.png: 300 x 652\n"
             "starhop-one-song-iphone.png: 300 x 652\n"
             "starhop-app-store-iphone.png: 1206 x 2622\n\n"
-            "For a picture without album art, use Star Map in Keys.\n"
-            "The other screenshots include album art. Check with the rights holders\n"
-            "before publishing that art outside the App Store.\n\n"
+            "Every song, artist and cover in these screenshots is made up for\n"
+            "Starhop's demo library, so they're free to publish.\n\n"
             "https://christoforakis.com/starhop/press/\n"
             "Contact: support@christoforakis.com\n"
         ).encode("utf-8"), compresslevel=9)

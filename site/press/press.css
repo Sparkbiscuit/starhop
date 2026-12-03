@@ -58,9 +58,8 @@
 .press-icon-download p { margin: 4px 0 8px; }
 .press-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .press-shots figure { min-width: 0; margin: 0; }
-.press-image { display: flex; justify-content: center; align-items: center; padding: 20px; height: 420px; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; }
+.press-image { display: flex; justify-content: center; align-items: center; height: 420px; }
 .press-image img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
-.press-image:hover { border-color: var(--gold); }
 .press-shots figcaption { padding-top: 20px; }
 .press-shots figcaption p { margin: 6px 0 10px; }
 .press-shots figcaption > a { font-size: 16px; }
@@ -77,7 +76,7 @@
   .press .hero-title { max-width: 12em; }
   .press-features { gap: 32px; }
   .press-shots { gap: 20px; }
-  .press-image { padding: 12px; height: 320px; }
+  .press-image { height: 320px; }
 }
 @media (max-width: 600px) {
   .bar nav { gap: 14px; }
@@ -86,7 +85,7 @@
   .press-facts > div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .press-features, .press-shots { grid-template-columns: minmax(0, 1fr); }
   .press-shots { gap: 36px; }
-  .press-image { height: 420px; padding: 20px; }
+  .press-image { height: 420px; }
   .press-image img { max-width: min(100%, 260px); }
 }
 @media (max-width: 360px) {

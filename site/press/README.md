@@ -19,7 +19,7 @@ The script copies the original PNG bytes, checks dimensions, and makes a reprodu
 - The approved icon is `docs/marketing/social/profile-800.png`, identified as the full-bleed app icon in that folder's README.
 - Screenshots are the original `site/img/screen-keys.png`, `site/img/screen-phone.png` and `docs/marketing/store/ppo/frame-b-iphone.png`. Their native sizes are labelled honestly. The first two are only 300 × 652; the landing page still has stand-in comments. No larger originals were invented or upscaled. Marketing/art direction should confirm these are the desired current images.
 - The site’s `screen-mac.png` and `booth.png` are map artwork, not full app screens, so they are not presented as screenshots here.
-- Album-art guidance follows the fact sheet and is included in both the page and the ZIP.
+- Every song, artist and cover in the screenshots comes from the demo library (covers drawn by Tools/storeshots/demo/make_covers.swift), so the page and the ZIP say they're free to publish.
 - Social URLs use the brief's `@starhopapp` handle. The social README confirms X and YouTube were live; TikTok and Instagram availability has not been independently verified.
 
 Do not deploy from this worktree. The brief leaves fact review, visual approval and publication to the marketing lead, art director, Nick and release session.
