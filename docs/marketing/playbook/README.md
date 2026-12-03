@@ -2,16 +2,17 @@
 
 Written 2026-12-01 by the marketing lead session. This folder is what agents follow to run Starhop's marketing. Where it disagrees with the older marketing docs (strategy-2026-11-29.md, strategy.md, launch-plan.md, brief-for-the-marketing-lead.md), this folder wins. The older kit's drafts (content/, outreach/, app-store/, store/) are still useful raw material; strategy.md here lists what changed.
 
-Since Dec 1 the @starhopapp profiles are set up and the first post is out (log.md). Nick answered every open decision on Dec 1 (strategy.md, section 10). On Dec 2 he asked for a hard push: push.md is the plan through Dec 20.
+Since Dec 1 the @starhopapp profiles are set up and the first post is out (log.md). Nick answered every open decision on Dec 1 (strategy.md, section 10). On Dec 2 he asked for a hard push: push.md is the plan through Dec 20. On Dec 3 he changed how posts sound and look: voice.md.
 
 ## Read in this order
 
-0. **push.md**: the December push (Dec 2 to 20): what changed, who owns what, status.
-1. **operations.md**: what an agent may do alone, what needs Nick's yes, the hard limits, the rules Nick loosened on Dec 1, his taste rules, the weekly rhythm, logging, codes and links. Read it before doing anything.
-2. **strategy.md**: who, the message, the channels, money, the 90 days with checkpoints, targets, product asks, Nick's decisions, risks.
-3. **series.md**: the five video series and the first 12 episodes.
+0. **voice.md**: how posts sound and look (Dec 3): a proposed line on every post for Nick's yes, phone-made pictures, about four posts a week. It wins over older caption, hashtag, picture and cadence guidance.
+1. **push.md**: the December push (Dec 2 to 20): what changed, who owns what, status.
+2. **operations.md**: what an agent may do alone, what needs Nick's yes, the hard limits, the rules Nick loosened on Dec 1, his taste rules, the weekly rhythm, logging, codes and links. Read it before doing anything.
+3. **strategy.md**: who, the message, the channels, money, the 90 days with checkpoints, targets, product asks, Nick's decisions, risks.
+4. **series.md**: the five video series and the first 12 episodes.
    **skies.md**: famous sets drawn as Starhop skies, the daily image series (Dec 2).
-4. **research/** as needed:
+5. **research/** as needed:
    - 01-social-platforms-2026.md: how each platform ranks posts now, formats, AI content, creators' prices, Gen Z, music rules
    - 02-indie-app-growth.md: indie iOS case studies, App Store optimization, Apple's tools, subscription benchmarks, measuring without an SDK
    - 03-dj-boom-genz.md: the DJ wave in numbers, college scenes, DJs' own words about their pain points

@@ -2,6 +2,8 @@
 
 Ready to post from Nick's accounts, after the app is live. Replace `[LINK]` with the campaign-tagged link for that channel (launch-plan.md, Campaign links). Images and video follow the artwork rule: the Star Map, a demo library, or blurred covers; no song audio.
 
+**Dec 3:** this page predates playbook/voice.md. The Reddit drafts below are notes for Nick, who writes his own Reddit posts: the facts, links and sub rules hold, but the wording is ours, not his. The Instagram, TikTok, X and Threads captions and the bio are retired; they're the brand voice the Dec 3 audit flagged. New lines are proposed per post for his yes (voice.md).
+
 ## Reddit
 
 ### First, ask the moderators
@@ -153,6 +155,8 @@ Nick sends these himself, as separate texts. No code in the same message: nothin
 
 ## Instagram and TikTok captions
 
+Retired Dec 3 (voice.md). Kept only for the facts.
+
 Use with the videos in short-videos.md, or these for posts of their own.
 
 **Launch (with video 1):**
@@ -182,6 +186,8 @@ Use with the videos in short-videos.md, or these for posts of their own.
 > Your transitions, mapped. The DJ transition map for iPhone, iPad and Mac. Made by a college DJ.
 
 ## X and Threads
+
+Retired Dec 3 (voice.md). Kept only for the facts.
 
 Under 280 characters each, so the same text works on both. On Threads, a single post can take the whole thread's text (500 max).
 
@@ -235,7 +241,7 @@ Schedule it a week ahead for Wednesday, Dec 9, 12:01am PT. Never ask for upvotes
 >
 > I'd love to know: what's the first thing you'd want it to do that it doesn't?
 
-`[Nick to check the personal lines.]`
+`[Nick rewrites this in his own words before it goes up (voice.md).]`
 
 **Gallery (1270 x 760), in order.** Recompose the store frames (app-store/screenshots.md) at this size: they use the art director's demo library, so they're free of real album art.
 

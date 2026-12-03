@@ -2,7 +2,9 @@
 
 Written 2026-12-02 by the marketing lead session. Nick, Dec 2: "Let's start pushing hard on the marketing, both here and through my agents (claude duet to start, plus codex sessions)... Let's push HARD." Then: "All 4 social platforms plus reddit are logged in on my chrome. Do what you gotta do."
 
-This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's calendar, who owns each piece, and when it's done. operations.md still decides who may do what. Pushing harder means more output on our own accounts and starting the slow channels now. It doesn't mean cutting corners: no fake engagement, no rating asks beyond honest ones, and nothing public in Nick's name without his yes.
+This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's calendar, who owns each piece, and when it's done.
+
+**Dec 3:** how posts sound and look changed (voice.md, Nick's answers that day): about four real posts a week instead of daily, a proposed line on every post for his yes, at least half the posts phone-made, and the skies occasional. Where this page says daily, voice.md wins. operations.md still decides who may do what. Pushing harder means more output on our own accounts and starting the slow channels now. It doesn't mean cutting corners: no fake engagement, no rating asks beyond honest ones, and nothing public in Nick's name without his yes.
 
 ## Where things stand (Dec 2)
 
@@ -17,7 +19,7 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 
 ## What changes from strategy.md
 
-1. **Post daily from Dec 3, not Dec 7.** TikTok, Instagram and YouTube Shorts every day; X gets the best one or two a week. Nick films once (Dec 5 or 6), so most days run on formats agents make without him on camera: Notes to Night Sky and The Route from the simulator's demo library, and a weekly carousel. Nick approves each format once; then they run.
+1. **About four real posts a week from Dec 3** (Nick, Dec 3: "fourish"), down from the daily plan. Each piece goes to the platforms over a day or two, in its own words per platform (voice.md). Nick films once (Dec 5 or 6), so most days run on formats agents make without him on camera: Notes to Night Sky and The Route from the simulator's demo library, and a weekly carousel. Nick approves each format once, and each post's line (voice.md).
 2. **One filming session, more clips.** Session 1 should yield 6 to 8 posts, not 4: two hooks per Will These Mix? pair (Trial Reels test them on non-followers), and the intro cut three ways.
 3. **Reddit starts this week.** Launch posts on r/SideProject and r/iosapps now (content/posts.md, updated Dec 2), plus honest beginner questions on r/Beatmatch with no app mention. r/DJs and r/Beatmatch launch posts still wait for real participation and the mods' yes.
 4. **Ratings now.** Nick texts the two or three DJs he knows to try it and rate it honestly (draft in content/posts.md). Ten real ratings is the single biggest lever on search and conversion. Never ask for five stars, never trade a code for a rating.
@@ -33,8 +35,8 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 | 1 | Phone, 10 minutes: Instagram link in bio (`ct=instagram`) and pin the Reel; TikTok pin, and Campus (verify Middlebury in TikTok's Campus) | Nick | Link live, both pinned | Asked |
 | 2 | Text 2 or 3 DJ friends: try it, rate honestly | Nick | Sent | Draft ready |
 | 3 | Notes to Night Sky ep 3, The Route sample, carousel #1 | Art director | Files gated and sent to Nick for his yes on each format | Yes (Dec 2): carousel tonight; the two simulator episodes Thursday, after the 1.1 store reshoot |
-| 4 | Daily posting from Dec 3 (approved items only), log every post | Marketing lead | One post a day per platform | Starts with the first approved format |
-| 5 | Reddit drafts: r/SideProject, r/iosapps launch posts; one r/Beatmatch question a week | Marketing lead drafts, Nick posts | Posted, logged with `ct=reddit-[sub]` | Drafts in content/posts.md |
+| 4 | About four posts a week from Dec 3, each with Nick's yes on its line (voice.md); log every post | Marketing lead | About four a week | Changed Dec 3 from daily |
+| 5 | Reddit: r/SideProject, r/iosapps launch posts; one r/Beatmatch question a week | Nick writes them from the marketing lead's notes (Dec 3) and posts them | Posted, logged with `ct=reddit-[sub]` | Drafts in content/posts.md |
 | 6 | Gift codes (50 one-time codes, a free year of Pro), featuring nomination for 1.1, first numbers | The lead | Codes stored privately; nomination in; numbers to marketing | Done Dec 2: 50 Creator year codes (a free year of Pro Yearly, then $29.99 unless turned off) in Nick's private offer-codes folder (operations.md, Offer codes). The 1.1 nomination is submitted (App Enhancements, Dec 26 to Jan 9, iPhone, iPad and Mac at Nick's call), without the press kit link until row 10 is live; the 1.0 launch one covers Dec 8 to 15. First numbers in. |
 | 7 | Creator list (15 to 20, 5K to 100K followers, transition or beginner content, women and nonbinary DJs on purpose), message draft | Marketing lead | List and draft in the batch | This week |
 | 8 | Press and campus pitches (9to5Mac Indie App Spotlight, The Middlebury Campus, Middlebury news office) | Marketing lead drafts, Nick approves, agents send from the mirror Gmail | Sent and logged | This week |
@@ -44,7 +46,7 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 | 12 | Film session 1 (episodes 1, 2, 4 and extra hooks) | Nick | Files in ~/Desktop/Starhop Footage/Session 1 | Dec 5 or 6 |
 | 13 | First batch email (Dec 6), Monday note (Dec 8) | Marketing lead | Sent | |
 | 14 | Daily rank check | Marketing lead (Tools/marketing/rankcheck.py, appends docs/marketing/ranks.csv) | A row per term per day | Baseline Dec 2 |
-| 15 | Famous sets as skies (skies.md): research, make_set.py, the art director's render, daily posts on X, Instagram and TikTok; Reddit twice a week at most, Nick pastes | Marketing lead, art director | First sky to Nick for his yes on the format | Nick's yes to the idea Dec 2; research running |
+| 15 | Famous sets as skies (skies.md): research, make_set.py, the art director's render, occasional posts on X, Instagram and TikTok, never two designed posts in a row (voice.md); Reddit twice a week at most, Nick writes and posts | Marketing lead, art director | First sky to Nick for his yes on the format | Sky #1 (Alexandra Palace) up Dec 3 on X and Instagram, TikTok from Nick's phone. Later skies look like the app's own Star Map (Dec 3) |
 
 ## Duet and Codex
 
@@ -53,4 +55,4 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 
 ## Still needs Nick's yes
 
-The text of each Reddit post, each pitch and the creator message; each new format (the three samples above); site deploys; any money.
+Each post's line (voice.md); each bio change; the text of each Reddit post (Nick writes them), each pitch and the creator message; each new format (the three samples above); site deploys; any money.
