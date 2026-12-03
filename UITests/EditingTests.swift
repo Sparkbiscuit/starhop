@@ -34,11 +34,13 @@ final class EditingTests: StarhopUITestCase {
     /// phone) AX3: Tidewater (Extended Night Version) into Glasshouse Summer Anthem (Club Edit), each with a long
     /// credit, read whole to VoiceOver inside the window. Below accessibility sizes the header is the page's focus
     /// title and always side by side, whatever the pair: each title takes two lines at most, then "…", and its
-    /// artists one line. So with Low Orbit, one line each, into Glasshouse, Glasshouse's end is at most a title line
-    /// taller. At accessibility sizes it stacks, From over Into, each side whole, as at 5f300d1a. Shots:
+    /// artists one line, and the two key-and-BPM lines share one line under the taller side's names. So with Low
+    /// Orbit, one line each, into Glasshouse, both ends run from one top to one bottom, no taller than Tidewater into
+    /// Glasshouse's. At accessibility sizes it stacks, From over Into, each side whole, as at 5f300d1a. Shots:
     /// `<device>-n8-names-transition-<size>`, and at the default size `-transition-short-<size>`.
     @MainActor
     func testTransitionHeaderLongNames() throws {
+        var longHeight: CGFloat = 0
         for size in longNamesSizes {
             let name = size.shotName
             let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopTransition", "Tidewater|Glasshouse",
@@ -58,6 +60,8 @@ final class EditingTests: StarhopUITestCase {
                 // Side by side, however long the names: one shape for every pair.
                 XCTAssertEqual(into.frame.minY, from.frame.minY, accuracy: 1, "side by side: From \(from.frame), Into \(into.frame)")
                 XCTAssertGreaterThan(into.frame.minX, from.frame.maxX, "Into beside From: \(from.frame), \(into.frame)")
+                XCTAssertEqual(into.frame.maxY, from.frame.maxY, accuracy: 1, "one key-and-BPM line: \(from.frame), \(into.frame)")
+                longHeight = max(from.frame.height, into.frame.height)
             } else {
                 XCTAssertGreaterThan(into.frame.minY, from.frame.maxY, "stacked, From over Into: \(from.frame), \(into.frame)")
             }
@@ -82,10 +86,13 @@ final class EditingTests: StarhopUITestCase {
                           "Low Orbit into Glasshouse: \(lowOrbit.label) | \(glasshouse.label)")
             XCTAssertEqual(glasshouse.frame.minY, lowOrbit.frame.minY, accuracy: 1,
                            "side by side: From \(lowOrbit.frame), Into \(glasshouse.frame)")
-            // A subheadline line is about 20 pt at the default size: a third title line or a second artist line would
-            // put Glasshouse's end 36 pt or more over Low Orbit's.
-            XCTAssertLessThan(glasshouse.frame.height - lowOrbit.frame.height, 26,
-                              "Glasshouse's title two lines at most and its artists one: \(glasshouse.frame) beside Low Orbit's \(lowOrbit.frame)")
+            // Both ends from one top to one bottom: the key-and-BPM lines, at their foot, share one line, under the
+            // taller side's names (the N8 gate's fix).
+            XCTAssertEqual(glasshouse.frame.maxY, lowOrbit.frame.maxY, accuracy: 1,
+                           "one key-and-BPM line: Low Orbit's end \(lowOrbit.frame) beside Glasshouse's \(glasshouse.frame)")
+            // Never taller than the two long names' header: Glasshouse's title two lines at most, its artists one.
+            XCTAssertLessThanOrEqual(glasshouse.frame.height, longHeight + 1,
+                                     "Glasshouse's end \(glasshouse.frame) no taller than with Tidewater beside it (\(longHeight) pt)")
             attachShot("n8-names-transition-short-\(name)")
             short.terminate()
         }

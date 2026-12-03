@@ -52,11 +52,11 @@ struct TransitionHeader: View {
             }
         } else {
             HStack(alignment: .top, spacing: 0) {
-                side(from, id: "transition.from")
+                side(from, beside: to, id: "transition.from")
                     .frame(maxWidth: .infinity)
                 Color.clear
                     .frame(width: Self.seam, height: 1)
-                side(to, id: "transition.into")
+                side(to, beside: from, id: "transition.into")
                     .frame(maxWidth: .infinity)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
@@ -69,29 +69,26 @@ struct TransitionHeader: View {
     // MARK: - A song
 
     /// One song: its art over its words, which open the song. `id` names the words for the UI tests
-    /// ("transition.from", "transition.into").
-    private func side(_ song: Song, id: String) -> some View {
+    /// ("transition.from", "transition.into"). Side by side, `other` is the song in the next column: its names
+    /// are laid out unseen behind this song's, so both sides' names take the taller side's height and the two
+    /// key-and-BPM lines share one line, while each side's names stay at the top under its art (the N8 gate,
+    /// 2026-12-02). The columns are the same width, so the unseen copy wraps as the other side's does.
+    private func side(_ song: Song, beside other: Song? = nil, id: String) -> some View {
         VStack(spacing: 8) {
             PreviewButton(song: song, style: .artwork, artSize: artSize)
             Button {
                 onOpenSong(song)
             } label: {
                 VStack(spacing: 2) {
-                    if wraps {
-                        WholeTitle(song.display.title, style: .subheadline, weight: .semibold)
-                            .foregroundStyle(Color.primary)
-                        WholeCredit(song.display.artists, font: .caption)
-                            .foregroundStyle(Color.ink2)
+                    if let other {
+                        ZStack(alignment: .top) {
+                            names(song)
+                            names(other)
+                                .hidden()
+                                .accessibilityHidden(true)
+                        }
                     } else {
-                        Text(verbatim: song.display.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.primary)
-                            .lineLimit(2)
-                        Text(verbatim: song.display.artists)
-                            .font(.caption)
-                            .foregroundStyle(Color.ink2)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.95)
+                        names(song)
                     }
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 6) { facts(song) }
@@ -113,6 +110,30 @@ struct TransitionHeader: View {
             .accessibilityInputLabels([Text(verbatim: song.display.title)])
             .accessibilityHint(Text(.playerOpenSongHint))
             .accessibilityIdentifier(id)
+        }
+    }
+
+    /// The title over the artists. Below accessibility sizes the title takes two lines at most and the artists one,
+    /// scaled to 0.95 first, each then ending in "…"; at them the title wraps whole and the artists take two lines
+    /// or none.
+    private func names(_ song: Song) -> some View {
+        VStack(spacing: 2) {
+            if wraps {
+                WholeTitle(song.display.title, style: .subheadline, weight: .semibold)
+                    .foregroundStyle(Color.primary)
+                WholeCredit(song.display.artists, font: .caption)
+                    .foregroundStyle(Color.ink2)
+            } else {
+                Text(verbatim: song.display.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(2)
+                Text(verbatim: song.display.artists)
+                    .font(.caption)
+                    .foregroundStyle(Color.ink2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.95)
+            }
         }
     }
 
