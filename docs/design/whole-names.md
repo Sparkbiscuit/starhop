@@ -23,7 +23,7 @@ Four screens. Each change stays inside its rows, and each screen is gated on the
 
 ## In 1.2, with a density pass
 
-The Library rows on iPhone, the iPad and Mac Library table, the song picker, set rows (and the iPad sidebar's set names at accessibility sizes, "Lon…" at AX5), the live Star Map's names at the default size (120 pt in Constellations, 96 in the Wheel), and Booth's Could Work and options. These set the density of the whole app and Booth's four layouts. Each needs its own spec for how many rows a screen shows, and a measured pass on every device. The live map takes map-larger-text.md's "two lines before none" at the default size too.
+The Library rows on iPhone, the iPad and Mac Library table, the song picker, set rows (and the iPad sidebar's set names at accessibility sizes, "Lon…" at AX5), the live Star Map's names at the default size (120 pt in Constellations, 96 in the Wheel), and Booth's Could Work and options, and the transition page's Keys row ("Tidewater (Extended Night Version) plays in" wraps; under N8 the name would cut inside the sentence). These set the density of the whole app and Booth's four layouts. Each needs its own spec for how many rows a screen shows, and a measured pass on every device. The live map takes map-larger-text.md's "two lines before none" at the default size too.
 
 ## The gate (2026-12-02, morning): not yet
 
@@ -63,3 +63,19 @@ The Nick pass is right that this spec runs against Nick's own rule. N8 (nick-led
 - **At accessibility sizes these rows stay as they passed at 5f300d1a:** one column, the title wrapping at word breaks, the credit two lines or none, and the facts as a line of words under the names, starting at their edge, in the one row order. That's 1.0's own accessibility-size form (the Library's SongRow: "names over the badge and BPM, wrapping instead of truncating"; TransitionRow and Paste Notes did the same), so N8 changes these rows only below AX1. One line at every size would leave a name about nine characters at AX5, and four beside a trailing column: less than 1.0 shows.
 
 **Frame 10 (Read Screenshots) fits on one line.** Measured in SF Pro at 17 pt on the 6.3" phone (402 pt), in 1.0's one-line Link Them in Order row: the widest pair, "Copper Sun → Morning Platform", needs 252 of the 340 pt the names get, and the widest song title or artist needs 132 of 288. The 6.9" phone and the iPad are wider. The reshoot confirms it.
+
+**The N8 gate at 518ec9da (worktree-agent-ab42ff29fee4c81df): passes with one fix.** From the builder's shots (build/n8-names/, the long-names fixture): the phone at the default size, AX1 and AX3; the iPad's inspector at the default size and AX1; the AX5 facts shots.
+- Below AX1 every title and artist on the four screens takes one line and ends in "…", with key and BPM in one trailing column. The one row order, Jot's relation line, the idea row and Into's 12 pt hold.
+- The transition header is side by side at every size below AX1: titles two lines, then "…"; artists one line.
+- At AX1 and AX3 the rows are 5f300d1a's, unchanged.
+
+**The fix:** with one short name and one long, the header's two key-and-BPM lines sit at different heights (`-transition-short-default`: Low Orbit's "8A 124" sits about a line above Glasshouse's "9A 125", on the phone and the iPad). Both sides' facts share one line, set by the taller side's names; the names stay top-aligned under the art. One shot of `-transition-short-default` on each device confirms it.
+
+**The builder's five flags:**
+1. Velvet Static's credit now ends in "…" at the default size instead of being left out: right under N8, which cuts artists rather than dropping them.
+2. Try Next's title takes one line, as Mixes Into and Comes From do above it on the same page. 25c0a48c's two lines predate this; N8 keeps two for a focus card's title only.
+3. About 13 to 16 characters of a title in the iPad's inspector: what N8 gives in that column. The 1.2 density pass takes the inspector's width.
+4. The Keys row's "Tidewater (Extended Night Version) plays in" wraps: a sentence with a name in it, outside the four screens, as it was before. Left for 1.2 (the name would cut inside the sentence: "Tidewater (Extended Ni… plays in").
+5. Paste Notes reading "(Extended Night Version)" as a note: the parser, older than this work, and it reads sensibly. Not an art item.
+
+Accepted without a shot of my own: ee66b283's unknown-stat dash in ink2 (the accessibility audit's contrast fix).
