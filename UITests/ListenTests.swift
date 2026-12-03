@@ -218,6 +218,18 @@ extension KnownIssue {
                    place: .labelsOrUnnamed(#"^(Tiësto, Jonas Blue & Rita Ora|Tiësto, Matthew Koma)$"#))
     }
 
+    /// The iPad's Jot results header, "Recently Added": from Dec 3 the audit reads it as partial Dynamic Type on every
+    /// look, with the microphone refused (in the full run and alone) and then with no match (which had passed the same
+    /// night). Not the header: it's `.subheadline` and grows at every size (a probe, 2026-12-03, landscape: 34pt at
+    /// Large, 36.5 at XL, 46 at AX1, 59 at AX3, 74.5 at AX5). What's real is under it: at AX5 in landscape the fields
+    /// take the whole form sheet and the results list gets 0pt (the header at y 722.5, past the sheet's 700.5 edge),
+    /// with no match as well as refused; the same layout shipped in 1.0. The squeeze is 1.1.1's fix (docs/plans/1.1.md;
+    /// the rule in art-gaps.md). Matched on that one label, in the Listen audits on iPad only.
+    static var jotRecentHeaderPad: KnownIssue {
+        KnownIssue(name: "the iPad Jot results header as the audit reads it", types: .dynamicType,
+                   place: .labels("^Recently Added$"))
+    }
+
     /// The iPad's Jot results: the audit sometimes fails the contrast of the list's last row ("Sammy Virji &
     /// Skepta", "1A", "136"; "Drunken Masters & Ikkimel", "11B"). Not a defect, checked 2026-11-18: the form
     /// sheet is {315, 50.5, 580 x 650}, so its bottom edge is at y 700.5, and the list lays out the next row
@@ -226,19 +238,6 @@ extension KnownIssue {
     /// the shot, and the audit passes it. SprintTests.testJotATransition failed the same way on main before
     /// Listen (build/uitests/ipad-20261118-082616.log in the main checkout). It's the Listen tests' and that
     /// test's, on iPad only. Listen's own words are left out, so a contrast failure on them still fails.
-    /// The iPad's Jot results header, "Recently Added": from Dec 3 the audit reads it as partial Dynamic Type on
-    /// every look, with the microphone refused (in the full run and alone) and then with no match (which had
-    /// passed the same night). Not the header: it's `.subheadline`
-    /// and grows at every size (a probe, 2026-12-03, landscape: 34pt at Large, 36.5 at XL, 46 at AX1, 59 at
-    /// AX3, 74.5 at AX5). What's real is under it: at AX5 in landscape the fields take the whole form sheet and
-    /// the results list gets 0pt (the header at y 722.5, past the sheet's 700.5 edge), with no match as well as
-    /// refused; the same layout shipped in 1.0. The squeeze is a 1.2 item (docs/plans/1.1.md, Waits for 1.2).
-    /// Matched on that one label, in the Listen audits on iPad only.
-    static var jotRecentHeaderPad: KnownIssue {
-        KnownIssue(name: "the iPad Jot results header as the audit reads it", types: .dynamicType,
-                   place: .labels("^Recently Added$"))
-    }
-
     static var jotResultsContrastPad: KnownIssue {
         KnownIssue(name: "the iPad Jot results' last rows as the audit measures their contrast", types: .contrast,
                    place: .labels(#"^(?!(Try Again|Open Settings|Matched by Shazam|Apple Music|Saves as Heard|Shazam couldn't.*|Listening needs.*|Starhop can't.*|Still .*)$).*$"#))
