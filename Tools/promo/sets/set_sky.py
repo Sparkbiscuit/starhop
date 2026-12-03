@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""A famous set's sky (docs/marketing/playbook/skies.md): the DJ's crate as the social cut's galaxy, every song a star
+"""Retired for social stills on 2026-12-03: their skies are now the app's own sky export (app_sky.sh and title.swift),
+because the painted gas read as AI-made (Nick, voice.md). Kept for the record and for any video still.
+
+A famous set's sky (docs/marketing/playbook/skies.md):the DJ's crate as the social cut's galaxy, every song a star
 round the disc by its key, every documented transition a line, and the famous set lit as the route through it. One
 still frame, rendered by Tools/video/blender/sky.py, which reads this in place of flight.py's flight.
 
