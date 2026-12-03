@@ -4,18 +4,26 @@
 from pathlib import Path
 import shutil
 import struct
+import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 PRESS = Path(__file__).resolve().parent
 ROOT = PRESS.parent.parent
 DOWNLOADS = PRESS / "downloads"
+PRESS_SET = "docs/marketing/press"  # the art director's passed press set (its README says how to refresh it)
 ASSETS = (
     ("docs/marketing/social/profile-800.png", "starhop-icon.png", (800, 800)),
-    ("site/img/screen-keys.png", "starhop-keys-iphone.png", (300, 652)),
-    ("site/img/screen-phone.png", "starhop-one-song-iphone.png", (300, 652)),
-    ("docs/marketing/store/ppo/frame-b-iphone.png", "starhop-app-store-iphone.png", (1206, 2622)),
+    (f"{PRESS_SET}/starhop-star-map-iphone.png", "starhop-star-map-iphone.png", (1206, 2622)),
+    (f"{PRESS_SET}/starhop-keys-iphone.png", "starhop-keys-iphone.png", (1206, 2622)),
+    (f"{PRESS_SET}/starhop-one-song-iphone.png", "starhop-one-song-iphone.png", (1206, 2622)),
+    (f"{PRESS_SET}/starhop-song-iphone.png", "starhop-song-iphone.png", (1206, 2622)),
+    (f"{PRESS_SET}/starhop-booth-iphone.png", "starhop-booth-iphone.png", (1206, 2622)),
+    (f"{PRESS_SET}/starhop-star-map-ipad.png", "starhop-star-map-ipad.png", (2064, 2752)),
+    (f"{PRESS_SET}/starhop-app-store-iphone.png", "starhop-app-store-iphone.png", (1206, 2622)),
 )
+PREVIEWS = PRESS / "previews"  # small JPEGs the page shows; the links download the originals
+PREVIEW_WIDTH = 600
 
 
 def build():
@@ -28,8 +36,21 @@ def build():
             raise ValueError(f"Size changed: {source}. Update the page's dimensions too.")
 
     DOWNLOADS.mkdir(exist_ok=True)
+    for stale in DOWNLOADS.glob("*.png"):
+        if stale.name not in {filename for _, filename, _ in ASSETS}:
+            stale.unlink()
     for source, filename, _ in ASSETS:
         shutil.copyfile(ROOT / source, DOWNLOADS / filename)
+
+    # Previews for the page (macOS sips), so a phone doesn't load every original to see the grid.
+    PREVIEWS.mkdir(exist_ok=True)
+    for stale in PREVIEWS.glob("*.jpg"):
+        stale.unlink()
+    for _, filename, _ in ASSETS[1:]:
+        subprocess.run(["sips", "--resampleWidth", str(PREVIEW_WIDTH), "-s", "format", "jpeg",
+                        "-s", "formatOptions", "82", str(DOWNLOADS / filename),
+                        "--out", str(PREVIEWS / filename.replace(".png", ".jpg"))],
+                       check=True, capture_output=True)
 
     archive = DOWNLOADS / "starhop-press-kit.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=9) as bundle:
@@ -44,10 +65,8 @@ def build():
         bundle.writestr(note, (
             "Starhop press images\n\n"
             "Original PNGs, at their native sizes.\n"
-            "starhop-icon.png: 800 x 800\n"
-            "starhop-keys-iphone.png: 300 x 652\n"
-            "starhop-one-song-iphone.png: 300 x 652\n"
-            "starhop-app-store-iphone.png: 1206 x 2622\n\n"
+            + "".join(f"{filename}: {w} x {h}\n" for _, filename, (w, h) in ASSETS)
+            + "\n"
             "Every song, artist and cover in these screenshots is made up for\n"
             "Starhop's demo library, so they're free to publish.\n\n"
             "https://christoforakis.com/starhop/press/\n"
