@@ -25,6 +25,13 @@ Walked 2026-11-16 from the M0 shots that passed: shots/m0-final (iPhone, iPad), 
 | 20 | Set page, iPhone, AX5 | At AX5 the bar holds the title menu and More, so iOS puts Booth and Edit both in More (the lead's verify, 500d7e6a, AccessibilityEvidenceTests.testSetEditMode). Booth is why the set was made (usability-2, 6), and it's out of sight. | Booth holds its place in the bar (`visibilityPriority` high); Edit goes into More, which is the system's own place for the occasional action. While editing, Booth already leaves the compact bar (SetPage.swift:228), so Done holds the bar with the same priority: Done is never in More (the 2026-11-24 finding). Gate: the 17 Pro at AX5, Booth in the bar; More, Edit; Done in the bar. **Amended the same morning:** priority can't make room. At AX5 the bar leaves about 139 pt right of the title, and More plus Booth with its word needs about 150. So at every accessibility size, Booth is its headphones glyph alone, as Booth's own bar already is (`barGlyphsOnly`, BoothScreen.swift:292). It's the same button with a label style, not a swapped view. VoiceOver and Voice Control say "Booth", and a long press shows "Booth" in the Large Content Viewer. Up to xxxLarge it keeps its word. Gate: xxxLarge (the word), AX1 and AX5 (the glyph beside More), the long press, More then Edit, Done in the bar. | 1.1 (the lead's polish lane, 2026-12-02) |
 | 21 | Star Map with a long route lit, every device | A lit route names every stop whatever the room, so a long route in a dense sky stacks names on each other. Seen on the sky banner with a 23-stop route in a 45-song crate (build/video/episodes/sets/fred-again/raw-links.png and t-route-fit.png, 2026-12-02); Find a Path's own routes are usually short enough not to show it. The banner's Fit also lets names leave the picture ("Baby again.." cut at the right edge). | A route's stops go first through the normal label pass, in route order, then the rest: never two names overlapping (N12), and a stop that won't fit is left unnamed while its star stays lit. The picture's edge (less 24 pt) is an obstacle for the banner, as the view control is on the map. | 1.2; the banner's half sooner, as a Debug flag for the famous-set skies |
 
+## For 1.2: the import done sheet fails the template test
+
+Seen at the gap-7 re-shoot (1.1 candidate, 2026-12-02); in the sheet since 1.0 (ImportSheet.swift, 2026-11-15), so not a 1.1 regression:
+- **A box round each count** (CountTile: a filled, hairlined rounded rectangle per tile), the list-of-boxes the template test fails. The counts as type instead: large numerals over their words, side by side on the night, no tiles.
+- **Two filled buttons side by side**, Done (glass) and Show in Star Map (glass prominent). One filled control: Show in Star Map gold and full width, Done a plain text button under it.
+- **"Show in Star Map" wraps to two lines at the default size** in its half-width button (N8: a label takes one line). Full width fixes it with the change above.
+
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
 - **2, the Mac sidebar under the night: passes.** Built at 2681525a (the sidebar on `nightNavy`); the Mac audit shows one night across the window (shots/audit-map/mac-sky-links, 2026-11-28). The iPad keeps `surface1` under its glass, as desk 2026-11-17-whole-app item 10 settled.
@@ -34,7 +41,7 @@ Walked 2026-11-16 from the M0 shots that passed: shots/m0-final (iPhone, iPad), 
 
 ## To re-shoot at the next walk
 
-- The backup import's done sheet (gap 7), on the phone: the facts centred under the headline.
+- ~~The backup import's done sheet (gap 7), on the phone: the facts centred under the headline.~~ **Passes at the 1.1 candidate (8ae71af5), 2026-12-02:** "44 songs with BPM and key. 18 songs already in your library." centred under the counts; the AX5 file name breaks at its hyphen and dots, never inside a word (rc-11 build/storeshots/gap7/).
 
 Fixed in code after the last shots of them (765a220, e7cde2c): the file name at AX5 on the import sheet, the inspector buttons' trailing margin at AX5, the Library table's art at AX5, the two-step hop's crowding, the focus picker's width during a hop, and a quicker jump start. Each closes when the walk shows it.
 
