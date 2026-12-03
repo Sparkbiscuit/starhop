@@ -46,17 +46,17 @@ struct TransitionHeader: View {
     var body: some View {
         if wraps {
             VStack(spacing: 0) {
-                side(from)
+                side(from, id: "transition.from")
                 stackedHop
-                side(to)
+                side(to, id: "transition.into")
             }
         } else {
             HStack(alignment: .top, spacing: 0) {
-                side(from)
+                side(from, id: "transition.from")
                     .frame(maxWidth: .infinity)
                 Color.clear
                     .frame(width: Self.seam, height: 1)
-                side(to)
+                side(to, id: "transition.into")
                     .frame(maxWidth: .infinity)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
@@ -68,7 +68,9 @@ struct TransitionHeader: View {
 
     // MARK: - A song
 
-    private func side(_ song: Song) -> some View {
+    /// One song: its art over its words, which open the song. `id` names the words for the UI tests
+    /// ("transition.from", "transition.into").
+    private func side(_ song: Song, id: String) -> some View {
         VStack(spacing: 8) {
             PreviewButton(song: song, style: .artwork, artSize: artSize)
             Button {
@@ -110,6 +112,7 @@ struct TransitionHeader: View {
             // Voice Control: the title the tile shows.
             .accessibilityInputLabels([Text(verbatim: song.display.title)])
             .accessibilityHint(Text(.playerOpenSongHint))
+            .accessibilityIdentifier(id)
         }
     }
 

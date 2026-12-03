@@ -46,9 +46,12 @@ final class EditingTests: StarhopUITestCase {
             waitForTransitionEditor(app)
             let names = [LongNames.tidewater, LongNames.tidewaterArtists, LongNames.glasshouse, LongNames.glasshouseArtists]
             try assertNamesRead(app, names, on: "the transition's header (\(name))")
-            let from = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.tidewater + ", ")).firstMatch
-            let into = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.glasshouse + ", ")).firstMatch
+            // The header's own ends: on iPad the Library's table rows behind the inspector read the same names.
+            let from = byID(app, "transition.from")
+            let into = byID(app, "transition.into")
             XCTAssertTrue(from.exists && into.exists, "both ends of the header")
+            XCTAssertTrue(from.label.hasPrefix(LongNames.tidewater + ", ") && into.label.hasPrefix(LongNames.glasshouse + ", "),
+                          "Tidewater into Glasshouse: \(from.label) | \(into.label)")
             let window = app.windows.firstMatch.frame
             XCTAssertTrue(window.contains(from.frame), "From's end whole on screen: \(from.frame)")
             if size == .standard {
@@ -72,9 +75,11 @@ final class EditingTests: StarhopUITestCase {
             let short = try launch(.longNames, "-StarhopSection", "library", "-StarhopTransition", "Low Orbit|Glasshouse",
                                    textSize: size)
             waitForTransitionEditor(short)
-            let lowOrbit = short.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Low Orbit, ")).firstMatch
-            let glasshouse = short.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.glasshouse + ", ")).firstMatch
+            let lowOrbit = byID(short, "transition.from")
+            let glasshouse = byID(short, "transition.into")
             XCTAssertTrue(lowOrbit.exists && glasshouse.exists, "both ends of Low Orbit into Glasshouse's header")
+            XCTAssertTrue(lowOrbit.label.hasPrefix("Low Orbit, ") && glasshouse.label.hasPrefix(LongNames.glasshouse + ", "),
+                          "Low Orbit into Glasshouse: \(lowOrbit.label) | \(glasshouse.label)")
             XCTAssertEqual(glasshouse.frame.minY, lowOrbit.frame.minY, accuracy: 1,
                            "side by side: From \(lowOrbit.frame), Into \(glasshouse.frame)")
             // A subheadline line is about 20 pt at the default size: a third title line or a second artist line would
