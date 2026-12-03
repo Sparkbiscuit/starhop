@@ -32,7 +32,9 @@ Seen at the gap-7 re-shoot (1.1 candidate, 2026-12-02); in the sheet since 1.0 (
 - **Two filled buttons side by side**, Done (glass) and Show in Star Map (glass prominent). One filled control: Show in Star Map gold and full width, Done a plain text button under it.
 - **"Show in Star Map" wraps to two lines at the default size** in its half-width button (N8: a label takes one line). Full width fixes it with the change above.
 
-## For 1.2: Jot keeps what you type and what it finds in view at accessibility sizes
+## For 1.1.1: Jot keeps what you type and what it finds in view at accessibility sizes
+
+**Ships in 1.1.1**, a fast follow once 1.1 is live, not 1.2 (the lead, 2026-12-03): hiding the line being typed in at AX5 is too much to leave until January. The Larger Text accessibility label waits for it.
 
 Found by the lead's iPad suite (ListenTests.testDenied's audit on the "Recently Added" header, 2026-12-03), shot the same night on the 1.1 candidate with the demo store (build/gate/jot-results-1.1 in the art director's worktree). In Jot since 1.0. At accessibility sizes the fields scroll (`HuggingScroll`, `layoutPriority(1)`), but they take all the height their content asks for, and the results get whatever is left. N30 (two songs and Save in seconds) fails wherever there's nothing left. **The iPhone is worse than the iPad**, because the keyboard takes half its screen:
 - **iPhone 17 Pro, AX5, keyboard up, typing in From** (`phone-ax5-typed`): about 70 pt of results show above the keyboard, which is Gold Collar's title line and nothing more.
@@ -55,13 +57,46 @@ With no results (both songs in, so it's the rating and the note), there's no flo
 
 **How it's built is the builder's call, with two limits.** It's sized in the layout pass, as `HuggingScroll` is: one `Layout` over the fields' scroll and the results, with the floor from a `@ScaledMetric`, so a text-size change never meets a stale height. And it uses no `ViewThatFits` and no state round-trip through `onGeometryChange`. The fields' scroll indicator flashes once when the fields first clip (`scrollIndicatorsFlash(onAppear:)`), so it's clear they scroll. The results header stays a section header, as now.
 
-**Gate**, on the 1.2 build, with the demo store and each frame beside its 1.1 twin in build/gate/jot-results-1.1:
+**Gate**, on the 1.1.1 build, with the demo store and each frame beside its 1.1 twin in build/gate/jot-results-1.1:
 - **iPhone 17 Pro with the on-screen keyboard:** AX5 open (Recently Added), AX5 typing in From (`-StarhopJot Gol`), AX5 typing in Into (`-StarhopJot "Glasshouse > Go"`), and AX3 typing in Into.
 - **iPad 11" (starhop-ipad), portrait and landscape:** AX3 and AX5, each open, typing in From and typing in Into.
 - **The tightest room:** landscape at AX5 with the on-screen keyboard (the hardware keyboard off), and the microphone refused at AX5 in landscape (ListenTests.testDenied's own attachment).
 - **Large:** typing in From and in Into on both devices, unchanged.
 - **Landscape on the iPad means turning the simulator** with the iOS Simulator tool. `-StarhopOrientation landscape` turned nothing on the iPad: all six of tonight's "landscape" frames came out portrait.
 - **Passes when**, in every frame, the field being typed in shows its label and line, and the results show their header (when one shows) and the first result whole. In every frame but the iPhone's at AX5, the top of the next result shows too. Then `jotRecentHeaderPad` comes out of ListenTests, and its iPad audits pass without it.
+
+### The gate, 2026-12-03 (the builder's 09b5ae27): two fixes, then a re-shoot
+
+28 frames against 30 twins from 1.1. They're in the builder's worktree, agent-a71382f521226e1cb, under build/gate/jot-ax-1.1.1.
+
+**What passes:**
+- **Large on every device is unchanged.** The phone's three frames are pixel-identical below the status bar. On the iPad, the sheet is identical in all seven. What differs is the system's own keyboard shortcut bar at the bottom (open in one shot, folded in its twin) and a blinking cursor.
+- **AX3 everywhere** shows both fields whole, two results whole on the sideways iPad, and the first whole with the top of the next in portrait.
+- **The case that was broken passes.** On the sideways iPad at AX5 with the microphone refused, the results had 0 pt; now they show Recently Added, Afterparty Rules whole and the top of Weekender. The iPhone at AX5 typing in Into had its line under the keyboard; now it's in view.
+- **The builder's three departures are accepted:**
+  1. **The `isAccessibilitySize` branch stays.** One scroll at every size made the audit read the heard pair's key and Mashup as partial Dynamic Type, and below AX1 the fields are 1.1's stack.
+  2. **The active field is measured with a hidden copy of itself** inside `FieldsOverResults`, never drawn and hidden from accessibility.
+  3. **Once both songs land, the fields scroll back to From.**
+
+**Fix 1: the fields rest on whole pieces, and nothing of them shows under the title bar.** The fields scroll the least that shows the active field (`proxy.scrollTo(field)` with no anchor), so whatever sits above or below it is left cut:
+- **Under the title bar:** From's chip shows under "Jot a Transition", its title a ghost in the bar's edge effect and its artist and key below it (`ipad11-land-ax5-into`, `ipad11-port-ax5-into`). On the phone at AX3, "9A 124" sits under ✕ (`phone-ax3-into`), and at AX5 the swap arrows ghost under Save (`phone-ax5-into`).
+- **At the bottom of the fields:** Into's label with no line under it (`ipad11-land-ax5-open`, `ipad11-port-ax5-open`), and the top of the swap arrows (`phone-ax5-typed`).
+
+The amendment to claim 3: **when the fields can't show whole beside the results' floor, the fields' window is the active field's block alone.** It's scrolled so that block's label is the window's top line, and the results take the height the window doesn't. Anything else in the fields is a scroll away and never half in view. The fields' scroll also clips at its own top edge, so nothing of it draws under the title bar. How (`.clipped()` on the scroll, or whatever holds) is the builder's call.
+
+**Fix 2: the active field's block includes its footnote.** Listen's note with Try Again or Open Settings, and Matched by Shazam with Apple Music, belong to the field, so they're part of claim 1, and the measured copy measures them. On the sideways iPad at AX5 with the microphone refused, "Open Settings" is cut under the hairline (`ipad11-land-ax5-denied`). On the phone at AX5 the whole refusal is out of view (`phone-ax5-denied`), even though the note says why Listen failed and the button is the fix. When the block and the floor can't both fit, the block wins, as claim 1 says. On the phone at AX5 with the microphone refused, that leaves the results little more than their header. That's right: typing clears the note, and the results come back.
+
+**The ruling the builder asked for: on the iPhone at AX5 with the keyboard up, the first result may run under the keyboard.** With Jot open, Afterparty Rules wraps to two lines and the result is 84 pt too tall for what's left. Typing in Into, the "how it mixes" line is 44 pt too much. The keyboard is translucent, and the list runs on under it as every iOS list does. The title and artist are above it, and they're what you pick by. No special case: dropping the mix line or the header at AX5 on the phone would be another view swapped on a size, which is what the 1.2 list removes. So on the phone at AX5, the pass condition is the first result's title and artist above the keyboard. Everywhere else the first result is whole. JotAccessibilitySizeTests asserts that instead of an expected failure.
+
+**Waived:**
+- **The sideways iPad with the on-screen keyboard.** The simulators have the hardware keyboard on, and the phone's keyboard frames run the same logic. It goes on the device walk list.
+- **The indicator flash,** which still frames can't show.
+
+**Re-shoot after the fixes:**
+- **Every AX5 frame**, on both devices and in both orientations, with the microphone refused on both devices.
+- **AX3 typing in Into**, on both.
+- **Large**, which must stay identical.
+- **The tests** add two checks: no fields element's frame reaches above the fields' top edge, and Open Settings is hittable in the refused frames.
 
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
