@@ -65,6 +65,39 @@ With no results (both songs in, so it's the rating and the note), there's no flo
 - **Landscape on the iPad means turning the simulator** with the iOS Simulator tool. `-StarhopOrientation landscape` turned nothing on the iPad: all six of tonight's "landscape" frames came out portrait.
 - **Passes when**, in every frame, the field being typed in shows its label and line, and the results show their header (when one shows) and the first result whole. In every frame but the iPhone's at AX5, the top of the next result shows too. Then `jotRecentHeaderPad` comes out of ListenTests, and its iPad audits pass without it.
 
+### The gate, 2026-12-03 (the builder's 09b5ae27): two fixes, then a re-shoot
+
+28 frames against 30 twins from 1.1. They're in the builder's worktree, agent-a71382f521226e1cb, under build/gate/jot-ax-1.1.1.
+
+**What passes:**
+- **Large on every device is unchanged.** The phone's three frames are pixel-identical below the status bar. On the iPad, the sheet is identical in all seven. What differs is the system's own keyboard shortcut bar at the bottom (open in one shot, folded in its twin) and a blinking cursor.
+- **AX3 everywhere** shows both fields whole, two results whole on the sideways iPad, and the first whole with the top of the next in portrait.
+- **The case that was broken passes.** On the sideways iPad at AX5 with the microphone refused, the results had 0 pt; now they show Recently Added, Afterparty Rules whole and the top of Weekender. The iPhone at AX5 typing in Into had its line under the keyboard; now it's in view.
+- **The builder's three departures are accepted:**
+  1. **The `isAccessibilitySize` branch stays.** One scroll at every size made the audit read the heard pair's key and Mashup as partial Dynamic Type, and below AX1 the fields are 1.1's stack.
+  2. **The active field is measured with a hidden copy of itself** inside `FieldsOverResults`, never drawn and hidden from accessibility.
+  3. **Once both songs land, the fields scroll back to From.**
+
+**Fix 1: the fields rest on whole pieces, and nothing of them shows under the title bar.** The fields scroll the least that shows the active field (`proxy.scrollTo(field)` with no anchor), so whatever sits above or below it is left cut:
+- **Under the title bar:** From's chip shows under "Jot a Transition", its title a ghost in the bar's edge effect and its artist and key below it (`ipad11-land-ax5-into`, `ipad11-port-ax5-into`). On the phone at AX3, "9A 124" sits under ✕ (`phone-ax3-into`), and at AX5 the swap arrows ghost under Save (`phone-ax5-into`).
+- **At the bottom of the fields:** Into's label with no line under it (`ipad11-land-ax5-open`, `ipad11-port-ax5-open`), and the top of the swap arrows (`phone-ax5-typed`).
+
+The amendment to claim 3: **when the fields can't show whole beside the results' floor, the fields' window is the active field's block alone.** It's scrolled so that block's label is the window's top line, and the results take the height the window doesn't. Anything else in the fields is a scroll away and never half in view. The fields' scroll also clips at its own top edge, so nothing of it draws under the title bar. How (`.clipped()` on the scroll, or whatever holds) is the builder's call.
+
+**Fix 2: the active field's block includes its footnote.** Listen's note with Try Again or Open Settings, and Matched by Shazam with Apple Music, belong to the field, so they're part of claim 1, and the measured copy measures them. On the sideways iPad at AX5 with the microphone refused, "Open Settings" is cut under the hairline (`ipad11-land-ax5-denied`). On the phone at AX5 the whole refusal is out of view (`phone-ax5-denied`), even though the note says why Listen failed and the button is the fix. When the block and the floor can't both fit, the block wins, as claim 1 says. On the phone at AX5 with the microphone refused, that leaves the results little more than their header. That's right: typing clears the note, and the results come back.
+
+**The ruling the builder asked for: on the iPhone at AX5 with the keyboard up, the first result may run under the keyboard.** With Jot open, Afterparty Rules wraps to two lines and the result is 84 pt too tall for what's left. Typing in Into, the "how it mixes" line is 44 pt too much. The keyboard is translucent, and the list runs on under it as every iOS list does. The title and artist are above it, and they're what you pick by. No special case: dropping the mix line or the header at AX5 on the phone would be another view swapped on a size, which is what the 1.2 list removes. So on the phone at AX5, the pass condition is the first result's title and artist above the keyboard. Everywhere else the first result is whole. JotAccessibilitySizeTests asserts that instead of an expected failure.
+
+**Waived:**
+- **The sideways iPad with the on-screen keyboard.** The simulators have the hardware keyboard on, and the phone's keyboard frames run the same logic. It goes on the device walk list.
+- **The indicator flash,** which still frames can't show.
+
+**Re-shoot after the fixes:**
+- **Every AX5 frame**, on both devices and in both orientations, with the microphone refused on both devices.
+- **AX3 typing in Into**, on both.
+- **Large**, which must stay identical.
+- **The tests** add two checks: no fields element's frame reaches above the fields' top edge, and Open Settings is hittable in the refused frames.
+
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
 - **2, the Mac sidebar under the night: passes.** Built at 2681525a (the sidebar on `nightNavy`); the Mac audit shows one night across the window (shots/audit-map/mac-sky-links, 2026-11-28). The iPad keeps `surface1` under its glass, as desk 2026-11-17-whole-app item 10 settled.
