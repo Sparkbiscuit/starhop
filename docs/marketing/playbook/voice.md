@@ -64,7 +64,7 @@ At least half of what goes up looks like a person made it:
 - A photo of his controller with the app open next to it, in his room as it is.
 - Text typed in TikTok's or Instagram's own editor instead of a designed headline.
 
-Agents can't hold a phone, so Nick takes the raw clip or photo and sends it; the art director cuts it and keeps it raw (his status bar, library and room, no frame, no grading beyond levels).
+Agents can't hold a phone, so Nick takes the clip or photo and sends it, and the art director cuts it. Grading, stabilizing and captions are fine; his status bar, library and room stay real. Nick, Dec 3: "It's fine to like color grade and stabilize the footage and put captions on it. It can look nice and polished, it just can't look like unsupervised, human out of the loop claudeslop." So the test for any piece is whether it looks like someone was watching over it, not how polished it is.
 
 Designed pieces (the skies, lessons like the key wheel) stay as the occasional set piece:
 
