@@ -48,6 +48,7 @@ APP_LOOK = dict(glowbase=0.4, glowhot=1.6, haloglow=0.14, routelift=0.0, maplift
                 routeline=10.0, routelw=0.008, fstop=3.2, starsize=1.6, halosize=1.5, coreglow=0.6, coredens=0.08)
 APP_ELEV = math.radians(64)   # 26 degrees off straight down
 APP_SPAN = 17.0               # the chart's widest side, in the galaxy's units (the disc is 24 across)
+APP_TOP = 0.15                # the chart starts this far down the frame, leaving the title its sky
 
 
 def camelot(key):
@@ -186,19 +187,21 @@ def frame_app(all_p):
     c = (all_p.min(axis=0) + all_p.max(axis=0)) / 2
     c[2] = 0.0
     margin = 0.08
+    # Clear sky at the top for the post's title line (names.swift's TITLE): the chart sits between APP_TOP and the margin.
+    top = APP_TOP
     k = (RES[1] / 2) / math.tan(math.radians(VFOV) / 2)
     for dist in np.arange(8.0, 60.0, 0.25):
         eye = c + np.array([0.0, -dist * math.cos(ELEV), dist * math.sin(ELEV)])
         f, u, right = look_at(eye, c)
         for _ in range(4):
             ys = [q[1] for q in (project(p, eye, f, u, right) for p in all_p) if q is not None]
-            off = (min(ys) + max(ys)) / 2 - RES[1] / 2
+            off = (min(ys) + max(ys)) / 2 - RES[1] * (top + 1 - margin) / 2
             a = -math.atan(off / k)
             f = f * math.cos(a) + u * math.sin(a)
             f /= np.linalg.norm(f)
             u = np.cross(right, f)
         qs = [project(p, eye, f, u, right) for p in all_p]
-        if all(q is not None and RES[0] * margin < q[0] < RES[0] * (1 - margin) and RES[1] * margin < q[1] < RES[1] * (1 - margin) for q in qs):
+        if all(q is not None and RES[0] * margin < q[0] < RES[0] * (1 - margin) and RES[1] * top < q[1] < RES[1] * (1 - margin) for q in qs):
             return eye, eye + f * float(np.linalg.norm(c - eye)), f, u, right, dist
     raise SystemExit("no distance frames the chart")
 

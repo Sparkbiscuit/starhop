@@ -102,21 +102,36 @@ var named: [String] = []
 if let title = ProcessInfo.processInfo.environment["TITLE"], !title.isEmpty {
     let tsize = size * 1.5
     let tf = NSFont.systemFont(ofSize: tsize, weight: .semibold) as CTFont
-    let tl = CTLineCreateWithAttributedString(NSAttributedString(string: title, attributes: [.font: tf, .foregroundColor: ink]))
-    let tw = CTLineGetTypographicBounds(tl, nil, nil, nil)
-    let cap = CTFontGetCapHeight(tf)
+    func tline(_ s: String) -> CTLine { CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: tf, .foregroundColor: ink])) }
+    func tw(_ s: String) -> Double { CTLineGetTypographicBounds(tline(s), nil, nil, nil) }
+    // One line if it fits the frame inside the margins; else two, broken at the word that evens them out most.
+    var lines = [title]
+    if tw(title) > Double(W) - 2 * margin {
+        let words = title.split(separator: " ").map(String.init)
+        var best = (Double.infinity, [title])
+        for k in 1..<words.count {
+            let a = words[..<k].joined(separator: " "), b = words[k...].joined(separator: " ")
+            let w = max(tw(a), tw(b))
+            if w < best.0 { best = (w, [a, b]) }
+        }
+        lines = best.1
+    }
+    let cap = CTFontGetCapHeight(tf), lead = tsize * 1.2
     var put = false
-    for frac in stride(from: 0.075, through: 0.2, by: 0.005) {
-        let o = CGPoint(x: Double(W) / 2 - tw / 2, y: Double(H) * frac + cap)
-        let r = inkRect(tl, at: o)
+    for frac in stride(from: 0.07, through: 0.2, by: 0.005) {
+        var parts: [(CTLine, CGPoint)] = []
+        var r = CGRect.null
+        for (n, l) in lines.enumerated() {
+            let o = CGPoint(x: Double(W) / 2 - tw(l) / 2, y: Double(H) * frac + cap + lead * Double(n))
+            parts.append((tline(l), o)); r = r.union(inkRect(tline(l), at: o))
+        }
         if r.minX < margin || r.maxX > Double(W) - margin { break }
         if starPts.contains(where: { r.insetBy(dx: -pad, dy: -pad).contains($0) }) { continue }
         if onALine(r.insetBy(dx: -pad / 2, dy: -pad / 2)) { continue }
         if busy(r.insetBy(dx: -pad, dy: -pad)) > threshold { continue }
         ctx.saveGState()
         ctx.setShadow(offset: CGSize(width: 0, height: -tsize * 0.06), blur: tsize * 0.45, color: CGColor(gray: 0, alpha: 0.75))
-        ctx.textPosition = CGPoint(x: o.x, y: Double(H) - o.y)
-        CTLineDraw(tl, ctx)
+        for (l, o) in parts { ctx.textPosition = CGPoint(x: o.x, y: Double(H) - o.y); CTLineDraw(l, ctx) }
         ctx.restoreGState()
         placed.append(r.insetBy(dx: -pad, dy: -pad))
         put = true
