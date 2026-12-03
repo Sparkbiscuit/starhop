@@ -27,7 +27,7 @@ fi
 WORK=$(mktemp -d)
 gh repo clone Sparkbiscuit/christoforakis-site "$WORK/site" -- --depth 1 --quiet
 mkdir -p "$WORK/site/starhop"
-rsync -a --delete --exclude 'deploy.sh' --exclude 'encode-test.mjs' --exclude 'links.txt' --exclude 'links.py' --exclude '.DS_Store' "$SITE/" "$WORK/site/starhop/"
+rsync -a --delete --exclude 'deploy.sh' --exclude 'encode-test.mjs' --exclude 'links.txt' --exclude '*.py' --exclude '*.md' --exclude '.DS_Store' "$SITE/" "$WORK/site/starhop/"
 cd "$WORK/site"
 
 if [ "${STARHOP_SYNC:-on}" = "off" ]; then
