@@ -59,7 +59,7 @@ Space them out: one subreddit a day in launch week, never the same text twice. S
 
 ### r/iosapps (with the "Dev - Self Promotion" flair)
 
-Updated Dec 2 for the push. Nick pastes it (agents can't open Reddit). Link token `reddit-iosapps`. Post it a couple of hours after r/SideProject: two App Store link posts minutes apart from one account can trip Reddit's spam filter. Until Mac 1.0 clears review, don't claim the Mac.
+Updated Dec 2 for the push. Nick pastes it (agents can't open Reddit). Link token `reddit-iosapps`. Post it a couple of hours after r/SideProject: two App Store link posts minutes apart from one account can trip Reddit's spam filter.
 
 > **Title:** I made Starhop, a transition map for DJs (iPhone and iPad)
 >
