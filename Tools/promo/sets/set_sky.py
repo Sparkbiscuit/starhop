@@ -5,6 +5,9 @@ still frame, rendered by Tools/video/blender/sky.py, which reads this in place o
 
     /usr/bin/python3 Tools/promo/sets/set_sky.py <set folder> [out dir] [--app=<layout.json>]
         --app: the app's own Links layout (Tools/promo/sets/layout's set-layout), flat lines, as the Star Map draws it
+        --forks=<forks.json>: forks.py's forks, each other night's next song drawn as a fork line (--pick="A|B|C"
+          keeps those songs' forks, in that order); --focus="<song>": a close-up of that one fork, nothing else lit
+        --top=<0..1>: the clear sky left above the chart for the title and caption (default 0.15)
         -> <out>/flight.json (sky.py's --flight) and <out>/stars.json (every star where the camera sees it, for names)
 
     B="$HOME/Library/Application Support/Steam/steamapps/common/Blender/Blender.app/Contents/MacOS/Blender"
@@ -48,6 +51,7 @@ APP_LOOK = dict(glowbase=0.4, glowhot=1.6, haloglow=0.14, routelift=0.0, maplift
                 routeline=10.0, routelw=0.008, fstop=3.2, starsize=1.6, halosize=1.5, coreglow=0.6, coredens=0.08)
 APP_ELEV = math.radians(64)   # 26 degrees off straight down
 APP_SPAN = 17.0               # the chart's widest side, in the galaxy's units (the disc is 24 across)
+APP_TOP = 0.15                # the chart starts this far down the frame, leaving the title its sky
 
 
 def camelot(key):
@@ -179,26 +183,27 @@ def frame_camera(route_p, all_p):
     raise SystemExit("no distance frames the route")
 
 
-def frame_app(all_p):
+def frame_app(all_p, margin=0.08, nearest=8.0, top=None):
     """The app's way up: the camera south of the chart's middle, looking north and down at APP_ELEV, so the chart reads
     as the Star Map shows it, tilted back a little. The nearest distance where every star sits inside the margin, the
     look tilted so the chart is centred top to bottom."""
     c = (all_p.min(axis=0) + all_p.max(axis=0)) / 2
     c[2] = 0.0
-    margin = 0.08
+    # Clear sky at the top for the post's title line (names.swift's TITLE): the chart sits between APP_TOP and the margin.
+    top = APP_TOP if top is None else top
     k = (RES[1] / 2) / math.tan(math.radians(VFOV) / 2)
-    for dist in np.arange(8.0, 60.0, 0.25):
+    for dist in np.arange(nearest, 60.0, 0.05 if nearest < 8.0 else 0.25):
         eye = c + np.array([0.0, -dist * math.cos(ELEV), dist * math.sin(ELEV)])
         f, u, right = look_at(eye, c)
         for _ in range(4):
             ys = [q[1] for q in (project(p, eye, f, u, right) for p in all_p) if q is not None]
-            off = (min(ys) + max(ys)) / 2 - RES[1] / 2
+            off = (min(ys) + max(ys)) / 2 - RES[1] * (top + 1 - margin) / 2
             a = -math.atan(off / k)
             f = f * math.cos(a) + u * math.sin(a)
             f /= np.linalg.norm(f)
             u = np.cross(right, f)
         qs = [project(p, eye, f, u, right) for p in all_p]
-        if all(q is not None and RES[0] * margin < q[0] < RES[0] * (1 - margin) and RES[1] * margin < q[1] < RES[1] * (1 - margin) for q in qs):
+        if all(q is not None and RES[0] * margin < q[0] < RES[0] * (1 - margin) and RES[1] * top < q[1] < RES[1] * (1 - margin) for q in qs):
             return eye, eye + f * float(np.linalg.norm(c - eye)), f, u, right, dist
     raise SystemExit("no distance frames the chart")
 
@@ -219,7 +224,7 @@ def dust(n=26000):
     return out
 
 
-def main(folder, out, app_layout=None):
+def main(folder, out, app_layout=None, forks_path=None, pick=None, focus=None, top=None):
     lib = json.load(open(os.path.join(folder, "Starhop Demo.segue.json")))
     tracks = []
     for t in lib["tracks"]:
@@ -247,9 +252,59 @@ def main(folder, out, app_layout=None):
         stars.append(dict(p=[round(float(v), 5) for v in pos[i]], key=t["code"] or "", name=t["title"], artist=t["artist"],
                           role="route" if i in on_route else "", br=1.0 if i in on_route else 0.7, col=col,
                           bpm=t["bpm"] or 0))
-    pairs = set()
+    # The forks (forks.py's forks.json, docs/marketing/playbook/skies.md): a song of the set the DJ also played on other
+    # nights, and each night's next song (the first, when a night went more than one way). The featured night's is
+    # the route's own next hop, lit as the route is; the other nights' are drawn as forks. --focus keeps one fork only
+    # and lights nothing else: its four stars bright, the route's other hops back among the crate's threads.
+    forks = []
+    if forks_path:
+        fk = json.load(open(forks_path))
+        picks = pick.split("|") if pick else [f["title"] for f in fk["forks"]]
+        for title in picks:
+            f = next((f for f in fk["forks"] if f["title"] == title), None)
+            if f is None:
+                raise SystemExit(f"no fork for {title!r} in {forks_path}")
+            if focus and title != focus:
+                continue
+            ends = {}
+            for n in f["nights"]:
+                if n["next"]:
+                    ends.setdefault(index[n["next"][0]["song"]], []).append(n["night"])
+            forks.append(dict(hub=index[f["song"]], ends=[dict(i=j, nights=v) for j, v in ends.items()]))
+        if focus and not forks:
+            raise SystemExit(f"--focus={focus!r} isn't among the picked forks")
+    route_hops = list(zip(route, route[1:]))
+    trail_hops = []
+    if forks and not focus:
+        # The forks lead: the featured night's fork hops lit as the route is, the rest of the route a step down (a
+        # trail you can still follow), so four places where a song split three ways read at a glance on a phone.
+        lit = {(f["hub"], e["i"]) for f in forks for e in f["ends"]}
+        trail_hops = [h for h in route_hops if h not in lit]
+        route_hops = [h for h in route_hops if h in lit]
+        keep = {f["hub"] for f in forks} | {e["i"] for f in forks for e in f["ends"]}
+        for i, s in enumerate(stars):
+            if i in keep:
+                s["role"], s["br"] = "route", 1.0
+            elif s["role"]:
+                s["role"], s["br"] = "", 0.7
+            else:
+                s["br"] = 0.4
+        # Only the forks lit: the route a faint trail just over the crate's threads, every fork's lines bright, the
+        # featured night's brightest. On a phone the four places a song split read before anything else.
+        LOOK = dict(LOOK, mapline=0.35, maplw=0.003, trailline=2.2, traillw=0.0045, forkline=7.0, forklw=0.0065)
+    if focus:
+        lit = {(forks[0]["hub"], e["i"]) for e in forks[0]["ends"]}
+        route_hops = [h for h in route_hops if h in lit]
+        keep = {forks[0]["hub"]} | {e["i"] for e in forks[0]["ends"]}
+        for i, s in enumerate(stars):
+            s["role"], s["br"] = ("route", 1.0) if i in keep else ("", 0.7)
+        # Close in, a line's width in the galaxy's units would come out several times as thick: the crate's threads
+        # go back to hairlines, so the fork's three lines are the ones you see.
+        LOOK = dict(LOOK, maplw=0.0014, mapline=1.1, routelw=0.0055, forkline=6.0, forklw=0.0035)
+    fork_hops = [(f["hub"], e["i"]) for f in forks for e in f["ends"] if (f["hub"], e["i"]) not in set(zip(route, route[1:]))]
+    pairs = {tuple(sorted(h)) for h in fork_hops}
     lines = []
-    route_pairs = {tuple(sorted(p)) for p in zip(route, route[1:])}
+    route_pairs = {tuple(sorted(p)) for p in route_hops + trail_hops}
     for l in lib.get("links", []):
         if l.get("kind") != "transition" or l["from"] not in index or l["to"] not in index:
             continue
@@ -259,13 +314,30 @@ def main(folder, out, app_layout=None):
             continue
         pairs.add(key)
         lines.append(dict(a=a, b=b, on=-10.0, dur=0.5, kind="map"))
-    for a, b in zip(route, route[1:]):
+    if focus:
+        # The route's other hops are still transitions: back among the threads.
+        for a, b in zip(route, route[1:]):
+            if (a, b) not in route_hops and tuple(sorted((a, b))) not in pairs:
+                pairs.add(tuple(sorted((a, b))))
+                lines.append(dict(a=a, b=b, on=-10.0, dur=0.5, kind="map"))
+    for a, b in route_hops:
         lines.append(dict(a=a, b=b, on=-10.0, dur=0.5, kind="route"))
+    for a, b in trail_hops:
+        lines.append(dict(a=a, b=b, on=-10.0, dur=0.5, kind="trail"))
+    for a, b in fork_hops:
+        lines.append(dict(a=a, b=b, on=-10.0, dur=0.5, kind="fork"))
     P = np.array([s["p"] for s in stars])
-    eye, target, f, u, right, dist = frame_app(P) if app_layout else frame_camera(P[route], P)
-    focus = float(np.linalg.norm(target - eye))
+    if focus:
+        # Close in on the fork: its four stars with room round them for their names and cities.
+        near = [forks[0]["hub"]] + [e["i"] for e in forks[0]["ends"]]
+        eye, target, f, u, right, dist = frame_app(P[near], margin=0.26, nearest=1.0, top=top)
+    elif app_layout:
+        eye, target, f, u, right, dist = frame_app(P, top=top)
+    else:
+        eye, target, f, u, right, dist = frame_camera(P[route], P)
+    focal = float(np.linalg.norm(target - eye))
     cam = dict(t=0.0, pos=[float(v) for v in eye], f=[float(v) for v in f], up=[float(v) for v in u], fov=VFOV,
-               focus=round(focus, 4), soft=0.0)
+               focus=round(focal, 4), soft=0.0)
     flight = dict(
         fps=30.0, frames=1, duration=1 / 30, still=True, look=LOOK,
         beats=dict(sheet=1e6, save=1e6, drop=1e6, booth=1e6, mix=1e6, req=1e6, route=1e6, button=1e6, card=1e6,
@@ -280,7 +352,7 @@ def main(folder, out, app_layout=None):
     seen = []
     for i, s in enumerate(stars):
         q = project(np.array(s["p"]), eye, f, u, right)
-        seen.append(dict(i=i, name=s["name"], key=s["key"], route=route.index(i) if i in on_route else None,
+        seen.append(dict(i=i, name=s["name"], key=s["key"], route=route.index(i) if i in on_route and not focus else None,
                          x=None if q is None else round(q[0], 1), y=None if q is None else round(q[1], 1),
                          depth=None if q is None else round(q[2], 3)))
     # Every line as the camera sees it, in the still's pixels, the same curve sky.py draws (bezier_pts: bent to the
@@ -293,8 +365,8 @@ def main(folder, out, app_layout=None):
         L = float(np.linalg.norm(d))
         side = np.cross(d, [0, 0, 1.0])
         side = side / max(np.linalg.norm(side), 1e-9)
-        bend = 0.12 if l["kind"] == "map" else 0.06
-        lift = LOOK["maplift"] if l["kind"] == "map" else LOOK["routelift"]
+        bend = 0.12 if l["kind"] in ("map", "fork") else 0.06
+        lift = LOOK["maplift"] if l["kind"] in ("map", "fork") else LOOK["routelift"]
         c = (a + b) / 2 + side * L * bend + np.array([0, 0, lift * L])
         pts = []
         for t in np.linspace(0, 1, 48):
@@ -303,17 +375,18 @@ def main(folder, out, app_layout=None):
                 pts.append([round(q[0], 1), round(q[1], 1)])
         paths.append(dict(kind=l["kind"], pts=pts))
     with open(os.path.join(out, "stars.json"), "w") as fh:
-        json.dump(dict(res=RES, route=route, stars=seen, lines=paths), fh, indent=1)
+        json.dump(dict(res=RES, route=route, stars=seen, lines=paths, forks=forks), fh, indent=1)
     keyless = sum(1 for t in tracks if not t["code"])
     print(f"{len(stars)} stars ({keyless} keyless), {len(lines)} lines, route of {len(route)}; camera {dist:.1f} out, "
-          f"focus {focus:.1f}: {out}")
+          f"focus {focal:.1f}: {out}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    argv = [a for a in sys.argv[1:] if not a.startswith("--app=")]
-    app = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--app=")), None)
+    argv = [a for a in sys.argv[1:] if not a.startswith("--")]
+    opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     folder = argv[0]
     out = argv[1] if len(argv) > 1 else os.path.join(ROOT, "build", "promo", "sets", os.path.basename(folder.rstrip("/")))
-    main(folder, out, app)
+    main(folder, out, opt.get("app"), opt.get("forks"), opt.get("pick"), opt.get("focus"),
+         float(opt["top"]) if "top" in opt else None)
