@@ -1,6 +1,6 @@
 # Press kit fact sheet
 
-One page for journalists and creators. Fill the brackets on launch day. Images for the kit: the app icon, the Star Map in Keys and in Links (no album art), and the App Store screenshots (fine to share as App Store screenshots; for anything a publication runs on its own pages, prefer the Star Map images, since album art needs the rights-holders' okay outside the App Store).
+One page for journalists and creators. Fill the brackets on launch day. Images for the kit: the app icon, the Star Map in Keys and in Links, and the App Store screenshots. Every song, artist and cover in these screenshots is made up for Starhop's demo library, so they're free to publish. (The covers are drawn by Tools/storeshots/demo/make_covers.swift from shapes and type, with no one's real artwork.)
 
 | | |
 |---|---|
