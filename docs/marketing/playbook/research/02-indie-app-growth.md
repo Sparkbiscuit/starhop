@@ -84,7 +84,7 @@ Adapty State of In-App Subscriptions 2026 (16k apps, $3B; Mar 13, 2026): top 10%
 8. Founder-led short video; test 5-6 formats, repeat what hits ~15k views; TikTok commercial disclosure on. Skip faceless multi-account farms.
 9. Small DJ YouTubers (DJ.Studio precedent, ~$160-1.4k/video) with ct link + offer code; pitch Digital DJ Tips, DJ TechTools, Apple-indie press.
 10. Email list from the website (a hosted form is a third-party processor -> disclose in privacy policy).
-11. Pricing: $29.99/yr matches the most common annual price; $4.99/mo below $8 median; 2-week trial in the better band; freemium converts ~5x worse than hard paywall at 35 days -> watch whether 20 free transitions is too generous; show paywall in onboarding (89% of trial starts on Day 0).
+11. Pricing: $29.99/yr matches the most common annual price; $4.99/mo below $8 median (Dec 3: monthly is $7.99 from Dec 5, about at the median); 2-week trial in the better band; freemium converts ~5x worse than hard paywall at 35 days -> watch whether 20 free transitions is too generous; show paywall in onboarding (89% of trial starts on Day 0).
 12. Expectations: median new app ~$72/month after a year. iOS 26 is on 86% of iPhones introduced in the last four years (Jun 2026).
 
 ## Open questions

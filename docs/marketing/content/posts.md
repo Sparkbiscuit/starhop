@@ -72,7 +72,7 @@ Updated Dec 2 for the push. Nick pastes it (agents can't open Reddit). Link toke
 > - BPM and key on every song, and Try Next says what should mix next and why
 > - Booth (Pro): big type for mid-set, a Live Activity on the Lock Screen, and a route from what's playing to any request
 >
-> Free to start: 20 transitions, one set, the whole map and every Apple Music feature. Pro is $4.99 a month, $29.99 a year with two weeks free, or $79.99 once. No account, nothing collected.
+> Free to start: 20 transitions, one set, the whole map and every Apple Music feature. Pro is $29.99 a year with two weeks free, $7.99 a month, or $79.99 once. No account, nothing collected.
 >
 > Students: the code STUDENT gives you two weeks free, then $14.99 for your first year. It's on iPhone, iPad and Mac, one purchase for all three.
 >

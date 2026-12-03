@@ -10,7 +10,7 @@ One page for journalists and creators. Fill the brackets on launch day. Images f
 | **Who it's for** | College and party DJs first, then mobile and club DJs, and bedroom DJs learning to mix in key |
 | **Made by** | Nick Christoforakis, a college DJ who built the tool he wanted `[Nick to check]` |
 | **Platforms** | iPhone, iPad and Mac (iOS 26, iPadOS 26, macOS 26 or later). One purchase covers all three with the same Apple Account |
-| **Price** | Free to start. Starhop Pro: $29.99 a year with a two-week free trial, $4.99 a month, or $79.99 once. Students: two weeks free, then $14.99 for the first year, with a code |
+| **Price** | Free to start. Starhop Pro: $29.99 a year with a two-week free trial, $7.99 a month, or $79.99 once. Students: two weeks free, then $14.99 for the first year, with a code |
 | **Free includes** | 20 transitions, one set or chain, the Star Map, BPM and key on every song, Try Next, and every Apple Music feature |
 | **Pro adds** | Unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, exports (set sheet, CSV, M3U8, rekordbox XML) `[if sync ships]` and iCloud sync |
 | **Key features** | Jot a Transition ("A > B", from a widget, Control Center, the Action button or Siri); Listen with Shazam; Paste Notes; the Star Map (Keys, Links, One Song); BPM and key with their sources; Try Next with plain reasons; sets and chains with a flow chart; Find a Path; Booth with a Lock Screen Live Activity; Apple Music playlists in and out; djay import on the Mac; rekordbox XML, CSV and music file import |
