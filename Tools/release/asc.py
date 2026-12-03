@@ -1022,6 +1022,91 @@ def cmd_release(args):
         print(f"release type set to {release_type}")
 
 
+# --- App Review submission ----------------------------------------------------------------------
+
+SUBMITTABLE_STATES = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
+# A draft submission takes more items; one Apple sent back takes the fixes and goes again.
+OPEN_SUBMISSION_STATES = {"READY_FOR_REVIEW", "UNRESOLVED_ISSUES"}
+
+
+def draft_page_versions():
+    """Custom product page versions App Review hasn't seen, as (page name, version ID)."""
+    found = []
+    for page in get_all(f"/v1/apps/{app_id()}/appCustomProductPages"):
+        for version in get_all(f"/v1/appCustomProductPages/{page['id']}/appCustomProductPageVersions"):
+            if version["attributes"].get("state") == "PREPARE_FOR_SUBMISSION":
+                found.append((page["attributes"].get("name") or page["id"], version["id"]))
+    return found
+
+
+def submission_holds(submission_id):
+    """The (type, ID) of everything a review submission's items point at."""
+    page = call("GET", f"/v1/reviewSubmissions/{submission_id}/items",
+                query={"include": "appStoreVersion,appCustomProductPageVersion", "limit": 50})
+    held = set()
+    for item in page.get("data") or []:
+        for rel in (item.get("relationships") or {}).values():
+            data = rel.get("data") if isinstance(rel, dict) else None
+            if isinstance(data, dict):
+                held.add((data["type"], data["id"]))
+    return held
+
+
+def cmd_submit(args):
+    # Purchases Apple already approved need nothing here; a new image on one is reviewed on its own.
+    version = editable_version(args.platform)
+    vid, vstr = version["id"], version["attributes"]["versionString"]
+    label = f"{args.platform} {vstr}"
+    state = version["attributes"]["appStoreState"]
+    if state not in SUBMITTABLE_STATES:
+        die(f"{label} is {state}, not ready for App Review")
+    build = version_build(vid)
+    if not build:
+        die(f"{label} has no build; attach one with release --build")
+    platform = PLATFORMS[args.platform]
+    wanted = [("appStoreVersion", "appStoreVersions", vid, f"{label} with build {build['attributes']['version']}")]
+    if args.pages:
+        wanted += [("appCustomProductPageVersion", "appCustomProductPageVersions", pid, f"custom page {name}")
+                   for name, pid in draft_page_versions()]
+
+    submissions = get_all(f"/v1/apps/{app_id()}/reviewSubmissions", {"filter[platform]": platform})
+    busy = [s for s in submissions if s["attributes"].get("state") not in OPEN_SUBMISSION_STATES | {"COMPLETE"}]
+    if busy:
+        die(f"a {args.platform} submission is already {busy[0]['attributes']['state']}")
+    draft = next((s for s in submissions if s["attributes"].get("state") in OPEN_SUBMISSION_STATES), None)
+    held = submission_holds(draft["id"]) if draft else set()
+    print(f"{'reuse' if draft else 'create'} a {args.platform} review submission")
+    for _, kind, item_id, what in wanted:
+        print(f"  {'already in' if (kind, item_id) in held else 'add'}: {what}")
+    print("  then send it to App Review")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+
+    if draft:
+        sid = draft["id"]
+    else:
+        sid = call("POST", "/v1/reviewSubmissions", {"data": {
+            "type": "reviewSubmissions", "attributes": {"platform": platform},
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id()}}}}})["data"]["id"]
+    for rel, kind, item_id, what in wanted:
+        if (kind, item_id) in held:
+            continue
+        call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sid}},
+            rel: {"data": {"type": kind, "id": item_id}}}}})
+        print(f"added {what}")
+    missing = [what for _, kind, item_id, what in wanted if (kind, item_id) not in submission_holds(sid)]
+    if missing:
+        die(f"the submission doesn't hold {', '.join(missing)}; nothing sent")
+    path = f"/v1/reviewSubmissions/{sid}"
+    call("PATCH", path, {"data": {"type": "reviewSubmissions", "id": sid, "attributes": {"submitted": True}}})
+    now = (call("GET", path).get("data") or {}).get("attributes", {}).get("state")
+    if now in OPEN_SUBMISSION_STATES or not now:
+        die(f"App Store Connect left the submission {now or 'unread'}")
+    print(f"sent to App Review: {now}")
+
+
 # --- App Store previews -------------------------------------------------------------------------
 
 PREVIEW_MIME_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime"}
@@ -1441,6 +1526,12 @@ def main(argv=None):
     r.add_argument("--release-type", choices=("manual", "after-approval"))
     r.add_argument("--dry-run", action="store_true")
     r.set_defaults(fn=cmd_release)
+
+    sb = sub.add_parser("submit")
+    sb.add_argument("--platform", choices=PLATFORMS, required=True)
+    sb.add_argument("--pages", action="store_true", help="send the custom product pages' drafts with it")
+    sb.add_argument("--dry-run", action="store_true")
+    sb.set_defaults(fn=cmd_submit)
 
     ir = sub.add_parser("iap-review-screenshot")
     ir.add_argument("--product", required=True)

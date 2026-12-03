@@ -742,5 +742,130 @@ class AscTests(unittest.TestCase):
         self.assertEqual([n for n in dir(asc) if "gc_" in n or "gamecenter" in n.lower() or "device" in n], [])
 
 
+class SubmitFake(FakeConnect):
+    """FakeConnect plus custom product pages and review submissions."""
+
+    def __init__(self, submissions=(), drop=(), **kwargs):
+        super().__init__(**kwargs)
+        self.pages = [{"id": "page-a", "attributes": {"name": "beginners"}},
+                      {"id": "page-b", "attributes": {"name": "notes"}}]
+        self.page_versions = {"page-a": [{"id": "pv-a", "attributes": {"state": "PREPARE_FOR_SUBMISSION"}}],
+                              "page-b": [{"id": "pv-b0", "attributes": {"state": "APPROVED"}},
+                                         {"id": "pv-b", "attributes": {"state": "PREPARE_FOR_SUBMISSION"}}]}
+        self.submissions = [dict(s, attributes=dict(s["attributes"])) for s in submissions]
+        self.items = {s["id"]: list(s.get("holds", ())) for s in self.submissions}
+        self.drop = set(drop)  # item IDs App Store Connect "forgets"
+
+    def get_all(self, path, query=None):
+        if path.endswith("/appCustomProductPages"):
+            self.requests.append(("GET", path, dict(query or {}), None))
+            return list(self.pages)
+        if path.endswith("/appCustomProductPageVersions"):
+            self.requests.append(("GET", path, dict(query or {}), None))
+            return list(self.page_versions[path.split("/")[3]])
+        if path.endswith("/reviewSubmissions"):
+            self.requests.append(("GET", path, dict(query or {}), None))
+            return [s for s in self.submissions if s["attributes"]["platform"] == query["filter[platform]"]]
+        return super().get_all(path, query)
+
+    def call(self, method, path, body=None, query=None, retries=3):
+        parts = path.split("/")
+        if path == "/v1/reviewSubmissions" and method == "POST":
+            self.requests.append((method, path, dict(query or {}), body))
+            made = {"id": "sub-new", "attributes": {**body["data"]["attributes"], "state": "READY_FOR_REVIEW"}}
+            self.submissions.append(made)
+            self.items["sub-new"] = []
+            return {"data": made}
+        if path == "/v1/reviewSubmissionItems":
+            self.requests.append((method, path, dict(query or {}), body))
+            rels = body["data"]["relationships"]
+            sid = rels["reviewSubmission"]["data"]["id"]
+            target = next(v["data"] for k, v in rels.items() if k != "reviewSubmission")
+            if target["id"] not in self.drop:
+                self.items[sid].append((target["type"], target["id"]))
+            return {"data": {"id": f"item-{len(self.items[sid])}"}}
+        if path.startswith("/v1/reviewSubmissions/"):
+            self.requests.append((method, path, dict(query or {}), body))
+            sid = parts[3]
+            if path.endswith("/items"):
+                return {"data": [{"id": f"i{n}", "relationships": {"x": {"data": {"type": t, "id": i}}}}
+                                 for n, (t, i) in enumerate(self.items[sid])]}
+            sub = next(s for s in self.submissions if s["id"] == sid)
+            if method == "PATCH" and body["data"]["attributes"].get("submitted"):
+                sub["attributes"]["state"] = "WAITING_FOR_REVIEW"
+            return {"data": sub}
+        return super().call(method, path, body, query, retries)
+
+
+class SubmitTests(unittest.TestCase):
+    setUp = AscTests.setUp
+    run_asc = AscTests.run_asc
+
+    def fake(self, **kwargs):
+        fake = SubmitFake(**kwargs)
+        fake.version_builds["v-ios"] = {"id": "b", "attributes": {"version": "1709"}}
+        return fake
+
+    def test_dry_run_lists_the_version_and_the_page_drafts_and_writes_nothing(self):
+        fake = self.fake()
+        code, out = self.run_asc(fake, "submit", "--platform", "ios", "--pages", "--dry-run")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual(out, "create a ios review submission\n  add: ios 1.0 with build 1709\n"
+                              "  add: custom page beginners\n  add: custom page notes\n"
+                              "  then send it to App Review\ndry run: nothing changed\n")
+        self.assertEqual(fake.writes(), [])
+
+    def test_submit_creates_adds_each_item_then_sends_and_reads_the_state_back(self):
+        fake = self.fake()
+        code, out = self.run_asc(fake, "submit", "--platform", "ios", "--pages")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertTrue(out.endswith("sent to App Review: WAITING_FOR_REVIEW\n"), out)
+        writes = fake.writes()
+        self.assertEqual(writes[0][1], "/v1/reviewSubmissions")
+        self.assertEqual(writes[0][3]["data"]["attributes"], {"platform": "IOS"})
+        added = [next((k, v["data"]["id"]) for k, v in w[3]["data"]["relationships"].items() if k != "reviewSubmission")
+                 for w in writes[1:4]]
+        self.assertEqual(added, [("appStoreVersion", "v-ios"), ("appCustomProductPageVersion", "pv-a"),
+                                 ("appCustomProductPageVersion", "pv-b")])
+        self.assertEqual(writes[4], ("PATCH", "/v1/reviewSubmissions/sub-new", {}, {"data": {
+            "type": "reviewSubmissions", "id": "sub-new", "attributes": {"submitted": True}}}))
+        self.assertEqual(len(writes), 5)
+
+    def test_without_pages_only_the_version_goes(self):
+        fake = self.fake()
+        self.assertEqual(self.run_asc(fake, "submit", "--platform", "ios")[0], 0, self.stderr)
+        self.assertEqual([w[1] for w in fake.writes()], ["/v1/reviewSubmissions", "/v1/reviewSubmissionItems",
+                                                         "/v1/reviewSubmissions/sub-new"])
+        self.assertFalse(any(r[1].endswith("/appCustomProductPages") for r in fake.requests))
+
+    def test_reuses_a_draft_and_skips_what_it_already_holds(self):
+        draft = {"id": "sub-old", "attributes": {"platform": "IOS", "state": "READY_FOR_REVIEW"},
+                 "holds": [("appStoreVersions", "v-ios")]}
+        fake = self.fake(submissions=(draft,))
+        code, out = self.run_asc(fake, "submit", "--platform", "ios", "--pages")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("reuse a ios review submission\n  already in: ios 1.0 with build 1709\n", out)
+        self.assertEqual([w[1] for w in fake.writes()], ["/v1/reviewSubmissionItems"] * 2 + ["/v1/reviewSubmissions/sub-old"])
+
+    def test_refuses_while_another_submission_is_with_app_review(self):
+        busy = {"id": "sub-busy", "attributes": {"platform": "IOS", "state": "WAITING_FOR_REVIEW"}}
+        fake = self.fake(submissions=(busy,))
+        self.assertEqual(self.run_asc(fake, "submit", "--platform", "ios")[0], 1)
+        self.assertIn("already WAITING_FOR_REVIEW", self.stderr)
+        self.assertEqual(fake.writes(), [])
+
+    def test_refuses_a_version_with_no_build(self):
+        fake = SubmitFake()
+        self.assertEqual(self.run_asc(fake, "submit", "--platform", "ios")[0], 1)
+        self.assertIn("has no build", self.stderr)
+        self.assertEqual(fake.writes(), [])
+
+    def test_sends_nothing_when_an_item_did_not_land(self):
+        fake = self.fake(drop=("pv-b",))
+        self.assertEqual(self.run_asc(fake, "submit", "--platform", "ios", "--pages")[0], 1)
+        self.assertIn("doesn't hold custom page notes", self.stderr)
+        self.assertFalse(any(w[0] == "PATCH" for w in fake.writes()))
+
+
 if __name__ == "__main__":
     unittest.main()
