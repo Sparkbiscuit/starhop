@@ -557,22 +557,23 @@ def make_lines():
     names = {s["name"]: i for i, s in enumerate(S) if s["role"] == "cast"}
     # The film's map draws out from the saved hop; a still has every line already drawn, from anywhere.
     v = np.array(S[names["Velvet Static"]]["p"]) if "Velvet Static" in names else np.zeros(3)
-    kinds = {"map": [], "gold": [], "run": [], "route": []}
+    kinds = {"map": [], "gold": [], "run": [], "route": [], "fork": [], "trail": []}
     for l in F["lines"]:
         a, b = l["a"], l["b"]
         if l["kind"] == "map" and np.linalg.norm(np.array(S[b]["p"]) - v) < np.linalg.norm(np.array(S[a]["p"]) - v):
             a, b = b, a       # the map traces out from the saved hop: each line draws away from it
         pa, pb = S[a]["p"], S[b]["p"]
-        bend = 0.12 if l["kind"] == "map" else 0.06
+        bend = 0.12 if l["kind"] in ("map", "fork") else 0.06
         # How high a line arcs over the disc, as a share of its length: a still's route rises as the app's hop does.
-        lift = P("maplift", 0.03) if l["kind"] == "map" else P("routelift", 0.03)
+        lift = P("maplift", 0.03) if l["kind"] in ("map", "fork") else P("routelift", 0.03)
         # Off each star's rim, as the map's lines leave their cores.
         L = np.linalg.norm(np.array(pb) - np.array(pa))
         trim = min(0.06 / max(L, 1e-3), 0.2)
         pts = bezier_pts(pa, pb, bend, 60, lift)[int(60 * trim): 60 - int(60 * trim)]
         ca, cb = hexlin(S[a]["col"]), hexlin(S[b]["col"])
         dur = l.get("dur", 0.55)
-        rad = {"map": P("maplw", 0.0045), "gold": P("goldlw", 0.0045), "run": P("routelw", 0.0045), "route": P("routelw", 0.0045)}[l["kind"]]
+        rad = {"map": P("maplw", 0.0045), "gold": P("goldlw", 0.0045), "run": P("routelw", 0.0045), "route": P("routelw", 0.0045),
+               "fork": P("forklw", 0.0055), "trail": P("traillw", 0.0055)}[l["kind"]]
         kinds[l["kind"]].append((pts, l["on"], dur, ca, cb, rad))
     # The map steps back while the app's type is over the sky (Booth on), so only the story's hops stay bright.
     tubes("map-lines", kinds["map"], 0, line_material("map", P("mapline", 3.2), dim=(B["booth"] - 0.4, B["booth"] + 0.3, 0.3)))
@@ -583,6 +584,11 @@ def make_lines():
     # then settle, so the stretch it ran glows behind the camera without leaving beams over the rest of the film.
     tubes("run", kinds["run"], 0, line_material("run", P("routeline", 12.0), head=3.5, after=(1.6, 3.4, 0.35)))
     tubes("route", kinds["route"], 0, line_material("route", P("routeline", 12.0), head=3.5))
+    # A famous set's forks (Tools/promo/sets/set_sky.py --forks): the same song's next song on the DJ's other nights,
+    # one of the crate's threads drawn up between a thread and the lit route, so it reads as another night's way on.
+    tubes("fork", kinds["fork"], 0, line_material("fork", P("forkline", 4.0)))
+    # With forks leading, the rest of the famous set's route: still lit, a step down, so the forks carry the light.
+    tubes("trail", kinds["trail"], 0, line_material("trail", P("trailline", 3.2)))
     return kinds["run"], kinds["route"]
 
 
