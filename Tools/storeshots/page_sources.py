@@ -4,10 +4,12 @@
 #   /usr/bin/python3 Tools/storeshots/page_sources.py build/storeshots/sources
 # tracklist-1.png and -2.png: a numbered tracklist, title over artist with a length (two scrolled screenshots).
 # mixes.png: a notes page of mixes that worked, "Overpass > Firelight", pairs the demo library hasn't saved.
+import os
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
 out = sys.argv[1]
+os.makedirs(out, exist_ok=True)   # a fresh checkout has no build/storeshots/sources (capture.sh runs this first)
 SF = "/System/Library/Fonts/SFNS.ttf"
 def font(size): return ImageFont.truetype(SF, size)
 W, H = 1206, 2622
