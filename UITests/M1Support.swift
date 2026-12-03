@@ -324,21 +324,23 @@ extension StarhopUITestCase {
         static let glasshouseArtists = "Wren & Mica & The Harbour Lights Collective"
         static let tidewater = "Tidewater (Extended Night Version)"
         static let tidewaterArtists = "Juno Ardell & Sable Coast & Marlowe Rey"
-        /// Velvet Static's credit, three lines in a phone's row at the default size, so it's left out there.
+        /// Velvet Static's credit: one line ending in "…" below accessibility sizes, and more than two lines in a
+        /// phone's row at them, so it's left out there.
         static let crowd = "Pier Nine, Glass Harbor, Wren & Mica, Juno Ardell, Sable Coast, Marlowe Rey & The Harbour Lights Collective"
     }
 
-    /// The sizes the whole-names gate is shot at: the phone at the default size, AX1 and AX3, the iPad at the default
-    /// size and AX1 (docs/design/whole-names.md, the re-gate).
-    var wholeNamesSizes: [TextSize] {
+    /// The sizes the long-names gate is shot at: the phone at the default size, AX1 and AX3, the iPad at the default
+    /// size and AX1 (docs/design/whole-names.md, the re-gate and N8).
+    var longNamesSizes: [TextSize] {
         isPad ? [.standard, .ax1] : [.standard, .ax1, .ax3]
     }
 
-    /// Each name whole on screen (docs/design/whole-names.md): an element of the app's own reads it in full, in its
-    /// label or its value, and lies inside the window; and none reads it cut, a start of it followed by "…". A name
-    /// the app draws cut short can still read whole to VoiceOver, so the shots are the look and this is the floor.
-    func assertNamesWhole(_ app: XCUIApplication, _ names: [String], on what: String,
-                          file: StaticString = #filePath, line: UInt = #line) throws {
+    /// Each name read whole: an element of the app's own reads it in full, in its label or its value, and lies inside
+    /// the window; and none reads it cut, a start of it followed by "…". Below accessibility sizes a row draws a long
+    /// name on one line ending in "…" (N8) and VoiceOver still reads it whole; at them the row draws it whole
+    /// (docs/design/whole-names.md, N8). The shots are the look and this is the floor.
+    func assertNamesRead(_ app: XCUIApplication, _ names: [String], on what: String,
+                         file: StaticString = #filePath, line: UInt = #line) throws {
         let screen = try screen(app)
         let window = screen.window.insetBy(dx: -0.5, dy: -0.5)
         let own = screen.elements.filter { !$0.isSystemChrome }
@@ -350,6 +352,22 @@ extension StarhopUITestCase {
             let cuts = (4..<name.count).map { String(name.prefix($0)) + "…" }
             let cut = own.filter { element in cuts.contains { element.label.contains($0) || element.value.contains($0) } }
             XCTAssertTrue(cut.isEmpty, "\(what): “\(name)” reads cut: \(cut.map(\.label))", file: file, line: line)
+        }
+    }
+
+    /// One line a name, below accessibility sizes (N8): rows built alike are as tall as each other whatever their
+    /// names' lengths, so a long title or credit doesn't grow its row. `rows` are (what, element) pairs, the first a
+    /// row with short names; each is checked against it, within a point.
+    func assertRowsDontGrow(_ rows: [(String, XCUIElement)], on what: String,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        guard let (shortName, short) = rows.first else { return }
+        XCTAssertTrue(short.exists, "\(what): \(shortName)'s row", file: file, line: line)
+        for (name, row) in rows.dropFirst() {
+            XCTAssertTrue(row.exists, "\(what): \(name)'s row", file: file, line: line)
+            guard short.exists, row.exists else { continue }
+            XCTAssertEqual(row.frame.height, short.frame.height, accuracy: 1,
+                           "\(what): \(name)'s row \(row.frame) is as tall as \(shortName)'s \(short.frame), its names one line each",
+                           file: file, line: line)
         }
     }
 

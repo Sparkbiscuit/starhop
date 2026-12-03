@@ -29,34 +29,47 @@ final class MixCheckUITests: StarhopUITestCase {
         // the mix check); SprintTests audits Jot with From alone, ListenTests with both songs heard.
     }
 
-    /// Whole names on the Song page (docs/design/whole-names.md, 1.1), at the default size and AX1: Low Orbit's
-    /// Mixes Into (Glasshouse Summer Anthem (Club Edit)), Comes From and Try Next (Tidewater (Extended Night
-    /// Version)) read their titles and artists whole, inside the window. On iPhone at the default size the long
-    /// rows take more room than Night Ferry's, whose name fits beside its key and BPM: the facts went under the
-    /// names. Shots: `<device>-whole-names-song-links-<size>`, `-song-trynext-<size>`.
+    /// Long names on the Song page (docs/design/whole-names.md, N8), at the default size, AX1 and (on the phone)
+    /// AX3: Low Orbit's Mixes Into (Glasshouse Summer Anthem (Club Edit)), Comes From and Try Next (Tidewater
+    /// (Extended Night Version)) read their titles and artists whole to VoiceOver, inside the window. At the default
+    /// size each name is one line ending in "…" beside the key and BPM (N8), so a long name doesn't grow its row:
+    /// Try Next's Tidewater row is as tall as Night Ferry's, and on Tidewater's page Mixes Into's Glasshouse row is as
+    /// tall as Low Orbit's. At accessibility sizes the rows are one column as at 5f300d1a, the names whole. Shots:
+    /// `<device>-n8-names-song-links-<size>`, `-song-trynext-<size>`.
     @MainActor
-    func testSongPageKeepsNamesWhole() throws {
-        for size in wholeNamesSizes {
+    func testSongPageLongNames() throws {
+        for size in longNamesSizes {
             let name = size.shotName
             let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopSong", "Low Orbit", textSize: size)
             waitForSong(app)
             let into = transitionRow(app, titled: LongNames.glasshouse, artists: LongNames.glasshouseArtists)
             scrollIntoView(app, into, "Mixes Into's Glasshouse row (\(name))")
-            try assertNamesWhole(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "Mixes Into (\(name))")
-            attachShot("whole-names-song-links-\(name)")
+            try assertNamesRead(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "Mixes Into (\(name))")
+            attachShot("n8-names-song-links-\(name)")
             let from = transitionRow(app, titled: LongNames.tidewater, artists: LongNames.tidewaterArtists)
             scrollIntoView(app, from, "Comes From's Tidewater row (\(name))")
-            try assertNamesWhole(app, [LongNames.tidewater, LongNames.tidewaterArtists], on: "Comes From (\(name))")
+            try assertNamesRead(app, [LongNames.tidewater, LongNames.tidewaterArtists], on: "Comes From (\(name))")
             let tryNext = byID(app, "song.tryNext.local:tidewater-extended")
             scrollIntoView(app, tryNext, "Try Next's Tidewater row (\(name))")
-            try assertNamesWhole(app, [LongNames.tidewater, LongNames.tidewaterArtists], on: "Try Next (\(name))")
-            let short = byID(app, "song.tryNext.local:night-ferry")
-            if size == .standard, !isPad, short.exists {
-                XCTAssertGreaterThan(tryNext.frame.height, short.frame.height + 12,
-                                     "Tidewater's Try Next row grew, its facts under the names: \(tryNext.frame) beside \(short.frame)")
+            try assertNamesRead(app, [LongNames.tidewater, LongNames.tidewaterArtists], on: "Try Next (\(name))")
+            if size == .standard {
+                let short = byID(app, "song.tryNext.local:night-ferry")
+                assertRowsDontGrow([("Night Ferry", short), ("Tidewater", tryNext)], on: "Try Next (\(name))")
             }
-            attachShot("whole-names-song-trynext-\(name)")
+            attachShot("n8-names-song-trynext-\(name)")
             app.terminate()
+
+            // Tidewater's Mixes Into: Low Orbit, short, and Glasshouse, long, in rows built alike.
+            if size == .standard {
+                let page = try launch(.longNames, "-StarhopSection", "library", "-StarhopSong", "Tidewater", textSize: size)
+                waitForSong(page)
+                let glasshouse = transitionRow(page, titled: LongNames.glasshouse, artists: LongNames.glasshouseArtists)
+                scrollIntoView(page, glasshouse, "Tidewater's Mixes Into, Glasshouse (\(name))")
+                let lowOrbit = transitionRow(page, titled: "Low Orbit", artists: "Pier Nine")
+                assertRowsDontGrow([("Low Orbit", lowOrbit), ("Glasshouse", glasshouse)], on: "Tidewater's Mixes Into (\(name))")
+                attachShot("n8-names-song-links-tidewater-\(name)")
+                page.terminate()
+            }
         }
     }
 
@@ -71,7 +84,7 @@ final class MixCheckUITests: StarhopUITestCase {
         waitForSong(app)
         let into = transitionRow(app, titled: LongNames.glasshouse, artists: LongNames.glasshouseArtists)
         scrollIntoView(app, into, "Mixes Into's Glasshouse row (AX5)")
-        try assertNamesWhole(app, [LongNames.glasshouse], on: "Mixes Into (AX5)")
+        try assertNamesRead(app, [LongNames.glasshouse], on: "Mixes Into (AX5)")
         attachShot("ax5-facts-long-into")
         let from = transitionRow(app, titled: LongNames.tidewater, artists: LongNames.tidewaterArtists)
         scrollIntoView(app, from, "Comes From's Tidewater row (AX5)")

@@ -5,119 +5,21 @@ import UIKit
 import AppKit
 #endif
 
-// Whole names (docs/design/whole-names.md): a song's title or an artist reads whole or isn't drawn, never
-// "…". When a row's text doesn't fit, in this order:
-// 1. The facts move first: key, BPM, rating and marks go on a line of their own under the names
-//    (`WholeNamesFit`, `SongFactsLine`).
-// 2. The title wraps at word breaks, with no line cap. A single token wider than the row shrinks to 85%, then
-//    breaks between characters, the one break allowed inside a word (`WholeTitle`).
-// 3. Secondary text gives way whole: an artist credit wraps to two lines at every size, else it's left out and
-//    VoiceOver still reads it (`WholeCredit`); a relation line keeps whole clauses (`RelationWords(wholeClauses:)`,
-//    `MixCheckReason`).
-// 4. The row grows.
-// A stacked row reads in one order at every size: the title, the artists, the facts line, then the relation or the
-// reason (the gate, 2026-12-02).
+// Whole names at accessibility sizes (docs/design/whole-names.md, N8). Below them a row's names take one line and
+// end in "…" (N8, nick-ledger.md; art-bar.md rule 1), with the key and BPM in a trailing column. At accessibility
+// sizes, 1.0's own form, a row is one column instead:
+// - the title wraps at word breaks, with no line cap. A single token wider than the row shrinks to 85%, then breaks
+//   between characters, the one break allowed inside a word (`WholeTitle`);
+// - an artist credit takes two lines, else it's left out and VoiceOver still reads it (`WholeCredit`);
+// - the facts are a line of words under the names, from their edge (`SongFactsLine`).
+// The column reads in one order: the title, the artists, the facts line, then the relation or the reason (the gate,
+// 2026-12-02). Paste Notes' review, the Song page's links and Try Next, the transition's header and Jot use these.
 
-/// A credit a side-by-side row draws, which the row can be measured without when it's left out anyway: a credit
-/// that won't fit two lines at the stacked row's width (rule 3) doesn't count against the names beside their facts
-/// (the gate, fix 3: Velvet Static's facts went under a short title for a credit nobody saw).
-struct WholeCreditCheck {
-    let text: String
-    let font: Font
-    /// What the stacked row takes from the width beside its names (Jot's Clear): the credit is read at the width
-    /// it's drawn at there.
-    var inset: CGFloat = 0
-}
-
-/// Rule 1: the row as it's always been, names beside their facts, while every name it draws fits there whole;
-/// otherwise the stacked row, the facts on a line of their own under names that wrap. The side-by-side row is
-/// taken by its ideal width, so a name in it is never cut: build it from one-line texts, or from `WholeTitle`
-/// and `WholeCredit` with `idealLines` where it may take more than one line.
+/// A title that wraps at word breaks with no line cap, in the text style's font. A word wider than the width it's
+/// offered takes the whole title to 85%, and only then breaks between characters. The row grows.
 ///
-/// `beside` is built once for each set of `credits` it may leave out (the set's indexes), first with none: a credit
-/// in the set is drawn with `.wholeIdealWidth(ignored: true)`, and the row is taken without it only where that
-/// credit is left out at the stacked width too. At most two credits (the transition's header).
-///
-/// The rows are offered the width they're drawn at, and a side-by-side row that doesn't fit says it's far too tall,
-/// so `ViewThatFits(in: .vertical)` passes it over. No `ForEach` (WholeCredit has why).
-struct WholeNamesFit<Beside: View, Stacked: View>: View {
-    private let credits: [WholeCreditCheck]
-    private let besides: [Beside]
-    private let dropSets: [[Int]]
-    private let stacked: Stacked
-
-    init(
-        credits: [WholeCreditCheck] = [], @ViewBuilder beside: (_ leftOut: Set<Int>) -> Beside,
-        @ViewBuilder stacked: () -> Stacked
-    ) {
-        let credits = Array(credits.prefix(2))
-        let sets: [[Int]] = switch credits.count {
-        case 0: [[]]
-        case 1: [[], [0]]
-        default: [[], [0], [1], [0, 1]]
-        }
-        self.credits = credits
-        dropSets = sets
-        besides = sets.map { beside(Set($0)) }
-        self.stacked = stacked()
-    }
-
-    /// A row with no credit to measure without.
-    init(@ViewBuilder beside: () -> Beside, @ViewBuilder stacked: () -> Stacked) {
-        let row = beside()
-        self.init(credits: [], beside: { _ in row }, stacked: stacked)
-    }
-
-    var body: some View {
-        WholeFitCap {
-            ViewThatFits(in: .vertical) {
-                guarded(0)
-                if besides.count > 1 {
-                    guarded(1)
-                }
-                if besides.count > 2 {
-                    guarded(2)
-                    guarded(3)
-                }
-                stacked
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    /// The side-by-side row leaving out `dropSets[index]`, with what it needs to measure each left-out credit.
-    private func guarded(_ index: Int) -> some View {
-        let dropped = dropSets[index].map { credits[$0] }
-        return BesideGuard(insets: dropped.map(\.inset)) {
-            besides[index]
-            if let first = dropped.first {
-                WholeText.measure(first.text, font: first.font)
-                WholeText.words(first.text, font: first.font)
-                WholeText.lines(2, font: first.font)
-            }
-            if dropped.count > 1 {
-                WholeText.measure(dropped[1].text, font: dropped[1].font)
-                WholeText.words(dropped[1].text, font: dropped[1].font)
-                WholeText.lines(2, font: dropped[1].font)
-            }
-        }
-    }
-}
-
-extension View {
-    /// A credit in a side-by-side row that's measured without it (`WholeNamesFit`): no width of its own when the
-    /// row asks for its ideal width.
-    func wholeIdealWidth(ignored: Bool) -> some View {
-        IdealWidthIgnored(isActive: ignored) { self }
-    }
-}
-
-/// Rule 2: a title that wraps at word breaks with no line cap, in the text style's font. A word wider than the
-/// width it's offered takes the whole title to 85%, and only then breaks between characters. The row grows.
-///
-/// Its ideal width, which `WholeNamesFit` and `ViewThatFits` read, is the narrowest that holds it in
-/// `idealLines` lines without breaking a word: one line by default, two for a title that may take two beside
-/// its facts (Try Next, the transition's header).
+/// Its ideal width, which `ViewThatFits` reads, is the narrowest that holds it in `idealLines` lines without
+/// breaking a word: one line by default.
 struct WholeTitle: View {
     let text: String
     var style: Font.TextStyle = .body
@@ -151,11 +53,10 @@ struct WholeTitle: View {
     }
 }
 
-/// Rule 3: an artist credit, or a row's other second line, that wraps to `lines` lines at most and is left out
+/// An artist credit, or a row's other second line, that wraps to `lines` lines at most and is left out
 /// entirely when it would need more, or when one of its words is wider than the row; never cut. Given a second
 /// wording ("New song by Juno Ardell", then "New song"), that one shows where the first doesn't fit. VoiceOver
-/// reads the first wording whether it shows or not. Two lines at every size: a larger text size never shows more of
-/// a credit than the default does (the gate, 2026-12-02).
+/// reads the first wording whether it shows or not.
 ///
 /// No `ForEach` in here or in the other whole-name views: SwiftUI's async renderer counts a `ForEach` inside
 /// `ViewThatFits` off the main thread, and its main-actor closure stopped the app (Jot's Into list, 2026-12-02).
@@ -408,88 +309,6 @@ private struct WordsGuard: Layout {
         of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> CGFloat? {
         bounds.minY + subviews[1].dimensions(in: ProposedViewSize(width: bounds.width, height: nil))[guide]
-    }
-}
-
-/// Offers its one subview, `WholeNamesFit`'s `ViewThatFits(in: .vertical)`, the width it's given and room to be as tall
-/// as it needs, and is as big as the row it takes.
-private struct WholeFitCap: Layout {
-    private static let room: CGFloat = 50_000
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: Self.room))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: Self.room))
-    }
-
-    func explicitAlignment(
-        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
-    ) -> CGFloat? {
-        bounds.minY + subviews[0].dimensions(in: ProposedViewSize(width: bounds.width, height: Self.room))[guide]
-    }
-}
-
-/// A side-by-side row (first subview), offered a width: its own height where it fits, else far too tall. It fits
-/// where its ideal width does and each credit it leaves out (three hidden subviews each: the text, its widest word
-/// and two lines of its font) is left out at the stacked width too.
-private struct BesideGuard: Layout {
-    let insets: [CGFloat]
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let row = subviews[0]
-        let size = row.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        guard let width = proposal.width, width.isFinite else { return size }
-        return fits(width, subviews: subviews) ? size : CGSize(width: size.width, height: 100_000)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
-        for subview in subviews.dropFirst() {
-            subview.place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
-        }
-    }
-
-    func explicitAlignment(
-        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
-    ) -> CGFloat? {
-        bounds.minY + subviews[0].dimensions(in: ProposedViewSize(width: bounds.width, height: nil))[guide]
-    }
-
-    private func fits(_ width: CGFloat, subviews: Subviews) -> Bool {
-        guard subviews[0].sizeThatFits(.unspecified).width <= width + 0.5 else { return false }
-        for (index, inset) in insets.enumerated() {
-            let base = 1 + 3 * index
-            guard subviews.count > base + 2 else { return false }
-            let room = width - inset
-            let wordTooWide = subviews[base + 1].sizeThatFits(.unspecified).width > room + 0.5
-            let tooTall = subviews[base].sizeThatFits(ProposedViewSize(width: room, height: nil)).height
-                > subviews[base + 2].sizeThatFits(.unspecified).height + 0.5
-            // Shown in the stacked row, so the side-by-side row must show it too.
-            if !wordTooWide && !tooTall { return false }
-        }
-        return true
-    }
-}
-
-/// Its one subview, with no width of its own when asked for its ideal size (`wholeIdealWidth(ignored:)`).
-private struct IdealWidthIgnored: Layout {
-    let isActive: Bool
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let size = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return isActive && proposal.width == nil ? CGSize(width: 0, height: size.height) : size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
-    }
-
-    func explicitAlignment(
-        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
-    ) -> CGFloat? {
-        bounds.minY + subviews[0].dimensions(in: ProposedViewSize(width: bounds.width, height: nil))[guide]
     }
 }
 

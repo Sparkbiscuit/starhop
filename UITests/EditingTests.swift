@@ -30,33 +30,59 @@ final class EditingTests: StarhopUITestCase {
         addRateStarAndDeleteCops(app)
     }
 
-    /// Whole names in the transition's header (docs/design/whole-names.md, 1.1), at the default size and AX1:
-    /// Tidewater (Extended Night Version) into Glasshouse Summer Anthem (Club Edit), each with a long credit. Each
-    /// side reads its title and artists whole inside the window, side by side in two lines each or stacked, From
-    /// over Into. Shots: `<device>-whole-names-transition-<size>`.
+    /// Long names in the transition's header (docs/design/whole-names.md, N8), at the default size, AX1 and (on the
+    /// phone) AX3: Tidewater (Extended Night Version) into Glasshouse Summer Anthem (Club Edit), each with a long
+    /// credit, read whole to VoiceOver inside the window. Below accessibility sizes the header is the page's focus
+    /// title and always side by side, whatever the pair: each title takes two lines at most, then "…", and its
+    /// artists one line. So with Low Orbit, one line each, into Glasshouse, Glasshouse's end is at most a title line
+    /// taller. At accessibility sizes it stacks, From over Into, each side whole, as at 5f300d1a. Shots:
+    /// `<device>-n8-names-transition-<size>`, and at the default size `-transition-short-<size>`.
     @MainActor
-    func testTransitionHeaderKeepsNamesWhole() throws {
-        for size in wholeNamesSizes {
+    func testTransitionHeaderLongNames() throws {
+        for size in longNamesSizes {
             let name = size.shotName
             let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopTransition", "Tidewater|Glasshouse",
                                  textSize: size)
             waitForTransitionEditor(app)
             let names = [LongNames.tidewater, LongNames.tidewaterArtists, LongNames.glasshouse, LongNames.glasshouseArtists]
-            try assertNamesWhole(app, names, on: "the transition's header (\(name))")
+            try assertNamesRead(app, names, on: "the transition's header (\(name))")
             let from = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.tidewater + ", ")).firstMatch
             let into = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.glasshouse + ", ")).firstMatch
             XCTAssertTrue(from.exists && into.exists, "both ends of the header")
             let window = app.windows.firstMatch.frame
             XCTAssertTrue(window.contains(from.frame), "From's end whole on screen: \(from.frame)")
-            attachShot("whole-names-transition-\(name)")
+            if size == .standard {
+                // Side by side, however long the names: one shape for every pair.
+                XCTAssertEqual(into.frame.minY, from.frame.minY, accuracy: 1, "side by side: From \(from.frame), Into \(into.frame)")
+                XCTAssertGreaterThan(into.frame.minX, from.frame.maxX, "Into beside From: \(from.frame), \(into.frame)")
+            } else {
+                XCTAssertGreaterThan(into.frame.minY, from.frame.maxY, "stacked, From over Into: \(from.frame), \(into.frame)")
+            }
+            attachShot("n8-names-transition-\(name)")
             // Stacked at the larger sizes, Into's end can sit below the fold until the editor scrolls.
             if !window.contains(into.frame) {
                 scrollIntoView(app, into, "Into's end of the header (\(name))")
-                attachShot("whole-names-transition-\(name)-into")
+                attachShot("n8-names-transition-\(name)-into")
             }
             XCTAssertTrue(window.contains(into.frame), "Into's end whole on screen: \(into.frame)")
-            try assertNamesWhole(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "the header's Into (\(name))")
+            try assertNamesRead(app, [LongNames.glasshouse, LongNames.glasshouseArtists], on: "the header's Into (\(name))")
             app.terminate()
+
+            guard size == .standard else { continue }
+            let short = try launch(.longNames, "-StarhopSection", "library", "-StarhopTransition", "Low Orbit|Glasshouse",
+                                   textSize: size)
+            waitForTransitionEditor(short)
+            let lowOrbit = short.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Low Orbit, ")).firstMatch
+            let glasshouse = short.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.glasshouse + ", ")).firstMatch
+            XCTAssertTrue(lowOrbit.exists && glasshouse.exists, "both ends of Low Orbit into Glasshouse's header")
+            XCTAssertEqual(glasshouse.frame.minY, lowOrbit.frame.minY, accuracy: 1,
+                           "side by side: From \(lowOrbit.frame), Into \(glasshouse.frame)")
+            // A subheadline line is about 20 pt at the default size: a third title line or a second artist line would
+            // put Glasshouse's end 36 pt or more over Low Orbit's.
+            XCTAssertLessThan(glasshouse.frame.height - lowOrbit.frame.height, 26,
+                              "Glasshouse's title two lines at most and its artists one: \(glasshouse.frame) beside Low Orbit's \(lowOrbit.frame)")
+            attachShot("n8-names-transition-short-\(name)")
+            short.terminate()
         }
     }
 

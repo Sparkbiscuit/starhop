@@ -333,31 +333,22 @@ private struct SongTryNext: View {
                         names(other)
                         SongFactsLine(song: other)
                     } else {
-                        // The names beside the key and BPM while the title fits there in two lines and the
-                        // artists in one, or are left out anyway; else the key and BPM go under names that wrap
-                        // (whole-names.md).
-                        WholeNamesFit(credits: [WholeCreditCheck(text: other.display.artists, font: .system(size: artistSize))]) { leftOut in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    // Two lines for the title beside the key and BPM: in the iPad's inspector one
-                                    // line was predicted cut at the larger sizes ("Glass Elevator", the audit,
-                                    // 2026-11-28).
-                                    WholeTitle(other.display.title, weight: .semibold, idealLines: 2)
-                                        .foregroundStyle(Color.primary)
-                                    WholeCredit(other.display.artists, font: .system(size: artistSize))
-                                        .foregroundStyle(Color.ink2)
-                                        .wholeIdealWidth(ignored: leftOut.contains(0))
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                SongRowFacts(song: other)
-                                    .fixedSize()
-                            }
-                        } stacked: {
+                        // The title and the artists one line each beside the key and BPM, ending in "…" where
+                        // they're long (N8, nick-ledger.md; docs/design/whole-names.md, N8).
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
-                                names(other)
-                                SongFactsLine(song: other)
-                                    .padding(.top, 2)
+                                Text(verbatim: other.display.title)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Color.primary)
+                                    .lineLimit(1)
+                                Text(verbatim: other.display.artists)
+                                    .font(.system(size: artistSize))
+                                    .foregroundStyle(Color.ink2)
+                                    .lineLimit(1)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            SongRowFacts(song: other)
+                                .fixedSize()
                         }
                     }
                     MixCheckSummary(result: suggestion.result, from: song, to: other)
@@ -387,7 +378,8 @@ private struct SongTryNext: View {
         }
     }
 
-    /// The title whole over the artists: two lines of them at most at every size, else none.
+    /// At accessibility sizes, the title whole over the artists: two lines of them at most, else none
+    /// (docs/design/whole-names.md, N8).
     private func names(_ other: Song) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             WholeTitle(other.display.title, weight: .semibold)

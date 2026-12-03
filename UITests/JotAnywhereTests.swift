@@ -151,22 +151,25 @@ final class JotAnywhereTests: StarhopUITestCase {
                       "Warehouse Edit's page, from its item in the index")
     }
 
-    /// Whole names in Jot (docs/design/whole-names.md, 1.1), at the default size and AX1, on the long-names library.
-    /// The picked From and Into chips read their titles and artists whole; typed into From, the results do too, and
-    /// the "Add …" row shows what was typed whole, its credit read even where it gives way. From Low Orbit, Into's
-    /// list says how each song mixes after it, in whole clauses; Velvet Static's credit, too long for two lines,
-    /// is left out of sight at the default size and still read. Shots: `<device>-whole-names-jot-chips-<size>`,
+    /// Long names in Jot (docs/design/whole-names.md, N8), on the long-names library, at the default size, AX1 and (on
+    /// the phone) AX3. VoiceOver reads every name whole at every size: the picked From and Into chips' titles and
+    /// artists; typed into From, the results' and the "Add …" row's, its credit read even where it gives way; and
+    /// from Low Orbit, Into's list, which says how each song mixes after it on a line of its own, in whole clauses.
+    /// At the default size each name is one line ending in "…" (N8): Glasshouse's chip is as tall as Night Ferry's,
+    /// the results are as tall as each other, and in Into's list Glasshouse, Tidewater and Velvet Static (its seven
+    /// artists) are as tall as Night Ferry. At accessibility sizes the chips and rows are as at 5f300d1a, the names
+    /// whole and Velvet Static's credit left out of sight. Shots: `<device>-n8-names-jot-chips-<size>`,
     /// `-jot-results-<size>`, `-jot-into-<size>`.
     @MainActor
-    func testJotKeepsNamesWhole() throws {
+    func testJotLongNames() throws {
         let typedTitle = "Tidewater (Extended Night Version) Live at Kiln"
         let typedArtist = "Juno Ardell & Sable Coast"
-        for size in wholeNamesSizes {
+        for size in longNamesSizes {
             let name = size.shotName
             let chips = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "Glasshouse|Tidewater", textSize: size)
             waitFor(byID(chips, "jot.save"), "Jot's Save, with both songs in (\(name))", settle: 2)
-            try assertNamesWhole(chips, [LongNames.glasshouse, LongNames.glasshouseArtists, LongNames.tidewater, LongNames.tidewaterArtists],
-                                 on: "Jot's chips (\(name))")
+            try assertNamesRead(chips, [LongNames.glasshouse, LongNames.glasshouseArtists, LongNames.tidewater, LongNames.tidewaterArtists],
+                                on: "Jot's chips (\(name))")
             // Mashup's word never breaks ("Mashu / p" at AX1): one line, as tall as Into's key beside it.
             let mashup = byID(chips, "jot.mashup")
             let key = byID(chips, "jot.key")
@@ -174,34 +177,57 @@ final class JotAnywhereTests: StarhopUITestCase {
                 XCTAssertLessThanOrEqual(mashup.frame.height, key.frame.height + 1,
                                          "Mashup on one line (\(name)): \(mashup.frame) beside the key's \(key.frame)")
             }
-            attachShot("whole-names-jot-chips-\(name)")
+            attachShot("n8-names-jot-chips-\(name)")
             // At the larger sizes the rating, the key and Mashup sit below the fold until the fields scroll.
             if mashup.exists, !chips.windows.firstMatch.frame.contains(mashup.frame) {
                 scrollIntoView(chips, mashup, "Mashup (\(name))")
-                attachShot("whole-names-jot-chips-\(name)-details")
+                attachShot("n8-names-jot-chips-\(name)-details")
             }
             chips.terminate()
+
+            if size == .standard {
+                // A long chip beside a short one: Night Ferry from, Glasshouse into.
+                let pair = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "Night Ferry|Glasshouse", textSize: size)
+                waitFor(byID(pair, "jot.save"), "Jot's Save, Night Ferry into Glasshouse (\(name))", settle: 2)
+                let chip = { (title: String) in
+                    pair.descendants(matching: .any).matching(NSPredicate(
+                        format: "(label == %@ OR label == %@) AND value BEGINSWITH %@", "From", "Into", title + ", "
+                    )).firstMatch
+                }
+                assertRowsDontGrow([("Night Ferry", chip("Night Ferry")), ("Glasshouse", chip(LongNames.glasshouse))],
+                                   on: "Jot's chips (\(name))")
+                pair.terminate()
+            }
 
             let results = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "\(typedTitle) - \(typedArtist)",
                                      textSize: size)
             let typed = results.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row.typed.")).firstMatch
             waitFor(typed, "Jot's Add row (\(name))", settle: 2)
-            try assertNamesWhole(results, ["“\(typedTitle)”", typedArtist], on: "Jot's results (\(name))")
+            try assertNamesRead(results, ["“\(typedTitle)”", typedArtist], on: "Jot's results (\(name))")
             XCTAssertTrue(typed.label.contains(typedArtist), "the Add row reads its credit: \(typed.label)")
-            attachShot("whole-names-jot-results-\(name)")
+            if size == .standard {
+                // Every result a title line and a second line, the Add row's 47 characters too.
+                let shown = results.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row."))
+                    .allElementsBoundByIndex
+                if let shortest = shown.min(by: { $0.frame.height < $1.frame.height }) {
+                    assertRowsDontGrow([("the shortest result", shortest)] + shown.map { ($0.identifier, $0) },
+                                       on: "Jot's results (\(name))")
+                }
+            }
+            attachShot("n8-names-jot-results-\(name)")
             // Up the list, so the Add row shows above the keyboard too.
             let first = results.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row.song.")).firstMatch
             if first.exists, !typed.isHittable {
                 let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -min(first.frame.minY - 80, 320))))
-                attachShot("whole-names-jot-results-\(name)-add")
+                attachShot("n8-names-jot-results-\(name)-add")
             }
             results.terminate()
 
             let into = try launch(.longNames, "-StarhopFocus", "Low Orbit", "-StarhopJot", "open", textSize: size)
             let rows = into.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row.song."))
             waitFor(rows.firstMatch, "Into's list after Low Orbit (\(name))", settle: 2)
-            attachShot("whole-names-jot-into-\(name)")
+            attachShot("n8-names-jot-into-\(name)")
             // Each long name's row, in the list's order, up the list until it's whole in the window.
             let window = into.windows.firstMatch.frame
             for text in [LongNames.glasshouse, LongNames.tidewater, LongNames.crowd] {
@@ -220,10 +246,19 @@ final class JotAnywhereTests: StarhopUITestCase {
                     pause(0.6)
                 }
                 XCTAssertTrue(row.exists, "a row reading “\(text)” in Into's list (\(name))")
-                try assertNamesWhole(into, [text], on: "Jot's Into list (\(name))")
+                try assertNamesRead(into, [text], on: "Jot's Into list (\(name))")
             }
             let velvet = rows.matching(identifier: "jot.row.song.local:velvet-static").firstMatch
             XCTAssertTrue(velvet.label.contains(LongNames.crowd), "Velvet Static's credit is read, shown or not: \(velvet.label)")
+            if size == .standard {
+                // Each a title, an artist and how it mixes after Low Orbit, a line each.
+                assertRowsDontGrow([
+                    ("Night Ferry", rows.matching(identifier: "jot.row.song.local:night-ferry").firstMatch),
+                    ("Glasshouse", rows.matching(identifier: "jot.row.song.local:glasshouse-club").firstMatch),
+                    ("Tidewater", rows.matching(identifier: "jot.row.song.local:tidewater-extended").firstMatch),
+                    ("Velvet Static", velvet),
+                ], on: "Jot's Into list (\(name))")
+            }
             into.terminate()
         }
     }

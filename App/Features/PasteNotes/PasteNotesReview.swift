@@ -189,14 +189,28 @@ private struct NoteReviewRow: View {
     private func match(_ row: NoteRow) -> some View {
         HStack(spacing: 12) {
             NoteCover(choice: row.choice, size: 44)
-            // The title whole, the artists in two lines or not at all at every size, and with none (an idea, a
-            // song typed without one) the word right under the title (docs/design/whole-names.md).
+            // Below accessibility sizes the title and the artists take one line each and end in "…" (N8); at them
+            // the title wraps whole and the artists take two lines or none (docs/design/whole-names.md, N8). With
+            // no artists (an idea, a song typed without one) the word sits right under the title.
             VStack(alignment: .leading, spacing: 2) {
-                WholeTitle(row.title)
-                    .foregroundStyle(.primary)
-                if !row.artists.isEmpty {
-                    WholeCredit(row.artists, font: .subheadline)
-                        .foregroundStyle(.ink2)
+                if wraps {
+                    WholeTitle(row.title)
+                        .foregroundStyle(.primary)
+                    if !row.artists.isEmpty {
+                        WholeCredit(row.artists, font: .subheadline)
+                            .foregroundStyle(.ink2)
+                    }
+                } else {
+                    Text(verbatim: row.title)
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    if !row.artists.isEmpty {
+                        Text(verbatim: row.artists)
+                            .font(.subheadline)
+                            .foregroundStyle(.ink2)
+                            .lineLimit(1)
+                    }
                 }
                 status(row)
             }
@@ -340,9 +354,10 @@ struct NoteCover: View {
 // MARK: - A transition
 
 /// One transition the notes make: from, an arrow (a cross for a mashup), into, and its rating; under it the
-/// notes, or why it isn't a transition (an end that isn't a song is kept as an idea). Where From → Into won't
-/// fit on one line, and at the accessibility sizes, it stacks: From with the rating at its line's trailing
-/// edge, then → Into under it, each title wrapping whole (docs/design/whole-names.md).
+/// notes, or why it isn't a transition (an end that isn't a song is kept as an idea). Below accessibility sizes
+/// From → Into is one line, each title ending in "…" where it's long (N8). At them it stacks: From with the
+/// rating at its line's trailing edge, then → Into under it, each title wrapping whole
+/// (docs/design/whole-names.md, N8).
 private struct NoteLinkRow: View {
     struct End {
         let title: String
@@ -396,20 +411,16 @@ private struct NoteLinkRow: View {
             if dynamicTypeSize.isAccessibilitySize {
                 stacked(isKept: isKept)
             } else {
-                WholeNamesFit {
+                HStack(spacing: 8) {
                     HStack(spacing: 8) {
-                        HStack(spacing: 8) {
-                            Text(verbatim: from.title).lineLimit(1)
-                            arrow
-                            Text(verbatim: into.title).lineLimit(1)
-                        }
-                        .font(.body)
-                        .foregroundStyle(isKept ? Color.primary : Color.ink2)
-                        Spacer(minLength: 8)
-                        RatingStarMark(link.rating)
+                        Text(verbatim: from.title).lineLimit(1)
+                        arrow
+                        Text(verbatim: into.title).lineLimit(1)
                     }
-                } stacked: {
-                    stacked(isKept: isKept)
+                    .font(.body)
+                    .foregroundStyle(isKept ? Color.primary : Color.ink2)
+                    Spacer(minLength: 8)
+                    RatingStarMark(link.rating)
                 }
             }
             if let caption {

@@ -1291,10 +1291,10 @@ enum JotText {
 /// artists (14, `ink2`), then a library song's key code and BPM trailing on the title's line, as every
 /// song row has them, and Clear. No art and no box: the field's star is the song.
 ///
-/// At accessibility sizes the title and artist wrap before they're cut (docs/design/listen.md, Jot's chips):
-/// the names get the line's whole width beside Clear, and the key and BPM go under them. Below accessibility
-/// sizes it's one line, as it always was, while the names fit there; a longer name stacks the same way, the
-/// title whole and the artists in two lines or not at all (docs/design/whole-names.md).
+/// Below accessibility sizes it's one line, as it always was: the title and the artists each end in "…" where
+/// they're long (N8, nick-ledger.md). At accessibility sizes the title wraps whole and the artists take two lines
+/// or none (docs/design/listen.md, Jot's chips; docs/design/whole-names.md, N8): the names get the line's whole
+/// width beside Clear, and the key and BPM go under them.
 private struct JotChip: View {
     let pick: JotPick
     /// "From" or "Into", for VoiceOver: the song reads as "From, Wasted", and Clear stays its own button.
@@ -1311,23 +1311,14 @@ private struct JotChip: View {
             stacked(spacing: 6)
                 .padding(.vertical, 8)
         } else {
-            // A library song's credit left out under the title is left out beside it too, and doesn't count.
-            WholeNamesFit(credits: credit.count == 1 ? [WholeCreditCheck(text: credit[0], font: .system(size: artistSize), inset: clearRoom)] : []) { leftOut in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    names(.oneLine(leavingOutCredit: leftOut.contains(0)))
-                    Spacer(minLength: 0)
-                    facts
-                    clear
-                }
-            } stacked: {
-                stacked(spacing: 4)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                names(.oneLine)
+                Spacer(minLength: 0)
+                facts
+                clear
             }
         }
     }
-
-    /// What the stacked chip's Clear takes beside the names: its 32pt room less the 7pt it reaches into the
-    /// margin, and the gap before it.
-    private var clearRoom: CGFloat { 8 + 32 - 7 }
 
     /// The names over the key and BPM, a line of words from the title's edge, beside Clear.
     private func stacked(spacing: CGFloat) -> some View {
@@ -1346,9 +1337,8 @@ private struct JotChip: View {
     }
 
     private enum NamesLayout {
-        /// The title and the artists one line each, beside the key and BPM; the artists not measured where
-        /// they're left out anyway.
-        case oneLine(leavingOutCredit: Bool)
+        /// The title and the artists one line each, beside the key and BPM, ending in "…".
+        case oneLine
         /// The title whole over the artists in two lines or none.
         case whole
     }
@@ -1356,13 +1346,14 @@ private struct JotChip: View {
     private func names(_ layout: NamesLayout) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             switch layout {
-            case let .oneLine(leavingOutCredit):
+            case .oneLine:
                 Text(verbatim: pick.song.display.title)
                     .font(.body.weight(.semibold))
                     .lineLimit(1)
-                WholeCredit(candidates: credit, font: .system(size: artistSize))
+                Text(verbatim: credit[0])
+                    .font(.system(size: artistSize))
                     .foregroundStyle(.ink2)
-                    .wholeIdealWidth(ignored: leavingOutCredit)
+                    .lineLimit(1)
             case .whole:
                 WholeTitle(pick.song.display.title, weight: .semibold)
                 WholeCredit(candidates: credit, font: .system(size: artistSize))
@@ -1378,7 +1369,8 @@ private struct JotChip: View {
             ])).joined(separator: ", ")))
     }
 
-    /// The line under the title: the artists, or for a song typed in, "New song by …", then "New song".
+    /// The line under the title: the artists, or for a song typed in, "New song by …", then "New song" where the
+    /// first won't fit whole (accessibility sizes); below them the first, ending in "…".
     private var credit: [String] {
         guard pick.source == .typed else { return [pick.song.display.artists] }
         if pick.song.artist.isEmpty { return [String(localized: .jotNewSongBadge)] }
@@ -1412,12 +1404,12 @@ private struct JotChip: View {
     }
 }
 
-/// A song in Jot's lists: the art, the names, then the key's code and BPM trailing. At accessibility sizes
-/// the code and BPM go under the names, which wrap, as in the Library's rows: beside them the names were
-/// left as "…" (Jot at AX5, 2026-11-28). Below them a row whose names don't fit beside the code and BPM
-/// stacks the same way: the title whole, the second line in two lines or not at all, fewer rows above the
-/// keyboard (docs/design/whole-names.md). An "Add …" row shows what was typed, whole. Into's relation to From
-/// always takes a line of its own, after the facts where they go under the names (the gate, 2026-12-02).
+/// A song in Jot's lists: the art, the names, then the key's code and BPM trailing. Below accessibility sizes
+/// each line is one line, ending in "…" where it's long (N8, nick-ledger.md). At accessibility sizes the code
+/// and BPM go under the names, which wrap, as in the Library's rows: beside them the names were left as "…"
+/// (Jot at AX5, 2026-11-28); the title wraps whole and the second line takes two lines or none
+/// (docs/design/whole-names.md, N8). Into's relation to From always takes a line of its own, after the facts
+/// where they go under the names (the gate, 2026-12-02).
 private struct JotRowView: View {
     let row: JotRow
     /// From, when this is Into's list: the chips say how each song mixes after it.
@@ -1437,21 +1429,14 @@ private struct JotRowView: View {
                     whole
                     Spacer(minLength: 0)
                 } else {
-                    // A credit left out under the title is left out beside it too, and doesn't count.
-                    WholeNamesFit(credits: creditCheck) { leftOut in
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                title
-                                besideSubtitle(leavingOutCredit: leftOut.contains(0))
-                                relation
-                            }
-                            .lineLimit(1)
-                            Spacer(minLength: 0)
-                            trailing
-                        }
-                    } stacked: {
-                        whole
+                    VStack(alignment: .leading, spacing: 2) {
+                        title
+                        subtitle
+                        relation
                     }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                    trailing
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -1465,7 +1450,7 @@ private struct JotRowView: View {
         .accessibilityIdentifier("jot.row.\(row.id)")
     }
 
-    /// The names whole, then the key and BPM as a line of words, then Into's relation.
+    /// At accessibility sizes: the names whole, then the key and BPM as a line of words, then Into's relation.
     private var whole: some View {
         VStack(alignment: .leading, spacing: 2) {
             wholeTitle
@@ -1478,39 +1463,11 @@ private struct JotRowView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The artist a library or Apple Music row shows beside its facts, for `WholeNamesFit` to measure without
-    /// where it's left out.
-    private var creditCheck: [WholeCreditCheck] {
-        switch row {
-        case let .song(song): [WholeCreditCheck(text: song.display.artists, font: .subheadline)]
-        case let .catalog(candidate): [WholeCreditCheck(text: candidate.artist, font: .subheadline)]
-        case .playing, .typed, .idea: []
-        }
-    }
-
     /// In Into's list, how the song mixes after From, on a line of its own in whole clauses.
     @ViewBuilder
     private var relation: some View {
         if let reference, case let .song(song) = row {
             RelationWords(from: reference, to: song, wraps: stacked, wholeClauses: true)
-        }
-    }
-
-    /// The second line beside the facts: a library or Apple Music row's artist, measured without where it's left
-    /// out anyway; the others' as `subtitle` has them.
-    @ViewBuilder
-    private func besideSubtitle(leavingOutCredit: Bool) -> some View {
-        switch row {
-        case let .song(song):
-            WholeCredit(song.display.artists, font: .subheadline)
-                .foregroundStyle(.ink2)
-                .wholeIdealWidth(ignored: leavingOutCredit)
-        case let .catalog(candidate):
-            WholeCredit(candidate.artist, font: .subheadline)
-                .foregroundStyle(.ink2)
-                .wholeIdealWidth(ignored: leavingOutCredit)
-        case .playing, .typed, .idea:
-            subtitle
         }
     }
 
@@ -1584,9 +1541,14 @@ private struct JotRowView: View {
     @ViewBuilder
     private var subtitle: some View {
         switch row {
-        case .song, .catalog:
-            // Their artists are `besideSubtitle`'s, measured by `WholeNamesFit`.
-            EmptyView()
+        case let .song(song):
+            Text(verbatim: song.display.artists)
+                .font(.subheadline)
+                .foregroundStyle(.ink2)
+        case let .catalog(candidate):
+            Text(verbatim: candidate.artist)
+                .font(.subheadline)
+                .foregroundStyle(.ink2)
         case let .playing(pick):
             Label {
                 Text(.jotNowPlaying(pick.song.display.artists))
