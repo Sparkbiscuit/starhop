@@ -2,6 +2,8 @@
 
 Scripts Nick can shoot on his phone or as screen recordings. Each runs 12 to 30 seconds, vertical (9:16), and goes to TikTok, Instagram Reels and YouTube Shorts unchanged. Post two or three a week (launch-plan.md has the order).
 
+**Dec 3:** the caption and hashtags under each video are retired; they're the brand voice the Dec 3 audit flagged. At posting time agents propose one line for Nick's yes (playbook/voice.md). The scripts and shots still hold.
+
 ## How to shoot all of them
 
 - **The first second decides it.** Something moving and words on screen in the very first frame. No logo intro, no "hey guys".
@@ -12,8 +14,8 @@ Scripts Nick can shoot on his phone or as screen recordings. Each runs 12 to 30 
 - **Let the lead record the app-only ones.** The store's demo library (made-up songs and covers, `Tools/storeshots/demo/`) runs in the simulator, so the lead can screen-record videos 1, 4, 5, 6 and 8 with nothing to blur, and you add the text and post. Swap the bracketed song names for the demo songs then (Tidewater, Glasshouse, Velvet Static).
 - **Song titles as text are fine.** Pick songs your crowd knows. Brackets below are suggestions.
 - **Pro features say Pro.** A small "Pro" in the on-screen text when Booth or Find a Path is the star of the video.
-- **End card:** none needed. The caption carries the link ("link in bio"). The bio links to the Transitions custom product page with a campaign token (launch-plan.md).
-- **Hashtags:** three to five per post. Instagram now limits posts to five.
+- **End card:** none. Captions don't sign off with "link in bio" (voice.md). The bio links to the Transitions custom product page with a campaign token (launch-plan.md).
+- **Hashtags:** zero to three per post, none on X (voice.md).
 
 ## 1. The request (the hero; post on launch day)
 

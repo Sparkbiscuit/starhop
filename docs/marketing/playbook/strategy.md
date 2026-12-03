@@ -33,8 +33,8 @@ Later: club DJs (long blends, fewer requests, wary of crutches).
 | Notes hook | Every transition you know lives in your notes app. Paste it in and see the map. |
 | Learner hook | Will these two mix? Try Next says why. |
 | Trust line | No account. Nothing collected. Free to start. |
-| Bio (live on X since Dec 1) | Know what to play next. Starhop remembers the transitions that worked and maps your library as a night sky. Made by Nick, a college DJ learning in public. |
-| Bio, TikTok (80 characters) | Know what to play next. The DJ transition map. A college DJ learning in public. |
+| Bio (live on X since Dec 1; retired Dec 3, new lines for Nick's yes, voice.md) | Know what to play next. Starhop remembers the transitions that worked and maps your library as a night sky. Made by Nick, a college DJ learning in public. |
+| Bio, TikTok (80 characters; retired Dec 3, voice.md) | Know what to play next. The DJ transition map. A college DJ learning in public. |
 
 Words that work (DJs' own): what to play next, worked, mixes well, goes with, X into Y, the way there, request, transition, set, crate. Avoid: AI, algorithm, picks for you, autopilot, revolutionary, game-changer, and every word in the my-writing-style skill's don'ts. Starhop is a DJ's own memory, not a robot DJ; the research says AI talk costs trust now (Gartner 2026: 57% trust brand messaging less because of AI content).
 
@@ -59,17 +59,17 @@ Apple: nearly 65% of downloads happen right after a search. The page is the only
 
 - **Accounts:** @starhopapp on TikTok, Instagram, YouTube and X, as **Creator** accounts (not Business), with Nick as the face and voice: a beginner DJ learning in public, building the app he wished he had. College students rank small creators far above brand posts (Fizz 2026: 27% vs 2% as what makes them try something), and Instagram's head says the feeds shift to "who says something". X and YouTube have their photo, banner, bio and App Store link (Dec 1); TikTok's web editor refused saves, so Nick sets its photo and bio in the phone app; Instagram is parked (Dec 1): its new-account checks blocked Chrome and Nick's phone, so launch week runs on TikTok, YouTube Shorts and X. Nick retries the phone app around Dec 5; until it works, he can upload Reels from Safari on his Mac himself (agents hand him the file and caption). Art: docs/marketing/social/.
 - **Five series** (series.md has full specs): Will These Mix?, Learning in Public, Notes to Night Sky, The Route, Road to My First Party. The frame for all of them: "I'm learning, and this is how I keep track of what works."
-- **Cadence:** 4 episodes a week, each uploaded natively to TikTok, Reels and Shorts (no watermarks; originality rules punish reposts of others, not your own cross-posting). One Instagram carousel a week (a Notes to Night Sky still sequence, or a key-wheel cheat sheet) for saves.
+- **Cadence:** about four real posts a week in all (Nick, Dec 3: "fourish"; voice.md), each uploaded natively to TikTok, Reels and Shorts (no watermarks; originality rules punish reposts of others, not your own cross-posting). One Instagram carousel a week (a Notes to Night Sky still sequence, or a key-wheel cheat sheet) for saves.
 - **Testing:** Instagram Trial Reels show a Reel to non-followers first; use them to test two hooks for each new series before posting to followers.
-- **Each post:** motion and words in the first second, the drop within 5 seconds, search words said and shown, at most 5 hashtags, the bio link with its campaign token, replies to every comment in the first hour. A comment naming a request becomes the next episode of The Route.
+- **Each post:** motion and words in the first second, the drop within 5 seconds, search words said and shown, zero to three hashtags (none on X), the bio link with its campaign token, and Nick's own replies to comments (voice.md). A comment naming a request becomes the next episode of The Route.
 - **Music:** real songs, real transitions (Nick's Dec 1 decision). Post from Creator accounts; boosts need cleared audio.
 
 ### 5.3 How it spreads: one DJ, then a friend ($0)
 
 Nick, Dec 1: "Literally nobody does clubs for this sort of thing. It's individuals and maybe a couple friends, across the board." So no club emails, club codes or club battles. The channel is the one-to-one send:
-- Every caption asks for a send to "the friend you DJ with" (Instagram weighs sends most for reaching strangers; 70% of college students have sent a product to a friend or group chat).
+- Captions don't ask for sends (retired Dec 3: a stock call to action, voice.md). Sends come from posts worth sending; Instagram still weighs sends most for reaching strangers, and 70% of college students have sent a product to a friend or group chat.
 - The share card (a route or set as an image, "Made with Starhop") ships in 1.1 (live around Dec 4 or 5), so the send is one tap.
-- `DJFRIEND` (live Dec 1) gives the friend two weeks of Pro free, then $4.99 a month. Send-asking captions can carry it; an in-app share for it comes with 1.1.
+- `DJFRIEND` (live Dec 1) gives the friend two weeks of Pro free, then $4.99 a month. Nick can mention it in his own words; an in-app share for it comes with 1.1.
 - Share links (1.1): a shared route opens in the friend's Starhop, or a web page with the store badge (`ct=sharelink`).
 - TikTok Campus Hub at Middlebury puts episodes in a feed of verified students: individuals, not clubs.
 - Mobile and wedding DJs still get attention in January and February, when they're off and prepping, through podcasts and Rekwest, not groups.

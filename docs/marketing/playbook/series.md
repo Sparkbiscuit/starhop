@@ -4,9 +4,9 @@ Updated 2026-12-01 with Nick's answers: he's on camera (face and voice), a begin
 
 **The frame for everything:** "I'm learning, and this is how I keep track of what works." Starhop is his practice journal. That keeps the product's promise believable (he isn't lost; he's tracking what works), and it fills the gap the competitor research found: nobody sells a practice journal for learners.
 
-Each series is a format Nick approves once (its first episode). After that, episodes ride in the Sunday email. Every episode is 9:16, 12 to 30 seconds, with motion and words on screen in the first second, the drop within 5 seconds, real DJ audio from his FLX4 (real songs are fine, Nick's Dec 1 call), search words said and shown, at most 5 hashtags, and captions straight on the picture (no plates or bars). Each is uploaded natively to TikTok, Reels and Shorts on @starhopapp. Bio and caption links carry the series' campaign token and point at its custom product page (the links are in operations.md, Campaign links and offer codes).
+Each series is a format Nick approves once (its first episode). After that, each episode's line still gets his yes (voice.md, Dec 3). Every episode is 9:16, 12 to 30 seconds, with motion and words on screen in the first second, the drop within 5 seconds, real DJ audio from his FLX4 (real songs are fine, Nick's Dec 1 call), search words said and shown, zero to three hashtags (none on X), and captions straight on the picture (no plates or bars). Each is uploaded natively to TikTok, Reels and Shorts on @starhopapp. Bio and caption links carry the series' campaign token and point at its custom product page (the links are in operations.md, Campaign links and offer codes).
 
-One hour of filming a week, in one sitting, should yield four episodes. Captions are in Nick's voice (the my-writing-style skill): short, plain, dry, no em dashes, no "AI". The examples below are drafts, not scripts.
+One hour of filming a week, in one sitting, should yield four episodes. Captions follow voice.md (Dec 3): agents propose one line from what's in the clip, and Nick says yes, no or rewrites it. The caption examples below show length only; several describe things that would have to really happen first, and the hashtag lists are retired.
 
 ## 1. Will These Mix? (the flagship for the first month)
 

@@ -4,12 +4,14 @@ A series Nick said yes to on Dec 2, 2026 ("the famous sets idea is so good... le
 
 Real names: Nick, Dec 2, "I wouldn't put real artist names in app review stuff, but anywhere else is fine." So real artists and titles in social posts, never in the app, the store or anything for App Review. It came from looking at @textrnr on X: a daily image account whose audience came for the look, so its app announcement landed. Ours uses the app's own output instead of generated art.
 
+**Dec 3:** skies are now an occasional set piece, not a daily series, and in social stills they look like the app's own Star Map. Each sky's caption is a proposed line for Nick's yes. voice.md has the rules; the sections below were updated to match.
+
 ## Why it works for us
 
-- It's the social cut's own galaxy, rendered in Blender from the set's real data, so it fits Nick's rule: no AI art, no stock. Nick on the first test from the app's 2D map export (Dec 2): "I wish it looked more like the sky map in the promo video... This one is a bit too simplified and cartoony." So skies are rendered like the promo, not exported from the app.
+- It's the social cut's own galaxy, rendered in Blender from the set's real data, so it fits Nick's rule: no AI art, no stock. Nick on the first test from the app's 2D map export (Dec 2): "I wish it looked more like the sky map in the promo video... This one is a bit too simplified and cartoony." So skies are rendered like the promo, not exported from the app. On Dec 3 that changed for social stills (voice.md): the app's own Star Map renderer at the app's strength, with only the faint nebula the app draws, and no painted clouds or extra glow. The art director decides how, keeping Nick's Dec 2 note in mind: the flat 2D export looked cartoony to him.
 - DJs recognise the set, argue about the transitions, and ask "what app is that". That question is the funnel.
 - People search for artist names on X, Instagram and Reddit, so a set by a known DJ gets found.
-- It needs no time from Nick on camera, and an agent can make one a day.
+- It needs no time from Nick on camera. An agent could make one a day, but they go up occasionally (voice.md).
 
 ## The story: same song, different night
 
@@ -24,23 +26,23 @@ Nick on Dec 2: "People on social platforms have notoriously short attention span
 
 ## The post
 
-- **Slide 1, the sky:** the art director's render: the app's own layout with the promo video's atmosphere (Tools/promo/sets/set_sky.py). The route is lit, and the chosen forks are labeled on it: the hub song, the famous night's line lit to its next song, and each other night's line fainter, ending at its song with the city underneath. Plus the title (act, venue, date) and one line of fact that states the story. Fork labels win over other route names when space is tight; those names are all in the tracklist.
+- **Slide 1, the sky:** the art director's render, looking like the app's own Star Map (Dec 3, voice.md; Tools/promo/sets/set_sky.py). The route is lit, and the chosen forks are labeled on it: the hub song, the famous night's line lit to its next song, and each other night's line fainter, ending at its song with the city underneath. Plus the title (act, venue, date) as a label, and at most one line Nick would say out loud. Fork labels win over other route names when space is tight; those names are all in the tracklist.
 - **Slide 2, one fork close up:** one star, a line per night, each ending at a named song with its city.
 - **Slides 3 and 4, the tracklist:** the famous set in order.
-- 2160×2700 (4:5), captions on the picture, no logo, no em dashes, plain register. On-image text goes to Nick as a string table with the slides, for his yes.
-- **The caption, Nick's style (Dec 2):** he found the earlier copy "a bit too disclaimery" and suggested "Fred again.. b2b Thomas Bangalter at Alexandra Palace, visualized with Starhop. Try it today at christoforakis.com/starhop/x". So: "[act] at [venue], visualized with Starhop." then one line of the story, then the link: X "Try it today: christoforakis.com/starhop/x"; Instagram and TikTok "Try it today, link in bio." plus up to 5 hashtags. No separate disclaimer reply. No "AI", no exclamation marks.
+- 2160×2700 (4:5), captions on the picture, no logo, no "visualized with Starhop", no availability line, no em dashes, plain register. The layout changes from sky to sky. On-image text goes to Nick as a string table with the slides, for his yes.
+- **The caption (Dec 3, voice.md):** one proposed line for Nick's yes, reacting to the sky the way he'd text a friend about it. The forks story is what the picture shows, so the caption doesn't retell it. The act, venue and date can lead if that reads naturally. No "visualized with Starhop", no "Try it today", no link line; the profile link does that. Zero to three hashtags on Instagram and TikTok, none on X. This replaces the Dec 2 caption ("[act] at [venue], visualized with Starhop.", a story line and "Try it today"), Nick's own wording, which he overruled on Dec 3.
 - **Accuracy:** each key and BPM comes from a named source, noted in the CSV. Research on Dec 2 used SongBPM (Spotify's analysis; Tunebat, Beatport, Musicstax and 1001tracklists all block automated reading), checked against AcousticBrainz where it had the song, with disagreements marked DISPUTED. Leave a song keyless rather than guess. Never claim the DJ used Starhop or endorses it. No album art. Reddit posts still name the data source in the body or the first comment, because subs like r/dataisbeautiful require it.
 
 ## Where and how often
 
 | Where | How often | Who posts | Notes |
 |---|---|---|---|
-| X | Daily or every other day | Agents, from Nick's Chrome | The four slides (X's limit) and the caption with the link |
-| Instagram | Same | Agents | The 4-slide carousel; link in bio |
-| TikTok | Same, in photo mode | Agents | Search line instead of a link until the bio allows one |
-| Reddit | At most twice a week, never the same sub twice in a row | Nick pastes (agents can't open Reddit) | Disclose in the first line ("I made this with the app I'm building"). Fits: r/dataisbeautiful as [OC] (their rules want the data source and tool in a comment), the DJ's or genre's own subreddit, r/DJs only with the mods' yes. A ban sticks to Nick's name, so slower is safer |
+| X | Occasionally, never right after another designed post (voice.md) | Agents, from Nick's Chrome | The four slides (X's limit) and Nick's line; no link line |
+| Instagram | Same | Agents | The 4-slide carousel; the bio carries the link |
+| TikTok | Same, in photo mode | Nick, from his phone, until a web post is seen to work (two web posts silently failed Dec 3) | No link line |
+| Reddit | At most twice a week, never the same sub twice in a row | Nick writes and posts (agents can't open Reddit; Dec 3, voice.md) | Disclose in the first line ("I made this with the app I'm building"). Fits: r/dataisbeautiful as [OC] (their rules want the data source and tool in a comment), the DJ's or genre's own subreddit, r/DJs only with the mods' yes. A ban sticks to Nick's name, so slower is safer |
 
-Nick approves the format once, on the first sky. After that, skies ride in the batch like any approved series.
+Nick approved the format with sky #1 (Dec 3). Each later sky's line still gets his yes (voice.md).
 
 ## How one is made
 
@@ -52,7 +54,7 @@ Nick approves the format once, on the first sky. After that, skies ride in the b
 
 ## The first sets
 
-Picked by research on Dec 2; CSVs in build/marketing/sets/ (git-ignored). Alexandra Palace goes first, at Nick's word on Dec 2 ("we should start with his Alexandra park USB set"); then one a day or every other day.
+Picked by research on Dec 2; CSVs in build/marketing/sets/ (git-ignored). Alexandra Palace goes first, at Nick's word on Dec 2 ("we should start with his Alexandra park USB set"); then occasionally (voice.md). Sky #1 went up Dec 3.
 
 | Set | Crate | Songs, transitions | Route | Notes |
 |---|---|---|---|---|

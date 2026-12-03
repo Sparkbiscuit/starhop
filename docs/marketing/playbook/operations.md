@@ -20,9 +20,9 @@ Agents research, draft, cut, caption, schedule, post and measure. Nick films abo
 | Thing | How he says yes |
 |---|---|
 | The first episode of any new series or format | Explicitly, once. After that, episodes ride in the Sunday batch |
-| Each week's batch of posts | A veto: he answers "no 3" or "3: change X"; anything not vetoed goes out. If he hasn't seen the batch, nothing goes out |
+| Each post's line (Dec 3) | A yes, no or rewrite on each proposed line, one at a time or in a batch (voice.md). Silence isn't a yes |
 | Every email or DM sent | Its exact text in the Sunday batch; agents send it after his yes |
-| Every reply under his name, and every review reply | In the batch, or same day if urgent |
+| Every review reply | In the batch, or same day if urgent. Comments on posts he answers himself (Dec 3) |
 | Moderator notes, launch posts in communities | Explicitly, per community |
 | New accounts, free tools included | Explicitly; he creates them himself |
 | Any money | Explicitly, per spend |
@@ -30,7 +30,7 @@ Agents research, draft, cut, caption, schedule, post and measure. Nick films abo
 | The app's name, subtitle or lead message | Explicitly |
 | Paid partnerships and their terms | Explicitly |
 
-Nick's standing words (decisions.md, 2026-11-18): "Don't let asking me for approval slow you down, especially not for something as trivial as words." So never ask about wording inside an approved format. Batch every ask. The Sunday batch is an email from the mirror Gmail (the Gmail connector) to Nick's own address (the userEmail Claude Code is given; never write it into the repo). Keep it to one numbered list, about ten items, each with what, where, when and the exact text or a link to the exact video. He replies "no 3" or "3: change X"; anything not vetoed by Monday goes out. An approved item that hasn't gone out in seven days comes back once for a fresh yes.
+Nick's standing words (decisions.md, 2026-11-18): "Don't let asking me for approval slow you down, especially not for something as trivial as words." So never ask about wording inside an approved format. Batch every ask. The Sunday batch is an email from the mirror Gmail (the Gmail connector) to Nick's own address (the userEmail Claude Code is given; never write it into the repo). Keep it to one numbered list, about ten items, each with what, where, when and the exact text or a link to the exact video. He replies "no 3" or "3: change X"; anything not vetoed by Monday goes out. Since Dec 3, post lines are the exception: each needs his yes (voice.md). An approved item that hasn't gone out in seven days comes back once for a fresh yes.
 
 ## Hard limits
 
@@ -61,7 +61,7 @@ Older docs (strategy-2026-11-29.md, strategy.md, short-videos.md, the brief) sti
 - Professional, never AI-made. "Really clean and professional, but not vibecoded claude-y."
 - App footage and real DJ footage are the only pictures. No generated people, scenes, voices, AI art or stock.
 - Captions sit directly on the picture, with a subtle drop shadow at most. No plates, bars, boxes or glow behind text ("looks like a powerpoint").
-- The nebula from the app's Star Map is the signature. No radial, symmetric gold-star emblems (they read as religious to him). Stars look like Starhop's own stars, never four-pointed sparkles or lens flares.
+- The nebula from the app's Star Map is the signature. In social stills (Dec 3) it shows only at the app's own strength, with no painted clouds or extra glow (voice.md). No radial, symmetric gold-star emblems (they read as religious to him). Stars look like Starhop's own stars, never four-pointed sparkles or lens flares.
 - Social cuts: the drop lands within 5 seconds. Trailers and ads: the camera only flies forward.
 - A new kind of promo piece goes past Nick before release. The art director gates every visual.
 
@@ -71,10 +71,10 @@ Older docs (strategy-2026-11-29.md, strategy.md, short-videos.md, the brief) sti
 |---|---|---|
 | Monday | Agents | The five numbers to Nick (template below). Read the week's forum threads and comments; pick 3 threads worth his answer and write him notes (facts and gist, not a finished post). Pick the week's songs and requests for episodes. |
 | Once a week | Nick | Films about an hour in one sitting on his FLX4, face and voice: four episodes' worth. At parties, a friend films. Drops files in ~/Desktop/Starhop Footage/Session [n] (session 1's kit: https://claude.ai/artifact/W5sgkHJUKTkT7VkNnQSLDy; agents write each session's kit as a Claude Doc). |
-| Wed to Fri | Agents, art director | Cut 4 episodes, captions in Nick's voice, search words, hashtags, campaign link. The AD gates each at phone size. |
+| Wed to Fri | Agents, art director | Cut about 4 posts, a proposed line for each (voice.md), search words, campaign link. The AD gates each at phone size. |
 | Saturday | Agents | Assemble the Sunday email: every post, reply, comment and message for the week, numbered, with exact text. |
 | Sunday | Nick | Replies to the email with vetoes (about 15 minutes). Agents post the rest from his Chrome on schedule. |
-| Daily | Agents | Check comments, reviews and ranks. Draft replies. Only something urgent (a bad review, a viral comment, a moderator reply) reaches Nick, by email. |
+| Daily | Agents | Check comments, reviews and ranks. Flag the comments Nick should answer (he replies himself, Dec 3); draft review replies. Only something urgent (a bad review, a viral comment, a moderator reply) reaches Nick, by email. |
 
 During finals (Dec 14 to 18) Nick's week is the Sunday email only; agents keep queued episodes posting. Winter break (Dec 19 to Jan 10) is his main filming window.
 
@@ -137,4 +137,4 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 
 ## Writing as Nick
 
-Captions, replies and emails go out under his name, so write them in his voice: the `my-writing-style` skill. In short: point first, short sentences, contractions, plain words, dry humor now and then, no em or en dashes (a hyphen, comma or parentheses instead), no "AI", "algorithm", "delve", "elevate", "game-changer" or any of the profile's banned words, no exclamation-mark runs. Emails open "Hi [name]," and sign off "Best," then "Nick". He's a college DJ talking to DJs; never sound like a brand.
+For social posts, voice.md decides: a proposed line per post, his yes, nothing invented about him. Captions, replies and emails go out under his name, so write them in his voice: the `my-writing-style` skill (its Social posts section covers captions). In short: point first, short sentences, contractions, plain words, dry humor now and then, no em or en dashes (a hyphen, comma or parentheses instead), no "AI", "algorithm", "delve", "elevate", "game-changer" or any of the profile's banned words, no exclamation-mark runs. Emails open "Hi [name]," and sign off "Best," then "Nick". He's a college DJ talking to DJs; never sound like a brand.
