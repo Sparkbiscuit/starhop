@@ -5,9 +5,10 @@ import XCTest
 /// Jot at accessibility sizes (docs/design/art-gaps.md, "Jot keeps what you type and what it finds in view"; 1.1.1),
 /// on the demo library the gate's 1.1 twins were shot on, on starhop-phone and starhop-ipad. At every size the
 /// sheet's height above the keyboard is claimed in this order: the field being typed in (or listening) keeps its
-/// label and line in view; whenever there are results, their header and the first result whole, and the top of the
-/// next; then the rest of the fields, scrolling. Each frame is the gate's (`attachShot`, "<device>-jot-ax-…"), and
-/// each is checked for the gate's pass condition. Large is checked against 1.1's own frames.
+/// block in view, its label, line and footnote; whenever there are results, their header and the first result whole,
+/// and the top of the next; then the rest of the fields, only whole: where they don't fit beside the results, their
+/// window is the block alone (the gate, 2026-12-03). Each frame is the gate's (`attachShot`, "<device>-jot-ax-…"),
+/// and each is checked for the gate's pass condition. Large is checked against 1.1's own frames.
 final class JotAccessibilitySizeTests: StarhopUITestCase {
     /// What Jot shows as it opens.
     enum State: String {
@@ -44,7 +45,7 @@ final class JotAccessibilitySizeTests: StarhopUITestCase {
     // MARK: - The gate's frames
 
     /// iPhone with the keyboard up: AX5 open, typing in From and typing in Into, and AX3 typing in Into. At AX5 the
-    /// top of the next result may give way to the field being typed in; never the first result.
+    /// first result may run under the keyboard, its title and artist above it (the gate's ruling, 2026-12-03).
     /// iPad in landscape: AX3 and AX5, each open, typing in From and typing in Into, with the top of the next result.
     @MainActor
     func testAccessibilitySizes() throws {
@@ -73,8 +74,9 @@ final class JotAccessibilitySizeTests: StarhopUITestCase {
         }
     }
 
-    /// The microphone refused at AX5, in landscape on the iPad: From's line with its footnote under it, and Recently
-    /// Added with its first result. 1.1 left the results 0pt here, the header past the sheet's edge.
+    /// The microphone refused at AX5, in landscape on the iPad: From's block with its footnote and Open Settings, and
+    /// the results under it. 1.1 left the results 0pt here, the header past the sheet's edge. The block wins over the
+    /// results' floor: on the phone the results get what's left, which is little.
     @MainActor
     func testMicrophoneRefusedAtLargestText() throws {
         try check(.denied, .ax5, portrait: false, peek: !isPad ? false : true)
@@ -161,71 +163,139 @@ final class JotAccessibilitySizeTests: StarhopUITestCase {
 
     // MARK: - Checking a frame
 
-    /// Opens Jot in `state` at `size`, shoots it, and checks the gate's pass condition: the field being typed in has
-    /// its label and line on screen, under the bar and above the hairline and the keyboard; the results' header (when
-    /// one shows) and the first result are whole under the hairline and above the keyboard; with `peek`, at least
-    /// half a line of the next result shows too.
+    /// Opens Jot in `state` at `size`, shoots it, and checks the gate's pass condition (art-gaps.md, the gate,
+    /// 2026-12-03):
+    /// 1. The field being typed in has its block on screen: its label, its line and its footnote (with Open Settings
+    ///    hittable when the microphone is refused), under the bar and above the hairline and the keyboard.
+    /// 2. No element of the fields crosses the fields' top edge (the bar's bottom) or their bottom edge (the hairline):
+    ///    each is whole in view or a scroll away. The fields' scroll itself starts at the bar's bottom, not under it.
+    /// 3. The results' header (when one shows), the first result whole, and with `peek` at least half a line of the
+    ///    next. Where the room can't hold the block and those together, the block wins: the fields' window is the
+    ///    block alone, and what the results get is checked as far as it reaches. On the phone at AX5 the first
+    ///    result may run under the keyboard, with its title and artist above it.
     @MainActor
     private func check(_ state: State, _ size: TextSize, portrait: Bool = true, peek: Bool) throws {
         let orientation = isPad ? (portrait ? "port" : "land") : "port"
         let name = "\(orientation)-\(size.shotName)-\(state.rawValue)"
         let app = try openJot(state, size, portrait: portrait)
         attachShot("jot-ax-\(name)", settle: 0.2)
-        let found = try frames(in: app, state)
+        let look = try look(in: app, state)
+        let found = look.frames
         print("FRAMES \(deviceName) \(name) \(found.map { "\($0.key)=\(describe($0.value))" }.sorted().joined(separator: " "))")
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: size.rawValue))
         let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).lineHeight
 
         let bar = try XCTUnwrap(found["bar"], "Jot's bar (\(name))")
         let list = try XCTUnwrap(found["list"], "Jot's results (\(name))")
-        let line = try XCTUnwrap(found["line"], "the field being typed in, \(state.field) (\(name))")
+        let block = try XCTUnwrap(found["block"], "the field being typed in, \(state.field) (\(name))")
         var bottom = list.maxY
         if let keyboard = found["keyboard"] { bottom = min(bottom, keyboard.minY) }
         if let window = found["window"] { bottom = min(bottom, window.maxY) }
 
-        // 1. The field's label (above its line at accessibility sizes) and its line.
+        // 1. The field's block: its label (above its line at accessibility sizes), its line and its footnote.
         let label = labelBlock(state, size)
-        XCTAssertGreaterThanOrEqual(line.minY - label, bar.maxY - 0.5,
-                                    "\(state.field)'s label under the bar (\(name)): line \(describe(line)), label \(label)pt, bar ends \(bar.maxY)")
-        XCTAssertLessThanOrEqual(line.maxY, list.minY + 0.5,
-                                 "\(state.field)'s line above the results (\(name)): line \(describe(line)), results from \(list.minY)")
-        XCTAssertLessThanOrEqual(line.maxY, bottom + 0.5,
-                                 "\(state.field)'s line above the keyboard (\(name)): line \(describe(line)), bottom \(bottom)")
+        let blockTop = block.minY - label
+        XCTAssertGreaterThanOrEqual(blockTop, bar.maxY - 0.5,
+                                    "\(state.field)'s label under the bar (\(name)): block \(describe(block)), label \(label)pt, bar ends \(bar.maxY)")
+        XCTAssertLessThanOrEqual(block.maxY, list.minY + 0.5,
+                                 "\(state.field)'s line and footnote above the results (\(name)): block \(describe(block)), results from \(list.minY)")
+        XCTAssertLessThanOrEqual(block.maxY, bottom + 0.5,
+                                 "\(state.field)'s line and footnote above the keyboard (\(name)): block \(describe(block)), bottom \(bottom)")
+        if state == .denied {
+            XCTAssertTrue(byID(app, "jot.listen.openSettings").isHittable, "Open Settings hittable (\(name))")
+        }
 
-        // 2. The header, the first result whole, and the top of the next.
-        var top = list.minY
-        if let title = state.header {
-            let header = try XCTUnwrap(found["header"], "\(title) (\(name))")
-            XCTAssertGreaterThanOrEqual(header.minY, list.minY - 0.5, "\(title) in the results (\(name)): \(describe(header))")
-            XCTAssertLessThanOrEqual(header.maxY, bottom + 0.5, "\(title) whole on screen (\(name)): \(describe(header)), bottom \(bottom)")
-            top = header.maxY
+        // 2. The fields' pieces: whole in their window or a scroll away, never across its top or bottom edge.
+        let edgeTop = bar.maxY, edgeBottom = list.minY - 1
+        // The scroll itself ends at the bar: what it scrolls above its window never draws under the bar's glass.
+        if let scroll = found["scroll"] {
+            XCTAssertGreaterThanOrEqual(scroll.minY, edgeTop - 0.5, "the fields' scroll runs on under the bar (\(name)): \(describe(scroll)), bar ends \(edgeTop)")
         }
+        // The sheet's own pieces: not the system's dimming overlay round a selection, wider than the sheet.
+        for piece in look.pieces where piece.frame.height > 0 && piece.frame.width <= bar.width + 1 {
+            let f = piece.frame
+            XCTAssertFalse(f.minY < edgeTop - 1.5 && f.maxY > edgeTop + 1.5,
+                           "\(piece.what) crosses the fields' top edge, \(edgeTop) (\(name)): \(describe(f))")
+            // Two and a half points at the bottom: the window is a point or two over the block, and the piece under it
+            // starts with blank room.
+            XCTAssertFalse(f.minY < edgeBottom - 2.5 && f.maxY > edgeBottom + 1.5,
+                           "\(piece.what) crosses the fields' bottom edge, \(edgeBottom) (\(name)): \(describe(f))")
+        }
+
+        // 3. The results: as much of the header, the first result and the next as the room under the block holds.
         let first = try XCTUnwrap(found["row0"], "the first result (\(name))")
-        XCTAssertGreaterThanOrEqual(first.minY, top - 0.5, "the first result under the header (\(name)): \(describe(first))")
-        // Where the room under the bar can't hold the field's label and line, the hairline, the header and the first
-        // result together (the iPhone at AX5 with the keyboard up, where a result is 200 to 310pt), the floor gives way
-        // to the field, as the rule has it: the results get all the field leaves, and the first result is cut. That's
-        // an expected failure of the gate's condition, strict, so it fails the day the first result fits.
+        let header = state.header == nil ? nil : found["header"]
+        if state.header != nil { XCTAssertNotNil(header, "\(state.header ?? "") (\(name))") }
+        let headerSpace = header.map { $0.maxY - list.minY } ?? 0
+        let avail = bottom - list.minY
         let room = bottom - bar.maxY
-        let need = label + line.height + 1 + (top - list.minY) + first.height
-        print("ROOM \(deviceName) \(name) room \(room) need \(need) (label \(label), line \(line.height), header \(top - list.minY), first \(first.height))")
-        if need > room + 0.5 {
-            XCTAssertLessThanOrEqual(list.minY - line.maxY, 3,
-                                     "the results start right under the field's line where the room is short (\(name)): line \(describe(line)), results from \(list.minY)")
-            continueAfterFailure = true
-            XCTExpectFailure("\(name): \(room)pt under the bar can't hold the field's label and line and the first result whole (\(need)pt)") {
-                XCTAssertLessThanOrEqual(first.maxY, bottom + 0.5, "the first result whole on screen (\(name)): \(describe(first)), bottom \(bottom)")
-            }
-            continueAfterFailure = false
-        } else {
-            XCTAssertLessThanOrEqual(first.maxY, bottom + 0.5, "the first result whole on screen (\(name)): \(describe(first)), bottom \(bottom)")
+        let fitsWhole = avail >= headerSpace + first.height - 0.5
+        print("ROOM \(deviceName) \(name) room \(room) block \(block.maxY - blockTop) results \(avail) (header \(headerSpace), first \(first.height))")
+        if !fitsWhole {
+            // The block wins: where the results can't have their first result whole, the fields' window is the block
+            // alone.
+            XCTAssertLessThanOrEqual(abs(list.minY - 1 - block.maxY), 2.5,
+                                     "the fields' window is the block alone where the room is short (\(name)): block \(describe(block)), results from \(list.minY)")
         }
-        if peek {
-            let next = try XCTUnwrap(found["row1"], "the second result (\(name))")
-            XCTAssertLessThanOrEqual(next.minY + body / 2, bottom + 0.5,
-                                     "the top of the next result on screen (\(name)): \(describe(next)), bottom \(bottom), half a line \(body / 2)")
+        if let header, avail >= headerSpace - 0.5 {
+            XCTAssertGreaterThanOrEqual(header.minY, list.minY - 0.5, "\(state.header ?? "") in the results (\(name)): \(describe(header))")
+            XCTAssertLessThanOrEqual(header.maxY, bottom + 0.5, "\(state.header ?? "") whole on screen (\(name)): \(describe(header)), bottom \(bottom)")
+        } else if header != nil {
+            XCTAssertEqual(state, .denied, "only the refusal's block leaves the header no room (\(name))")
+            print("SHORT \(deviceName) \(name): the results get \(avail)pt under the block, the header needs \(headerSpace)")
+        }
+        XCTAssertGreaterThanOrEqual(first.minY, list.minY + headerSpace - 0.5, "the first result under the header (\(name)): \(describe(first))")
+        if fitsWhole {
+            XCTAssertLessThanOrEqual(first.maxY, bottom + 0.5, "the first result whole on screen (\(name)): \(describe(first)), bottom \(bottom)")
+            if peek, avail >= headerSpace + first.height + body / 2 {
+                let next = try XCTUnwrap(found["row1"], "the second result (\(name))")
+                XCTAssertLessThanOrEqual(next.minY + body / 2, bottom + 0.5,
+                                         "the top of the next result on screen (\(name)): \(describe(next)), bottom \(bottom), half a line \(body / 2)")
+            } else if peek {
+                XCTFail("no room for the top of the next result (\(name)): results \(avail), header \(headerSpace), first \(first.height)")
+            }
+        } else if state != .denied {
+            // The ruling: the first result may run under the keyboard (the phone at AX5); its title and artist are
+            // above it, to the artist's baseline.
+            let names = firstNames[state] ?? ("", "")
+            XCTAssertTrue(look.firstLabel.hasPrefix(names.title), "the first result is \(names.title) (\(name)): \(look.firstLabel)")
+            let baseline = first.minY + 4 + titleAndArtist(names, size, width: first.width - 84)
+            XCTAssertLessThanOrEqual(baseline, bottom + 0.5,
+                                     "the first result's title and artist above the keyboard (\(name)): artist's baseline at \(baseline), bottom \(bottom)")
+            print("SHORT \(deviceName) \(name): the first result runs \(first.maxY - bottom)pt under the keyboard; its artist's baseline is \(bottom - baseline)pt above it")
+        } else {
+            print("SHORT \(deviceName) \(name): the results get \(avail)pt under the refusal's block")
         }
         app.terminate()
+    }
+
+    /// Each state's first result in the demo library: its title and artist.
+    private let firstNames: [State: (title: String, artist: String)] = [
+        .open: ("Afterparty Rules", "Joni Kessler"),
+        .typed: ("Gold Collar", "Romy Hale"),
+        .into: ("Gold Collar", "Romy Hale"),
+    ]
+
+    /// From a result's top inset to its artist's baseline: the title as a result sets it at accessibility sizes
+    /// (`.body`, as many lines as it takes in `width`, the row less its insets, art and gap), the 2pt under it, and
+    /// the artist's line (`.subheadline`) to its baseline. Measured with SwiftUI here, at the size the sheet is in.
+    @MainActor
+    private func titleAndArtist(_ names: (title: String, artist: String), _ size: TextSize, width: CGFloat) -> CGFloat {
+        let title = UIHostingController(rootView: Text(verbatim: names.title).font(.body).dynamicTypeSize(dynamicSize(size)))
+        let height = title.sizeThatFits(in: CGSize(width: width, height: 2000)).height
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: size.rawValue))
+        let artist = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
+        return height + 2 + artist.ascender
+    }
+
+    private func dynamicSize(_ size: TextSize) -> DynamicTypeSize {
+        switch size {
+        case .standard: .large
+        case .xLarge: .xLarge
+        case .ax1: .accessibility1
+        case .ax3: .accessibility3
+        case .ax5: .accessibility5
+        }
     }
 
     /// The height of a field's label over its line, at accessibility sizes: the label's line as SwiftUI sets it
@@ -233,13 +303,7 @@ final class JotAccessibilitySizeTests: StarhopUITestCase {
     /// sits beside the line.
     @MainActor
     private func labelBlock(_ state: State, _ size: TextSize) -> CGFloat {
-        let dynamic: DynamicTypeSize = switch size {
-        case .standard: .large
-        case .xLarge: .xLarge
-        case .ax1: .accessibility1
-        case .ax3: .accessibility3
-        case .ax5: .accessibility5
-        }
+        let dynamic = dynamicSize(size)
         guard dynamic.isAccessibilitySize else { return 0 }
         let label = UIHostingController(rootView: Text(verbatim: state == .into ? "Into" : "From")
             .font(.subheadline.weight(.semibold)).dynamicTypeSize(dynamic))
@@ -298,11 +362,26 @@ final class JotAccessibilitySizeTests: StarhopUITestCase {
         return app
     }
 
-    /// The frames the checks read, from one snapshot: the window, the keyboard, Jot's bar, the results list, its
-    /// header, its first two results, and the field being typed in as a line (its text and its Listen button).
+    /// What the checks read, from one snapshot.
+    struct Look {
+        /// The window, the keyboard, Jot's bar, the results list, its header, its first two results, the field being
+        /// typed in as a line (its text and its Listen button), and its block (the line and the footnote under it).
+        var frames: [String: CGRect] = [:]
+        /// Every element in the fields' scroll, with what it is.
+        var pieces: [(what: String, frame: CGRect)] = []
+        /// The first result's label.
+        var firstLabel = ""
+    }
+
     @MainActor
     private func frames(in app: XCUIApplication, _ state: State) throws -> [String: CGRect] {
+        try look(in: app, state).frames
+    }
+
+    @MainActor
+    private func look(in app: XCUIApplication, _ state: State) throws -> Look {
         let screen = try screen(app)
+        var look = Look()
         var found: [String: CGRect] = [:]
         found["window"] = screen.elements.first { $0.type == .window }?.frame
         // The keyboard from the top of the strip over its keys (QuickType's, 44pt on the phone), which the keyboard's
@@ -328,9 +407,26 @@ final class JotAccessibilitySizeTests: StarhopUITestCase {
         let listen = screen.elements.first { $0.identifier == state.field.replacingOccurrences(of: "jot.", with: "jot.listen.") }
         if let field {
             found["field"] = field.frame
-            found["line"] = listen.map { field.frame.union($0.frame) } ?? field.frame
+            let line = listen.map { field.frame.union($0.frame) } ?? field.frame
+            found["line"] = line
+            // The footnote under the field: Listen's note and its Try Again or Open Settings.
+            let side = state.field == "jot.into" ? "into" : "from"
+            let footnote = screen.elements.filter {
+                ["jot.listen.note.\(side)", "jot.listen.matched.\(side)", "jot.listen.appleMusic.\(side)"].contains($0.identifier)
+                    || (side == "from" && ["jot.listen.tryAgain", "jot.listen.openSettings"].contains($0.identifier))
+            }
+            found["block"] = footnote.reduce(line) { $0.union($1.frame) }
+            // The fields' scroll (accessibility sizes): every element in it.
+            if let scroll = field.ancestors.reversed().first(where: { screen.elements[$0].type == .scrollView }) {
+                found["scroll"] = screen.elements[scroll].frame
+                // Not the scroll's own content container, which has no words and spans its whole height.
+                look.pieces = screen.elements.filter { $0.ancestors.contains(scroll) && !($0.label.isEmpty && $0.identifier.isEmpty) }
+                    .map { (what: "\($0.type.rawValue) '\($0.label)' \($0.identifier)", frame: $0.frame) }
+            }
         }
-        return found
+        look.firstLabel = rows.first?.label ?? ""
+        look.frames = found
+        return look
     }
 
     private func describe(_ frame: CGRect) -> String {
