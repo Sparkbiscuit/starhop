@@ -194,7 +194,8 @@ class ApiError(Exception):
         super().__init__("; ".join(f"{e.get('title')}: {e.get('detail')}" for e in errors) or f"HTTP {status}")
 
 
-def call(method, path, body=None, query=None, retries=3):
+def call(method, path, body=None, query=None, retries=3, raw=False):
+    """raw: the response body as text (a CSV of offer codes), not JSON."""
     url = API + path
     if query:
         url += "?" + urllib.parse.urlencode(query)
@@ -206,15 +207,19 @@ def call(method, path, body=None, query=None, retries=3):
         force_token = False
         if data is not None:
             req.add_header("Content-Type", "application/json")
+        if raw:
+            req.add_header("Accept", "text/csv")
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
-                raw = resp.read()
-                return json.loads(raw) if raw else {}
+                body_bytes = resp.read()
+                if raw:
+                    return body_bytes.decode()
+                return json.loads(body_bytes) if body_bytes else {}
         except urllib.error.HTTPError as err:
-            raw = err.read()
+            err_body = err.read()
             err.close()
             try:
-                errors = json.loads(raw).get("errors", [])
+                errors = json.loads(err_body).get("errors", [])
             except ValueError:
                 errors = []
             if err.code == 401 and not auth_retried:
@@ -1189,6 +1194,151 @@ def cmd_iap_image(args):
     if state in ("FAILED", "REJECTED"):
         die("the image did not process")
 
+# --- Featuring nominations ----------------------------------------------------------------------
+
+NOMINATION_FIELDS = ("name", "type", "description", "publishStartDate", "publishEndDate", "deviceFamilies",
+                     "locales", "supplementalMaterialsUris", "hasInAppEvents", "launchInSelectMarketsFirst",
+                     "notes", "preOrderEnabled")
+NOMINATION_STATES = ("DRAFT", "SUBMITTED", "ARCHIVED")
+
+
+def cmd_nomination(args):
+    """A featuring nomination (App Store Connect, Featuring, Nominations) from a JSON file of its fields.
+    A nomination with the same name is updated rather than duplicated. It's saved as a draft unless
+    --submit; a submitted one goes to Apple's editors, so that takes the owner's yes."""
+    with open(args.file) as f:
+        fields = json.load(f)
+    unknown = sorted(set(fields) - set(NOMINATION_FIELDS))
+    if unknown:
+        die(f"unknown nomination fields: {', '.join(unknown)}")
+    for need in ("name", "type", "description", "publishStartDate"):
+        if not fields.get(need):
+            die(f"the nomination needs {need}")
+    if len(fields["name"]) > 60:
+        die(f"the name is {len(fields['name'])} characters; the limit is 60")
+    if len(fields["description"]) > 1000:
+        die(f"the description is {len(fields['description'])} characters; the limit is 1,000")
+    if len(fields.get("notes") or "") > 500:
+        die(f"the notes are {len(fields['notes'])} characters; the limit is 500")
+    a = app_id()
+    existing = []
+    for state in NOMINATION_STATES:
+        for n in get_all("/v1/nominations", {"filter[state]": state, "filter[relatedApps]": a}):
+            at = n["attributes"]
+            print(f"{state.lower()}: {at.get('name')} ({at.get('type')}, {at.get('publishStartDate')} to "
+                  f"{at.get('publishEndDate')})")
+            existing.append((state, n))
+    same = [(st, n) for st, n in existing if n["attributes"].get("name") == fields["name"]]
+    print(f"{fields['name']}: {fields['type']}, {len(fields['description'])} characters, "
+          f"{fields['publishStartDate']} to {fields.get('publishEndDate')}, {', '.join(fields.get('deviceFamilies') or [])}")
+    if same and same[0][0] != "DRAFT":
+        die(f"'{fields['name']}' is already {same[0][0].lower()}; nothing changed")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    attributes = dict(fields, submitted=bool(args.submit))
+    if same:
+        nid = same[0][1]["id"]
+        attributes.pop("type", None)
+        call("PATCH", f"/v1/nominations/{nid}",
+             {"data": {"type": "nominations", "id": nid, "attributes": attributes}})
+    else:
+        made = call("POST", "/v1/nominations", {"data": {
+            "type": "nominations", "attributes": attributes,
+            "relationships": {"relatedApps": {"data": [{"type": "apps", "id": a}]}}}})
+        nid = made["data"]["id"]
+    at = call("GET", f"/v1/nominations/{nid}")["data"]["attributes"]
+    print(f"{at.get('name')}: {at.get('state')} (id {nid})")
+
+
+# --- Subscription offer codes -------------------------------------------------------------------
+
+def find_subscription(product_id):
+    a = app_id()
+    for g in get_all(f"/v1/apps/{a}/subscriptionGroups"):
+        for s in get_all(f"/v1/subscriptionGroups/{g['id']}/subscriptions"):
+            if s["attributes"].get("productId") == product_id:
+                return s
+    die(f"no subscription with the product ID {product_id}")
+
+
+def show_offers(sub_id):
+    offers = get_all(f"/v1/subscriptions/{sub_id}/offerCodes")
+    for o in offers:
+        at = o["attributes"]
+        print(f"offer {o['id']}: {at.get('name')} ({at.get('offerMode')}, {at.get('duration')} x "
+              f"{at.get('numberOfPeriods')}, {'/'.join(at.get('customerEligibilities') or [])}, "
+              f"{'active' if at.get('active') else 'inactive'})")
+    return offers
+
+
+def cmd_offer_codes(args):
+    """Offer codes on a subscription. With no --name, lists its offers. With --name, makes a free offer
+    (--duration, for --eligibility) unless one by that name exists, then, with --one-time N, generates N
+    one-time-use codes on it that expire on --expires and writes them to --out, a CSV kept outside the
+    repository (the codes are as good as money)."""
+    sub = find_subscription(args.product)
+    print(f"{args.product}: subscription {sub['id']}")
+    offers = show_offers(sub["id"])
+    if not args.name:
+        return
+    offer = next((o for o in offers if o["attributes"].get("name") == args.name), None)
+    if args.one_time:
+        if not (args.expires and args.out):
+            die("--one-time needs --expires and --out")
+        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        if os.path.abspath(args.out).startswith(repo + os.sep):
+            die("--out is inside the repository; codes are kept outside it")
+        if os.path.exists(args.out):
+            die(f"{args.out} exists; nothing changed")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    if offer is None:
+        avail = call("GET", f"/v1/subscriptions/{sub['id']}/subscriptionAvailability")["data"]
+        territories = get_all(f"/v1/subscriptionAvailabilities/{avail['id']}/availableTerritories")
+        prices, included = [], []
+        for i, t in enumerate(territories):
+            pid = f"${{price{i}}}"
+            prices.append({"type": "subscriptionOfferCodePrices", "id": pid})
+            included.append({"type": "subscriptionOfferCodePrices", "id": pid, "relationships": {
+                "territory": {"data": {"type": "territories", "id": t["id"]}}}})
+        made = call("POST", "/v1/subscriptionOfferCodes", {"data": {
+            "type": "subscriptionOfferCodes",
+            "attributes": {"name": args.name, "customerEligibilities": args.eligibility.split(","),
+                           "offerEligibility": "REPLACE_INTRO_OFFERS", "duration": args.duration,
+                           "offerMode": "FREE_TRIAL", "numberOfPeriods": 1},
+            "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sub["id"]}},
+                              "prices": {"data": prices}}},
+            "included": included})
+        offer = made["data"]
+        print(f"made offer {offer['id']}: {args.name}, free for {args.duration}, {len(territories)} territories")
+    if not args.one_time:
+        return
+    batch = call("POST", "/v1/subscriptionOfferCodeOneTimeUseCodes", {"data": {
+        "type": "subscriptionOfferCodeOneTimeUseCodes",
+        "attributes": {"numberOfCodes": args.one_time, "expirationDate": args.expires},
+        "relationships": {"offerCode": {"data": {"type": "subscriptionOfferCodes", "id": offer["id"]}}}}})["data"]
+    bid = batch["id"]
+    deadline = time.time() + UPLOAD_WAIT
+    while True:
+        try:
+            text = call("GET", f"/v1/subscriptionOfferCodeOneTimeUseCodes/{bid}/values", raw=True)
+            if text.strip():
+                break
+        except ApiError as err:
+            if err.status not in (404, 409):
+                raise
+        if time.time() > deadline:
+            die(f"batch {bid}: no codes after {UPLOAD_WAIT} seconds; fetch them later from App Store Connect")
+        time.sleep(5)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    rows = [l for l in text.splitlines() if l.strip()]
+    print(f"batch {bid}: {len(rows)} lines (with any header) written to {args.out}, expiring {args.expires}")
+
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1284,6 +1434,23 @@ def main(argv=None):
     ii.add_argument("--replace", action="store_true")
     ii.add_argument("--dry-run", action="store_true")
     ii.set_defaults(fn=cmd_iap_image)
+
+    nm = sub.add_parser("nomination")
+    nm.add_argument("--file", required=True)
+    nm.add_argument("--submit", action="store_true")
+    nm.add_argument("--dry-run", action="store_true")
+    nm.set_defaults(fn=cmd_nomination)
+
+    oc = sub.add_parser("offer-codes")
+    oc.add_argument("--product", required=True)
+    oc.add_argument("--name")
+    oc.add_argument("--duration", default="ONE_YEAR")
+    oc.add_argument("--eligibility", default="NEW,EXPIRED")
+    oc.add_argument("--one-time", type=int)
+    oc.add_argument("--expires")
+    oc.add_argument("--out")
+    oc.add_argument("--dry-run", action="store_true")
+    oc.set_defaults(fn=cmd_offer_codes)
 
     args = p.parse_args(argv)
     try:

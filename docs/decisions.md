@@ -163,3 +163,10 @@ Nick: "Yeah, you have my okay on all of that. Go for it."
 - **The sample sky's Pro call:** Booth and Find a Path work on the sample for everyone; the person's own library keeps the plans.
 - **The friend gift:** `DJFRIEND`, two weeks of Pro Monthly free (monetization.md).
 - **1.1 ships within three days** ("we're shipping 1.1 within the next three days"): docs/plans/1.1.md.
+
+## 2026-12-02, evening: the three calls Nick handed to the lead
+
+Nick: "Your call on all 3", then, on the nomination: "submit with the Mac, please."
+- **N8 stays.** Names and artists in lists take one line and end in "…" (nick-ledger.md N8). For 1.1, the four whole-names screens (Paste Notes and Read Screenshots review, the Song page's rows and Try Next, the transition header, Jot) go back to one line. They keep the one row order, Jot's relation line and the idea row fix. Cards and the Star Map keep whole names: they aren't rows. Why: it's Nick's own rule, written from his own note, and a wrapped list row is the first thing he'd stop on.
+- **The creator-year codes: yes.** An offer "Creator year" on Pro Yearly, free for a year, for new and expired subscribers, with one-time codes for creators, press and testers. The codes live outside the repo. Why: no cash cost, nobody pays yet, and a creator with the whole app makes better videos than one on Free.
+- **The 1.1 featuring nomination is submitted** (App Enhancements, Dec 26 to Jan 9, iPhone, iPad and Mac), from docs/marketing/app-store/featuring-1.1.json via `asc.py nomination`. The press kit link was left out because the page isn't live yet.

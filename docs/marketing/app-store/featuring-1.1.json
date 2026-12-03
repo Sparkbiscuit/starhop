@@ -1,0 +1,23 @@
+{
+  "name": "Starhop 1.1: share your transitions",
+  "type": "APP_ENHANCEMENTS",
+  "description": "Starhop 1.1 makes the DJ transition map something you can share. Starhop is made by a college student learning to DJ, who built it to remember which transitions worked.\n\nNew in 1.1: send a route or a set as a card, or as a link that opens in a friend's Starhop (or a web page that draws it, with nothing sent to a server). The pair card answers \"Will these two mix?\" as an image, with the reason. Read Screenshots turns a tracklist screenshot into songs. A sample sky lets anyone try the Star Map in seconds, and the week card sums up what you saved.\n\nAccessibility got real work: Star Map names grow with Larger Text, and VoiceOver, Voice Control and Larger Text cover the common tasks on iPhone and iPad.\n\nTimed for New Year's Eve, the biggest DJ night of the year, and a new semester for student DJs. Free to start, no account, no data collected, on iPhone, iPad and Mac.",
+  "publishStartDate": "2026-12-26T08:00:00Z",
+  "publishEndDate": "2027-01-09T08:00:00Z",
+  "deviceFamilies": [
+    "IPHONE",
+    "IPAD",
+    "MAC"
+  ],
+  "locales": [
+    "en-US"
+  ],
+  "supplementalMaterialsUris": [
+    "https://christoforakis.com/starhop/",
+    "https://youtube.com/shorts/AxGb9s2IyRY"
+  ],
+  "hasInAppEvents": false,
+  "launchInSelectMarketsFirst": false,
+  "preOrderEnabled": false,
+  "notes": "Starhop is a one-person project by a Middlebury College student learning to DJ. 1.1 should be live around Dec 4, 2026. The window is set for New Year's Eve prep and the start of the spring semester. Free to start, every Apple Music feature is free, and if Pro ends nothing is locked away. Accessibility: VoiceOver, Voice Control and Larger Text cover the common tasks on iPhone and iPad."
+}
