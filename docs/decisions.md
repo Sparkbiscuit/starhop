@@ -15,7 +15,7 @@ Newest last. Nick's own words in quotes where they set the rule. If a spec disag
 
   | Plan | Price |
   |---|---|
-  | Monthly | $4.99 |
+  | Monthly | $7.99 from Dec 5, 2026 ($4.99 before; see 2026-12-03, Monthly to $7.99) |
   | Yearly | $29.99, with a 14-day free trial |
   | Lifetime | $79.99 |
 
@@ -177,3 +177,11 @@ Nick: "Your call on all 3", then, on the nomination: "submit with the Mac, pleas
 - **1.1 is in App Review,** released automatically on approval (Nick: "submit it all under 1.1"). The version with build 1709 and the three custom pages in one submission; Monthly, Yearly, Lifetime and the retention message (their version 2s) in a second beside it.
 - **Submitted with one audit finding left for 1.2.** The full iPad suite failed ListenTests.testDenied on the audit's reading of Jot's "Recently Added" header. The header grows at every size; under it, at AX5 on a sideways iPad the results list gets no room. 1.0 has the same layout, so it isn't a 1.1 regression, and a fix needs a new build and the art director's gate. Why not hold 1.1 for it: it takes AX5, a sideways iPad and Jot together, and launch week starts Dec 7. It's the first 1.2 item (plans/1.1.md).
 - **Jot's fix ships as 1.1.1, a fast follow, and the Larger Text label waits for it** (the lead, later that night). The art director's frames showed the iPhone worse: at AX5 with the keyboard up, typing in Into hides the line you're typing in. The rule is in art-gaps.md. VoiceOver and Voice Control still publish once 1.1 is live; Larger Text, which can't be unpublished, waits until Jot works at large text.
+
+## 2026-12-03, afternoon: Monthly to $7.99
+
+- **Monthly is $7.99 from Dec 5; Yearly stays $29.99 and Lifetime $79.99.** It came from marketing's onboarding and pricing audit, and the lead agreed. Yearly then comes to about 69% off paying monthly, against 50% at $4.99, and the monthly median for apps like this is about $8. Nick: "Whatever you guys think on price, do it."
+- **In App Store Connect:** US $7.99, Apple's equalized price in the other 174 territories, all from Dec 5. That's the earliest day App Store Connect takes for an approved subscription: on Dec 3 it wanted Dec 5 or later. Existing subscribers keep their price (`asc.py subscription-price`, `preserveCurrentPrice`); there were none.
+- **DJFRIEND** becomes two weeks free, then $7.99 a month. The gift message in the app names no price.
+- **The site's three lines** (home, terms, press kit) say $7.99 from Dec 3. Until Dec 5, the store charges less than the site says.
+- **In the repo, 1.2's first branch:** `Starhop.storekit` (the local test config, which doesn't ship), the GiftOffer comment, and OnboardingTests' and PlansScreenTests' $4.99. The plans screen's "save 69%" for 1.2 assumes $7.99.

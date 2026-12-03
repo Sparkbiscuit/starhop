@@ -7,7 +7,7 @@ The research is in `docs/research/monetization.md` and `platform-facts.md` secti
 | Product | ID | Price | Notes |
 |---|---|---|---|
 | Subscription group, reference name "Starhop Pro" | assigned by App Store Connect when Nick creates it (the `.storekit` file's ID until then) | | `SubscriptionStoreView(groupID:)` takes that assigned ID |
-| Monthly | `com.christoforakis.starhop.pro.monthly` | $4.99 | No trial |
+| Monthly | `com.christoforakis.starhop.pro.monthly` | $7.99 from Dec 5, 2026 ($4.99 before) | No trial |
 | Yearly | `com.christoforakis.starhop.pro.yearly` | $29.99 | Introductory offer: 2 weeks free, new subscribers |
 | Lifetime (non-consumable) | `com.christoforakis.starhop.pro.lifetime` | $79.99 | |
 
@@ -73,7 +73,7 @@ Paywall copy never mentions Apple Music, SoundCloud or Spotify.
 - Pitch: "Two weeks free, then $14.99 for your first year."
 - **Live since 2026-12-01** (the lead, Nick's yes on the public code): offer "Student" on Pro Yearly, pay up front for the first year at $14.99 (equalized, about half the yearly price in every storefront), stacking with the introductory offer, for new and expired subscribers. Custom code `STUDENT`, 25,000 redemptions, no end date. Redeem link: `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=STUDENT`.
 
-**The friend gift** (Nick's yes, 2026-12-01; marketing's ask): offer "DJ friend gift" on Pro Monthly, free for the first 2 weeks, then $4.99 a month, for new and expired subscribers (Monthly has no introductory offer; Yearly's new subscribers already get two weeks free). Custom code `DJFRIEND`, 25,000 redemptions, no end date. Redeem link: `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=DJFRIEND`. In 1.1 the app offers it as a share ("Give a Friend Two Weeks of Pro"), so a send has a reason to install.
+**The friend gift** (Nick's yes, 2026-12-01; marketing's ask): offer "DJ friend gift" on Pro Monthly, free for the first 2 weeks, then the Monthly price ($7.99 from Dec 5, 2026; $4.99 before), for new and expired subscribers (Monthly has no introductory offer; Yearly's new subscribers already get two weeks free). Custom code `DJFRIEND`, 25,000 redemptions, no end date. Redeem link: `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=DJFRIEND`. In 1.1 the app offers it as a share ("Give a Friend Two Weeks of Pro"), so a send has a reason to install.
 
 **Clubs, schools and creators:** custom codes (for example `CLUBNAME`), up to 25,000 redemptions per batch. Redemptions are counted per code, which shows where people came from without tracking.
 

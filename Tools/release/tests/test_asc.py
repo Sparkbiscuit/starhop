@@ -869,3 +869,166 @@ class SubmitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PriceFake(FakeConnect):
+    """FakeConnect plus one subscription's prices, its US price points and their equalizations."""
+
+    MONTHLY = "com.christoforakis.starhop.pro.monthly"
+
+    def __init__(self, prices=None, equalized=None, refuse=(), lose=(), **kwargs):
+        super().__init__(**kwargs)
+        # territory -> [(start, point id, customer price)]
+        self.prices = {t: list(v) for t, v in (prices or {
+            "USA": [("", "usa-499", "4.99")],
+            "GBR": [("", "gbr-499", "4.99")],
+            "JPN": [("", "jpn-800", "800")]}).items()}
+        self.equalized = dict(equalized or {"GBR": ("gbr-799", "7.99"), "JPN": ("jpn-1300", "1300"),
+                                            "DEU": ("deu-899", "8.99")})
+        self.refuse, self.lose = set(refuse), set(lose)
+        self.points = {"usa-499": "4.99", "usa-799": "7.99", **{p: c for p, c in self.equalized.values()}}
+        for entries in self.prices.values():
+            for _, point, price in entries:
+                self.points.setdefault(point, price)
+
+    def get_all(self, path, query=None):
+        if path.endswith("/subscriptionGroups"):
+            self.requests.append(("GET", path, dict(query or {}), None))
+            return [{"id": "g1"}]
+        if path == "/v1/subscriptionGroups/g1/subscriptions":
+            self.requests.append(("GET", path, dict(query or {}), None))
+            return [{"id": "sub-m", "attributes": {"productId": self.MONTHLY}}]
+        if path == "/v1/subscriptions/sub-m/pricePoints":
+            self.requests.append(("GET", path, dict(query or {}), None))
+            assert query == {"filter[territory]": "USA"}, query
+            return [{"id": "usa-499", "attributes": {"customerPrice": "4.99"}},
+                    {"id": "usa-799", "attributes": {"customerPrice": "7.99"}}]
+        return super().get_all(path, query)
+
+    def call(self, method, path, body=None, query=None, retries=3):
+        if path == "/v1/subscriptions/sub-m/prices":
+            self.requests.append((method, path, dict(query or {}), body))
+            data, included = [], []
+            for t, entries in self.prices.items():
+                for n, (start, point, _) in enumerate(entries):
+                    data.append({"id": f"{t}-{n}", "attributes": {"startDate": start or None},
+                                 "relationships": {"territory": {"data": {"type": "territories", "id": t}},
+                                                   "subscriptionPricePoint": {"data": {
+                                                       "type": "subscriptionPricePoints", "id": point}}}})
+                    included.append({"type": "subscriptionPricePoints", "id": point,
+                                     "attributes": {"customerPrice": self.points[point]}})
+            return {"data": data, "included": included}
+        if path == "/v1/subscriptionPricePoints/usa-799/equalizations":
+            self.requests.append((method, path, dict(query or {}), body))
+            return {"data": [{"id": p, "attributes": {"customerPrice": c},
+                              "relationships": {"territory": {"data": {"type": "territories", "id": t}}}}
+                             for t, (p, c) in self.equalized.items()]}
+        if path == "/v1/subscriptionPrices" and method == "POST":
+            self.requests.append((method, path, dict(query or {}), body))
+            rels = body["data"]["relationships"]
+            t = rels["territory"]["data"]["id"]
+            if t in self.refuse:
+                raise asc.ApiError(409, [{"title": "refused", "detail": t}])
+            if t not in self.lose:
+                point = rels["subscriptionPricePoint"]["data"]["id"]
+                self.prices[t].append((body["data"]["attributes"]["startDate"], point, self.points[point]))
+            return {"data": {"id": f"new-{t}"}}
+        return super().call(method, path, body, query, retries)
+
+    def posted(self):
+        return [r[3]["data"]["relationships"]["territory"]["data"]["id"] for r in self.writes()]
+
+
+TODAY = asc.datetime.datetime.now(asc.datetime.timezone.utc).date().isoformat()
+START = (asc.datetime.date.fromisoformat(TODAY) + asc.datetime.timedelta(days=2)).isoformat()
+
+
+class PriceTests(unittest.TestCase):
+    setUp = AscTests.setUp
+    run_asc = AscTests.run_asc
+
+    def price(self, fake, *more):
+        return self.run_asc(fake, "subscription-price", "--product", PriceFake.MONTHLY, *more)
+
+    def test_without_a_price_it_shows_the_us_price_and_writes_nothing(self):
+        fake = PriceFake()
+        code, out = self.price(fake)
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual(out, f"{PriceFake.MONTHLY}: subscription sub-m, a price in 3 territories\n"
+                              "  USA now: $4.99\n")
+        self.assertEqual(fake.writes(), [])
+
+    def test_dry_run_prints_the_plan_and_writes_nothing(self):
+        fake = PriceFake()
+        code, out = self.price(fake, "--usd", "7.99", "--start", START, "--dry-run")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("3 territories to change", out)
+        self.assertIn("  GBR: 4.99 -> 7.99\n  JPN: 800 -> 1300\n  USA: 4.99 -> 7.99\n", out)
+        self.assertTrue(out.endswith("dry run: nothing changed\n"), out)
+        self.assertEqual(fake.writes(), [])
+
+    def test_sets_the_us_price_first_then_each_equalized_one_keeping_subscribers_and_reads_back(self):
+        fake = PriceFake()
+        code, out = self.price(fake, "--usd", "7.99", "--start", START)
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual(fake.posted(), ["USA", "GBR", "JPN"])   # DEU has no price today, so none is added
+        for _, _, _, body in fake.writes():
+            data = body["data"]
+            self.assertEqual(data["attributes"], {"preserveCurrentPrice": True, "startDate": START})
+            self.assertEqual(data["relationships"]["subscription"]["data"]["id"], "sub-m")
+        points = {r[3]["data"]["relationships"]["territory"]["data"]["id"]:
+                  r[3]["data"]["relationships"]["subscriptionPricePoint"]["data"]["id"] for r in fake.writes()}
+        self.assertEqual(points, {"USA": "usa-799", "GBR": "gbr-799", "JPN": "jpn-1300"})
+        self.assertTrue(out.endswith(f"done: every territory reads back at the new price; USA $7.99 from {START}\n"),
+                        out)
+
+    def test_a_territory_already_at_the_new_price_is_left_alone(self):
+        fake = PriceFake(prices={"USA": [("", "usa-499", "4.99"), (TODAY, "usa-799", "7.99")],
+                                 "GBR": [("", "gbr-499", "4.99")], "JPN": [("", "jpn-1300", "1300")]})
+        code, out = self.price(fake, "--usd", "7.99", "--start", START)
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual(fake.posted(), ["GBR"])
+        self.assertIn("1 territories to change", out)
+
+    def test_a_refused_us_price_stops_before_anything_else_is_sent(self):
+        fake = PriceFake(refuse={"USA"})
+        code, _ = self.price(fake, "--usd", "7.99", "--start", START)
+        self.assertEqual(code, 1)
+        self.assertIn("refused the US price", self.stderr)
+        self.assertEqual(fake.posted(), ["USA"])
+
+    def test_a_territory_with_no_equalized_price_stops_before_any_write(self):
+        fake = PriceFake(equalized={"GBR": ("gbr-799", "7.99")})
+        code, _ = self.price(fake, "--usd", "7.99", "--start", START)
+        self.assertEqual(code, 1)
+        self.assertIn("no equalized price for JPN; nothing changed", self.stderr)
+        self.assertEqual(fake.writes(), [])
+
+    def test_a_territory_that_does_not_read_back_is_named_and_the_run_fails(self):
+        fake = PriceFake(refuse={"JPN"}, lose={"GBR"})
+        code, out = self.price(fake, "--usd", "7.99", "--start", START)
+        self.assertEqual(code, 1)
+        self.assertIn("refused: JPN (409: refused: JPN)", out)
+        self.assertIn("2 territories don't read back at the new price: GBR, JPN; run it again", self.stderr)
+
+    def test_a_later_start_is_sent_and_read_back_as_scheduled(self):
+        fake = PriceFake()
+        code, out = self.price(fake, "--usd", "7.99", "--start", "2099-01-01")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual({r[3]["data"]["attributes"]["startDate"] for r in fake.writes()}, {"2099-01-01"})
+        self.assertIn("from 2099-01-01; existing subscribers keep theirs", out)
+        self.assertTrue(out.endswith("USA $7.99 from 2099-01-01\n"), out)
+
+    def test_a_new_price_needs_a_start_day(self):
+        fake = PriceFake()
+        code, _ = self.price(fake, "--usd", "7.99")
+        self.assertEqual(code, 1)
+        self.assertIn("--usd needs --start", self.stderr)
+        self.assertEqual(fake.writes(), [])
+
+    def test_a_price_with_no_point_stops(self):
+        fake = PriceFake()
+        code, _ = self.price(fake, "--usd", "6.49", "--start", START)
+        self.assertEqual(code, 1)
+        self.assertIn("no US price point at $6.49", self.stderr)
+        self.assertEqual(fake.writes(), [])

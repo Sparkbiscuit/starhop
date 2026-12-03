@@ -70,7 +70,8 @@ commands that take it prints the plan and changes nothing.
 The key ID and issuer ID come from ASC_KEY_ID and ASC_ISSUER_ID, or from
 ~/.appstoreconnect/lagoonair.env (the same team key as Lagoon Air). Tokens are made with
 `altool --generate-jwt` (the .p8 stays where it is) and are never printed. Nothing here touches
-external TestFlight groups, submits for review, or changes any price or availability.
+external TestFlight groups or changes availability. Only submit sends anything to App Review, and only
+subscription-price changes a price, each on Nick's yes.
 """
 
 import argparse
@@ -1444,6 +1445,137 @@ def cmd_offer_codes(args):
     print(f"batch {bid}: {len(rows)} lines (with any header) written to {args.out}, expiring {args.expires}")
 
 
+def get_all_with_included(path, query=None):
+    """get_all, plus every page's included resources by (type, id)."""
+    items, included, q = [], {}, dict(query or {})
+    q.setdefault("limit", 200)
+    page = call("GET", path, query=q)
+    while True:
+        items += page.get("data", [])
+        for inc in page.get("included", []):
+            included[(inc["type"], inc["id"])] = inc
+        nxt = page.get("links", {}).get("next")
+        if not nxt:
+            return items, included
+        page = call("GET", nxt[len(API):])
+
+
+def related_id(resource, name):
+    return ((resource.get("relationships") or {}).get(name, {}).get("data") or {}).get("id")
+
+
+def subscription_prices(sub_id):
+    """Each territory's prices on a subscription, oldest first: {territory: [{start, price, point}]}.
+    start is "" for a price with no start date (the first one)."""
+    prices, inc = get_all_with_included(f"/v1/subscriptions/{sub_id}/prices",
+                                        {"include": "subscriptionPricePoint,territory"})
+    by = {}
+    for p in prices:
+        point = related_id(p, "subscriptionPricePoint")
+        price = (inc.get(("subscriptionPricePoints", point)) or {}).get("attributes", {}).get("customerPrice")
+        by.setdefault(related_id(p, "territory"), []).append(
+            {"start": (p.get("attributes") or {}).get("startDate") or "", "price": price, "point": point})
+    for entries in by.values():
+        entries.sort(key=lambda e: e["start"])
+    return by
+
+
+def price_now(entries, today):
+    """The price in effect today, and the latest one scheduled after it (or None)."""
+    now = [e for e in entries if e["start"] <= today]
+    later = [e for e in entries if e["start"] > today]
+    return (now[-1] if now else None), (later[-1] if later else None)
+
+
+def same_price(a, b):
+    try:
+        return a is not None and b is not None and float(a) == float(b)
+    except ValueError:
+        return False
+
+
+PRICE_SAMPLES = ("USA", "CAN", "GBR", "DEU", "FRA", "JPN", "AUS", "IND", "BRA")
+
+
+def cmd_subscription_price(args):
+    """A subscription's price. With no --usd, shows it: the US price now and any scheduled change, and how
+    many territories have one. With --usd, sets that US price and Apple's equalized price in every other
+    territory the subscription has a price in, from --start; existing subscribers keep the price they
+    have (preserveCurrentPrice). Territories already at the new price, or with it scheduled, are left as
+    they are, so a second run finishes what a first one left. Then it reads every territory back."""
+    sub = find_subscription(args.product)
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    prices = subscription_prices(sub["id"])
+    now, later = price_now(prices.get("USA", []), today)
+    print(f"{args.product}: subscription {sub['id']}, a price in {len(prices)} territories")
+    print(f"  USA now: ${now['price'] if now else '?'}" +
+          (f"; ${later['price']} from {later['start']}" if later else ""))
+    if not args.usd:
+        return
+    if not args.start:
+        die("--usd needs --start: App Store Connect wants a day at least two days ahead (Dec 3 gave Dec 5)")
+    points = get_all(f"/v1/subscriptions/{sub['id']}/pricePoints", {"filter[territory]": "USA"})
+    point = next((p for p in points if same_price(p["attributes"].get("customerPrice"), args.usd)), None)
+    if point is None:
+        die(f"no US price point at ${args.usd}")
+    equal, inc = get_all_with_included(f"/v1/subscriptionPricePoints/{point['id']}/equalizations",
+                                       {"include": "territory"})
+    target = {"USA": (point["id"], point["attributes"]["customerPrice"])}
+    for e in equal:
+        target.setdefault(related_id(e, "territory"), (e["id"], e["attributes"].get("customerPrice")))
+    missing = sorted(t for t in prices if t not in target)
+    if missing:
+        die(f"no equalized price for {', '.join(missing)}; nothing changed")
+    plan = []
+    for t in sorted(prices):
+        now, later = price_now(prices[t], today)
+        latest = later or now
+        if latest and latest["point"] == target[t][0]:
+            continue
+        plan.append((t, now["price"] if now else None, target[t]))
+    print(f"set ${args.usd} in the US and its equalized price elsewhere: {len(plan)} territories to change, "
+          f"from {args.start}; existing subscribers keep theirs")
+    for t, old, (_, new) in plan:
+        if t in PRICE_SAMPLES:
+            print(f"  {t}: {old} -> {new}")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    start = args.start
+    plan.sort(key=lambda row: row[0] != "USA")   # the US first: if it's refused, nothing else is sent
+    failed = []
+    for t, _, (pid, _) in plan:
+        try:
+            call("POST", "/v1/subscriptionPrices", {"data": {
+                "type": "subscriptionPrices",
+                # An approved subscription's price needs a start date: with none, it's an initial price,
+                # which App Store Connect refuses (409, 2026-12-03).
+                "attributes": {"preserveCurrentPrice": True, "startDate": start},
+                "relationships": {
+                    "subscription": {"data": {"type": "subscriptions", "id": sub["id"]}},
+                    "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": pid}},
+                    "territory": {"data": {"type": "territories", "id": t}}}}})
+        except ApiError as err:
+            if t == "USA":
+                die(f"App Store Connect refused the US price ({err.status}: {err}); nothing changed")
+            failed.append(f"{t} ({err.status}: {err})")
+    after = subscription_prices(sub["id"])
+    wrong = []
+    for t in prices:
+        now, later = price_now(after.get(t, []), today)
+        latest = later or now
+        if not latest or latest["point"] != target[t][0]:
+            wrong.append(t)
+    if failed:
+        print("refused: " + "; ".join(failed))
+    if wrong:
+        die(f"{len(wrong)} territories don't read back at the new price: {', '.join(sorted(wrong))}; "
+            "run it again to finish")
+    now, later = price_now(after["USA"], today)
+    print(f"done: every territory reads back at the new price; USA ${(later or now)['price']}"
+          f"{' from ' + later['start'] if later else ''}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -1563,6 +1695,13 @@ def main(argv=None):
     oc.add_argument("--out")
     oc.add_argument("--dry-run", action="store_true")
     oc.set_defaults(fn=cmd_offer_codes)
+
+    sp = sub.add_parser("subscription-price")
+    sp.add_argument("--product", required=True)
+    sp.add_argument("--usd", help="the new US price, such as 7.99; equalized everywhere else")
+    sp.add_argument("--start", help="the day the new price starts, YYYY-MM-DD, at least two days ahead")
+    sp.add_argument("--dry-run", action="store_true")
+    sp.set_defaults(fn=cmd_subscription_price)
 
     args = p.parse_args(argv)
     try:
