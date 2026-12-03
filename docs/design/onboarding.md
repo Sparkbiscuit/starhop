@@ -236,3 +236,65 @@ Read Screenshots and Explore a Sample Sky made page 4's list six rows, which pus
 - At XXL and XXXL, where the room above the heading falls under 110 pt, the sky leaves page 4. That's better than a wheel squeezed under the clock.
 - The iPad keeps its 15% ease-out, since its words sit beside or under the sky, never over it.
 The 6.1-inch phone stands in at XL and XXL on the 17 Pro; the framing is measured from the heading, so that's a fair stand-in.
+
+## 1.2: page 4's question, and the plans' words after it (2026-12-03)
+
+Two of marketing's five audit changes (the other three are the plans screen's: [plans-screen.md](plans-screen.md), "1.2: the plans"). For the lead to build in 1.2.
+
+### Page 4 asks one question, and you can skip it
+
+Under page 4's line, before the rows: one question, which reorders the ways in. A beginner has nothing to jot, paste or import, and the sample sky (with Booth and Find a Path free on it) is the best first stop, yet today it's last.
+
+- **The question:** "Where are you with DJing?" in `.subheadline` ink2, then 8pt under it a segmented picker, the system's own (`Picker` with `.segmented`), the column's width: "Just starting" | "I play out". **Nothing is chosen when the page opens.** The DJ can ignore it and the rows keep today's order. It's a choice, not a step: no Continue, nothing waits on it, and Skip on pages 1 to 3 still lands here.
+- **Choosing** reorders the rows with `Motion.standard` (Reduce Motion: a crossfade); choosing again, or the other answer, reorders again. The picker keeps VoiceOver's focus.
+- **The orders** (page 4's rows are otherwise unchanged):
+
+| Answer | iPhone and iPad | Mac |
+|---|---|---|
+| None (skipped) | Jot, Apple Music, Paste Notes, Read Screenshots, Import a File, Explore a Sample Sky | Jot, Apple Music, Paste Notes, Read Screenshots, Import a File, djay, Explore a Sample Sky |
+| Just starting | Explore a Sample Sky, Apple Music, Jot, Paste Notes, Read Screenshots, Import a File | Explore a Sample Sky, Apple Music, Jot, Paste Notes, Read Screenshots, Import a File, djay |
+| I play out | Import a File, Paste Notes, Read Screenshots, Jot, Apple Music, Explore a Sample Sky | djay, Import a File, Paste Notes, Read Screenshots, Jot, Apple Music, Explore a Sample Sky |
+
+- **It's kept** on the device (`@AppStorage("onboarding.level")`, unset until chosen), so Show Welcome opens in the same order. It's used for this order and nothing else: the plans' words below follow what the DJ did, which says more than what they said.
+- **Room:** the question takes about 70pt. Page 4's sky already frames itself above the heading (Page 4 with six ways in), so the question sits below the line with the rows; in Stacked the rows scroll if they must, as now. At accessibility sizes the picker's two answers stack if they don't fit side by side (`ViewThatFits`), never cut.
+- **The template test:** one system segmented control, no new box, no fill. Page 4 still has no gold button.
+
+### The plans after onboarding name what the DJ just did
+
+Onboarding's plans screen (`.onboarding`) leads with the store's promise and then names what just happened, read from the library when the sheet opens. The gates keep their own headlines; `.bigImport` still wins over 20 transitions; Show Welcome still ends without the plans.
+
+**The headline is always** "Know what to play next." **The line under it, and the first of What Pro adds, follow the library:**
+
+| When the plans open | Line under the headline | First row |
+|---|---|---|
+| No songs (Not Now, or a way in cancelled) | Save the mixes that work, and every song shows where it can go next. | (the usual order) |
+| Songs, no transitions (a playlist, music files) | Your %lld songs are on the map. Save the mixes you play between them, and each one shows what can follow. | Booth |
+| One transition (a Jot) | Your first mix is on the map. Save the rest, and every song shows what can follow. | Unlimited |
+| 2 to 20 transitions (notes, screenshots, a file) | %lld mixes are on your map. Every song now shows what can follow. | Unlimited |
+| They opened Booth or Find a Path in the sample sky, then brought songs (Use My Songs) | Booth and Find a Path, which you tried on the sample, work on your own mixes with Pro. | Booth, or Paths if that's the one they opened |
+
+- The sample row wins over the others when it applies: `SampleSky` sets a flag (`onboarding.triedInSample`: booth or paths, the first one opened) when Booth or Find a Path opens on the sample, and the plans read it once.
+- The songs line counts the library's songs; the 1-song form of each count is in the catalog's plural variations ("Your song is on the map.", "One mix is on your map.").
+- Booth leads for a playlist because it already works on songs with no saved mixes: Could Work comes from key and BPM.
+
+### Strings (1.2)
+
+The art director's (Nick comments on TestFlight). The lead adds them to the catalog and to `Tools/strings/approved.txt` under "# Onboarding, 1.2, 2026-12-03 (docs/design/onboarding.md)". Counts take the catalog's plural variations.
+
+| Key | Text |
+|---|---|
+| `onboarding.level.prompt` | Where are you with DJing? |
+| `onboarding.level.starting` | Just starting |
+| `onboarding.level.playOut` | I play out |
+| `plans.headline.onboarding.know` | Know what to play next. |
+| `plans.line.onboarding.empty` | Save the mixes that work, and every song shows where it can go next. |
+| `plans.line.onboarding.songs` | Your %lld songs are on the map. Save the mixes you play between them, and each one shows what can follow. (one: Your song is on the map. Save the mixes you play from it, and it shows what can follow.) |
+| `plans.line.onboarding.firstMix` | Your first mix is on the map. Save the rest, and every song shows what can follow. |
+| `plans.line.onboarding.mixes` | %lld mixes are on your map. Every song now shows what can follow. |
+| `plans.line.onboarding.sample` | Booth and Find a Path, which you tried on the sample, work on your own mixes with Pro. |
+
+### Shots and tests
+
+- Page 4 on the phone, the iPad and the Mac: nothing chosen, Just starting, I play out; and the phone at AX3 with the answers stacked.
+- The plans after each row of the table above (`-StarhopPlans onboarding` with a library of 0 songs, 48 songs, 1 transition, 12 transitions, and after the sample with Booth opened).
+- `OnboardingTests`: page 4 opens with nothing chosen and today's order; Just starting puts Explore a Sample Sky first; skipping the question and picking a row works as now.
