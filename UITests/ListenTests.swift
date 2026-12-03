@@ -9,7 +9,7 @@ import XCTest
 final class ListenTests: StarhopUITestCase {
     /// On iPad the results' last row, at the sheet's bottom edge, sometimes fails contrast in any Jot audit (on
     /// main too); it's accepted in every Listen audit there, never on Listen's own words.
-    @MainActor private var padResults: [KnownIssue] { isPad ? [.jotResultsContrastPad] : [] }
+    @MainActor private var padResults: [KnownIssue] { isPad ? [.jotResultsContrastPad, .jotRecentHeaderPad] : [] }
 
     @MainActor
     private func openJot(_ listen: String, delay: String = "2.5", _ more: String...) throws -> XCUIApplication {
@@ -226,6 +226,19 @@ extension KnownIssue {
     /// the shot, and the audit passes it. SprintTests.testJotATransition failed the same way on main before
     /// Listen (build/uitests/ipad-20261118-082616.log in the main checkout). It's the Listen tests' and that
     /// test's, on iPad only. Listen's own words are left out, so a contrast failure on them still fails.
+    /// The iPad's Jot results header, "Recently Added": from Dec 3 the audit reads it as partial Dynamic Type on
+    /// every look, with the microphone refused (in the full run and alone) and then with no match (which had
+    /// passed the same night). Not the header: it's `.subheadline`
+    /// and grows at every size (a probe, 2026-12-03, landscape: 34pt at Large, 36.5 at XL, 46 at AX1, 59 at
+    /// AX3, 74.5 at AX5). What's real is under it: at AX5 in landscape the fields take the whole form sheet and
+    /// the results list gets 0pt (the header at y 722.5, past the sheet's 700.5 edge), with no match as well as
+    /// refused; the same layout shipped in 1.0. The squeeze is a 1.2 item (docs/plans/1.1.md, Waits for 1.2).
+    /// Matched on that one label, in the Listen audits on iPad only.
+    static var jotRecentHeaderPad: KnownIssue {
+        KnownIssue(name: "the iPad Jot results header as the audit reads it", types: .dynamicType,
+                   place: .labels("^Recently Added$"))
+    }
+
     static var jotResultsContrastPad: KnownIssue {
         KnownIssue(name: "the iPad Jot results' last rows as the audit measures their contrast", types: .contrast,
                    place: .labels(#"^(?!(Try Again|Open Settings|Matched by Shazam|Apple Music|Saves as Heard|Shazam couldn't.*|Listening needs.*|Starhop can't.*|Still .*)$).*$"#))

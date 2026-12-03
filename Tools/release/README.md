@@ -11,7 +11,7 @@ The App ID, the iCloud container and the app record exist (made 2026-11-15 at Ni
 3. After the first upload, add himself to the `Internal` group once: App Store Connect, Starhop, TestFlight, Internal Testing, `Internal`, add testers. The API refused this one step for Lagoon Air, so expect the same here.
 4. Install TestFlight on his iPhone, iPad and Mac.
 5. Approve the What to Test text in `whats-to-test.txt`. It's a draft.
-6. Say yes before a store build, external TestFlight or App Review. A store build (`--store`, below) is the only one of these the scripts can make, and only on his yes for that version. Nothing here submits for App Review or opens external testing.
+6. Say yes before a store build, external TestFlight or App Review. A store build (`--store`, below) is the only one of these the scripts can make, and only on his yes for that version. Only `asc.py submit` sends anything to App Review, and only on his yes for that version; nothing here opens external testing.
 
 If the app record is ever missing, `archive.sh` and `upload-testflight.sh` stop at the check and build nothing.
 
@@ -64,7 +64,13 @@ A freeze may come in as a screenshot and a comment only, with no crash log.
 
 ## App Store release settings
 
-`python3 -I Tools/release/asc.py release --platform ios` shows the editable version's build and release type. Use `--build N` to attach a valid build uploaded with `upload-testflight.sh --store`. Use `--release-type manual` or `--release-type after-approval` to set the release type. `--dry-run` shows the plan. App Review submission remains a separate step.
+`python3 -I Tools/release/asc.py release --platform ios` shows the editable version's build and release type. Use `--build N` to attach a valid build uploaded with `upload-testflight.sh --store`. Use `--release-type manual` or `--release-type after-approval` to set the release type. `--dry-run` shows the plan. Submitting is `submit`, below.
+
+## App Review submission
+
+`python3 -I Tools/release/asc.py submit --platform ios --pages --dry-run` lists what goes: the editable version with its build, and with `--pages` each custom product page's draft version. Without `--dry-run` it creates a review submission (or reuses a draft, or one Apple sent back), adds each item, reads the items back, sends it, and reads the state back. It refuses a version with no build, and refuses while another submission for that platform is with App Review. Run it only on Nick's yes for that version (1.1: "submit it all under 1.1", Dec 2).
+
+It doesn't send purchase changes yet. A purchase's new image or text, and the retention message, travel as `subscriptionVersions`, `inAppPurchaseVersions` and `retentionMessageVersions` in their own review items. For 1.1 (Dec 3) those four (Monthly, Yearly, Lifetime and the retention message, each version 2, DEVELOPER_REJECTED when 1.0.1 was pulled) went in a second iOS submission beside the version's. App Store Connect takes two submissions at once when the purchases are already approved.
 
 ## How it works
 
@@ -77,7 +83,7 @@ A freeze may come in as a screenshot and a comment only, with no crash log.
 - **App record:** no app ID is written down. The scripts and every `asc.py` command look the app up by bundle ID, and the scripts do it before any archive. Archiving with `-allowProvisioningUpdates` would register the bundle ID itself, and that's Nick's step.
 - **Signing:** the archive signs through the API key. The export signs through the Apple Account in Xcode first, then the key. The key has the App Manager role, and only Admin keys can use cloud-managed distribution certificates.
 - **Internal only, by default:** every export sets `testFlightInternalTestingOnly`, and `check-build.py` reads each export back for the `TFInternalTestingOnly` marker before anything is validated. App Store Connect won't attach such a build to an App Store version: its Add Build dialog greys it out.
-- **Store builds (`--store`):** added 2026-11-29 at Nick's yes, for the 1.0 App Store build. `Tools/release/upload-testflight.sh --store` exports with `testFlightInternalTestingOnly` set to false, and `check-build.py export --store` reads each export back for the opposite: no marker in the app, and the option there and explicitly false (an .ipa and a .pkg alike). It refuses `--skip-verify`, `--allow-dirty` and `--allow-branch`, so a store build is always a verified, clean commit on origin/main. The build still joins the `Internal` group with its What to Test, so Nick can install the exact build he submits. A session runs `--store` only on Nick's yes for that version. Attaching the build to the version in App Store Connect is setup; submitting it for App Review is Nick's separate yes, and nothing here does it.
+- **Store builds (`--store`):** added 2026-11-29 at Nick's yes, for the 1.0 App Store build. `Tools/release/upload-testflight.sh --store` exports with `testFlightInternalTestingOnly` set to false, and `check-build.py export --store` reads each export back for the opposite: no marker in the app, and the option there and explicitly false (an .ipa and a .pkg alike). It refuses `--skip-verify`, `--allow-dirty` and `--allow-branch`, so a store build is always a verified, clean commit on origin/main. The build still joins the `Internal` group with its What to Test, so Nick can install the exact build he submits. A session runs `--store` only on Nick's yes for that version. Attaching the build to the version in App Store Connect is setup; submitting it for App Review is Nick's separate yes, and `asc.py submit` does it only then.
 - **Guards:** the upload refuses uncommitted changes (as above, so a new file under `App/` counts) or a commit that isn't on origin/main. `--allow-dirty` and `--allow-branch` override them; `--validate-only` and `--dry-run` skip them. `--validate-only` still stops when something changes during the run; `--dry-run` checks nothing.
 - **After the upload:** the script waits for processing, makes sure `Internal` exists (internal, every build, no public link) with Nick on it, and sets What to Test. If that fails for one platform, the next one still uploads, and the script exits 1 at the end naming what needs a look.
 - **The key:** `~/.appstoreconnect/lagoonair.env` and its .p8, the same team key as Lagoon Air. Only these scripts read it, and they never print it.
