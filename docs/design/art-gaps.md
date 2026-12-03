@@ -98,6 +98,33 @@ The amendment to claim 3: **when the fields can't show whole beside the results'
 - **Large**, which must stay identical.
 - **The tests** add two checks: no fields element's frame reaches above the fields' top edge, and Open Settings is hittable in the refused frames.
 
+### The second gate, 2026-12-03 (the builder's ba7ea56f): passes
+
+The re-shoot is in the same place, with last round's frames in build/gate/prev-09b5ae27 and the 1.1 twins in 1.1/. Each frame was checked beside both.
+
+- **Fix 1 holds.** No frame shows any part of the fields under the title bar or at their clip edge. Where the fields can't show whole, the window is the active field's block alone, with its label the top line. That covers every AX5 frame on both devices and in both orientations, and Into at AX3 on both. Where both fields fit, as on the sideways iPad at AX3, they show whole, as before. Into's window has about 12 pt more air above its label than From's, because the space between the fields belongs to Into's block. That's air, not a fragment, so it stays.
+- **Fix 2 holds.** The refusal's note and Open Settings are in the block on both devices.
+- **Large is unchanged.** The phone's three frames are pixel-identical. On the iPad, the sheet is identical in all seven but for the cursor. Outside the sheet, the system keyboard bar differs, and in two of the 1.1 twins the Library's search field was caught mid-animation.
+- **The builder's two new departures are accepted.**
+  1. The scroll sits half a point below the bar instead of being clipped, because a clip made ListenTests' audits fail on clippings they couldn't name.
+  2. The fields scroll again once a focus change lands, because on the sideways iPad at AX3 a layout change mid-scroll had left the block 2.5 pt off.
+
+**The three frames the lead flagged are the block winning, as claim 1 says.**
+1. **`phone-ax5-denied`.** The block takes 371 of the 407 pt above the keyboard. The results' 34 pt is only the header's top padding, so Recently Added sits under the keyboard's glass. That goes further than the first gate expected ("little more than their header"), but the note says why Listen failed and Open Settings fixes it. Typing clears the note and brings the results back. The 34 pt is blank, not a fragment. Passes.
+2. **`ipad11-land-ax5-denied`.** The block takes 320 pt. The results show Recently Added and Afterparty Rules' title and artist, and its key and BPM line is cut at the sheet's bottom. That's the list's own scrolling edge, as at Large. "The first result whole" holds only where the block leaves room for it. Passes.
+3. **`phone-ax5-open`.** Joni Kessler's baseline is 0.7 pt above the keyboard's suggestion strip. That meets the ruling by a hair, and JotAccessibilitySizeTests now holds it there. Passes.
+
+**The pass condition, amended.** Where the active field's block, footnote included, leaves less room than the floor, the results get what's left, even if that's nothing above the keyboard. Everywhere else, the condition in the Gate list above holds.
+
+**Tests, from the builder's run.**
+- JotAccessibilitySizeTests passes 4 of 4 and ListenTests 8 of 8, on both devices. That includes the first gate's checks, a bottom-edge check and the phone-AX5 ruling, in place of the expected failure.
+- `jotRecentHeaderPad` is gone from ListenTests.
+- Verify passed in the default mode at ba7ea56f.
+
+**Still waived:** the sideways iPad with the on-screen keyboard, which goes on the device walk, and the indicator flash.
+
+Ready to merge for 1.1.1.
+
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
 - **2, the Mac sidebar under the night: passes.** Built at 2681525a (the sidebar on `nightNavy`); the Mac audit shows one night across the window (shots/audit-map/mac-sky-links, 2026-11-28). The iPad keeps `surface1` under its glass, as desk 2026-11-17-whole-app item 10 settled.
