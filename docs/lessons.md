@@ -10,6 +10,10 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 
 ## Inbox
 
+2026-12-03 | Add from Apple Music's new done page failed the audit's Dynamic Type check on both its buttons ("partially unsupported"): a `ViewThatFits` that swapped an HStack for a VStack at large sizes is the same swap as onboarding's `stackedAccessible` (12-02 below), broken a second time (1.1.1 funnel) | Change a layout with text size through one `Layout` over the same views (`DoneAndGoldLayout`, `AnyLayout`), never `ViewThatFits` or an if/else between stacks | anyone laying out buttons that stack at accessibility sizes | test (FunnelTests' audits of the done pages)
+
+2026-12-03 | FunnelTests waited for a set page's `set.add.row` and timed out on every set longer than the screen: the page is a List, and a row below the fold isn't in the tree (1.1.1 funnel) | Know a page by its bar (`app.navigationBars[name]`), not by a row that may be off screen | anyone writing UI checks on lists | words
+
 2026-12-03 | The main checkout's Tools/storeshots/demo library is from Nov 29 ("Gold on Your Collar"); make_demo.py at HEAD, rc-11 and ad-m3 have Dec 2's ("Gold Collar"). The Jot gate's first frames came out on the stale one, its Recently Added and Into rows a line taller at AX5, until the worktree got its own copy (1.1.1 Jot) | A worktree that shoots gate frames on the demo library makes its own (make_demo.py and make_covers.swift, or a copy from the candidate's worktree): tests look for it up the tree and fall back to the main checkout's | anyone shooting on the demo library | words
 
 2026-12-03 | On starhop-phone (iOS 26.5) XCUITest's keyboard frame starts at y 583, under the QuickType strip (a scroll view, y 539, 44pt) that's part of the keyboard on screen; the app's room ends at 539. A check against the keyboard's own frame passed a Jot result the strip covered (1.1.1 Jot) | When checking what shows above the iPhone keyboard, count the strip: the full-width scroll view whose bottom meets the keyboard's top (JotAccessibilitySizeTests `frames`) | anyone writing UI checks against the keyboard | test (JotAccessibilitySizeTests)
