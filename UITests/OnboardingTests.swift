@@ -89,8 +89,6 @@ final class OnboardingTests: StarhopUITestCase {
 
         openSet.tap()
         waitFor(setPage, "the set's page after Open Set", settle: 0)
-        // The payoff, for the gate: the set's page, a moment before the plans come up over it (1.2 s).
-        attachShot("onboarding-set-page" + suffix, settle: 0)
         let continueFree = byID(app, "plans.continueFree")
         waitFor(continueFree, "the plans screen's Continue Free, over the set's page", settle: 2)
         XCTAssertEqual(byID(app, "plans.title").label, "Starhop Pro", "the onboarding headline")
@@ -101,6 +99,8 @@ final class OnboardingTests: StarhopUITestCase {
         continueFree.tap()
         XCTAssertTrue(continueFree.waitForNonExistence(timeout: 5), "Continue Free closes the plans screen")
         waitFor(setPage, "the set's page after Continue Free", settle: 0.5)
+        // The payoff the plans followed, for the gate (under the plans it can't be shot: they come 1.2 s after it).
+        attachShot("onboarding-set-page" + suffix, settle: 0.5)
         pause(2.5)
         XCTAssertFalse(byID(app, "plans").exists, "the plans screen comes once")
     }
