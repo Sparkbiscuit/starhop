@@ -79,10 +79,26 @@ final class LibraryActions {
                 transition.status = .tested
             }
         }
+        if rating > 0 { judged(transitionID) }
     }
 
     func setStatus(_ status: TransitionStatus, for transitionID: String) {
         editTransition(transitionID) { $0.status = status }
+        if PairVerdicts.isVerdict(status: status, rating: 0) { judged(transitionID) }
+    }
+
+    /// A pair just got a verdict: the rating prompt hears of it, for a set that may now be finished (`ReviewPrompt`).
+    private func judged(_ transitionID: String) {
+        guard let transition = library.transition(transitionID) else { return }
+        judged(transition)
+    }
+
+    /// A mashup joins its songs either way round, so a set may hold them in either order.
+    private func judged(_ transition: Transition) {
+        ReviewPrompt.shared.pairJudged(from: transition.from, to: transition.to, in: library)
+        if transition.kind == .mashup {
+            ReviewPrompt.shared.pairJudged(from: transition.to, to: transition.from, in: library)
+        }
     }
 
     /// The key a song is played in for this transition (nil: its own key). `into` picks the To song's.
@@ -287,7 +303,7 @@ final class LibraryActions {
             undoManager?.endUndoGrouping()
             undoManager?.setActionName(String(localized: .undoJot))
         }
-        return attempt("jot a transition") { editor in
+        let saved: Transition? = attempt("jot a transition") { editor in
             var landed: [String: String] = [:]
             let newSongs = [from, to].compactMap(\.newSong)
             if !newSongs.isEmpty {
@@ -305,6 +321,9 @@ final class LibraryActions {
             register(saved.undo, named: .undoJot)
             return saved.transition
         }
+        // A jot that says how the pair went is a verdict, as a rating in the editor is.
+        if let saved, PairVerdicts.isJudged(saved) { judged(saved) }
+        return saved
     }
 
     /// Adds songs to the library (from Apple Music in the Library's search), merging any that match a song

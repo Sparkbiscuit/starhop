@@ -115,7 +115,8 @@ struct AppleMusicPlaylistExport: ViewModifier {
     @State private var outcome: Outcome?
 
     enum Outcome: Hashable {
-        case saved(name: String, leftOut: Bool)
+        /// Saved as `name`; `songs` is the set's length, `leftOut` whether the catalog lacked some of them.
+        case saved(name: String, songs: Int, leftOut: Bool)
         case failed(AppleMusic.PlaylistSaveFailure)
     }
 
@@ -133,6 +134,11 @@ struct AppleMusicPlaylistExport: ViewModifier {
                 guard let set = request else { return }
                 outcome = await save(set)
                 request = nil
+            }
+            // A set of eight or more saved is a moment for the rating prompt, once its alert has gone, so the
+            // system's rating sheet never comes up over it (ReviewPrompt, 1.1.1).
+            .onChange(of: outcome) { old, new in
+                if new == nil, case let .saved(_, songs, _)? = old { ReviewPrompt.shared.setSaved(songs: songs) }
             }
             .alert(
                 Text(outcome.map(Self.title) ?? .playlistExportDoneTitle),
@@ -162,7 +168,7 @@ struct AppleMusicPlaylistExport: ViewModifier {
         }
         switch result {
         case let .success(count)?:
-            return .saved(name: set.name, leftOut: count < set.rows.count)
+            return .saved(name: set.name, songs: set.rows.count, leftOut: count < set.rows.count)
         case let .failure(reason)?:
             return .failed(reason)
         case nil:
@@ -180,7 +186,7 @@ struct AppleMusicPlaylistExport: ViewModifier {
 
     private static func message(_ outcome: Outcome) -> LocalizedStringResource {
         switch outcome {
-        case let .saved(name, leftOut): leftOut ? .playlistExportDoneMessageSome(name) : .playlistExportDoneMessage(name)
+        case let .saved(name, _, leftOut): leftOut ? .playlistExportDoneMessageSome(name) : .playlistExportDoneMessage(name)
         case .failed(.needsAccess): .playlistExportFailedAccess
         case .failed(.librarySyncOff): .playlistExportFailedSync
         case .failed(.failed): .playlistExportFailedMessage

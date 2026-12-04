@@ -11,12 +11,19 @@ import SwiftUI
 /// - `nightEnded(transitionsPlayed:)`, from Booth's End Night: the night played at least three transitions;
 /// - `transitionSaved()`, from `ReviewPromptHost` seeing the library's transition count go up by one (a
 ///   Jot, the editor, a Booth save, a Listen: every way in, with no call from the screens): the library holds
-///   at least ten. An import or the library opening adds many at once and doesn't count.
+///   at least three. An import or the library opening adds many at once and doesn't count.
+/// - `pairJudged(from:to:in:)`, from `LibraryActions` whenever a rating, a status or a jot gives a pair a verdict
+///   (the editor's star and status, the Mac's Rating and Status menus, Booth's Save New Transitions, Jot): when
+///   the host asks, the pair finishes a set of at least eight songs, every pair in it with a verdict (1.1.1);
+/// - `setSaved(songs:)`, from the set page's Save to Apple Music, once its Saved alert is closed: a set of at
+///   least eight songs (1.1.1);
+/// - `tryNextOpened(on:)`, from the Song page's Try Next coming into view: Try Next has now been opened on three
+///   different songs, kept in the record so they count across launches (1.1.1).
 ///
 /// A moment doesn't ask at once. It waits a couple of seconds so the screen that made it can finish (Booth
-/// closing, a sheet going away), then `ReviewPromptHost` asks if the moment still stands: this window is in
+/// closing, a sheet going away), then `ReviewPromptHost` asks if any moment waiting still stands: this window is in
 /// front, Booth isn't up, and nothing holds the prompt (`hold(_:)`). A moment nobody could ask after within
-/// two minutes is dropped, not saved for later.
+/// two minutes is dropped, not saved for later. None comes from the sample sky: it isn't the person's library.
 ///
 /// **Holds.** The first-run flow and anything where money changes hands call `hold(.onboarding)` or
 /// `hold(.purchase)` while they're on screen and `release` when they go, or use the `holdsReviewPrompt(_:)`
@@ -32,11 +39,21 @@ final class ReviewPrompt {
     enum Moment: Hashable {
         case nightEnded(transitionsPlayed: Int)
         case transitionSaved
+        /// A pair got a verdict. Whether it finished a set is read when the host asks, once the write has landed.
+        case pairJudged(from: String, to: String)
+        /// A set of this many songs was saved to Apple Music.
+        case setSaved(songs: Int)
+        /// Try Next was opened, with the record holding enough songs.
+        case tryNextOpened
     }
 
-    /// The moment waiting, and when it came.
-    private(set) var pending: Moment?
+    /// The moments waiting, oldest first and once each, and when the last came. Any one of them that stands is
+    /// enough: a rated jot is both a save and a verdict, and the library's count may meet one where the set
+    /// doesn't meet the other.
+    private(set) var pending: [Moment] = []
     @ObservationIgnored private var pendingAt: Date?
+    /// The library a judged pair is in: the person's, which the host's own may not be while the sample sky is up.
+    @ObservationIgnored private weak var judgedIn: LibraryModel?
     /// Counts every moment, so the host starts its wait again for a new one.
     private(set) var signal = 0
     /// What holds the prompt back, and how many things hold it.
@@ -115,34 +132,66 @@ final class ReviewPrompt {
         put(.transitionSaved, at: date)
     }
 
+    /// A pair in `library` was given a verdict (`PairVerdicts`): rated, or marked Tested or Played. Whether that
+    /// finished a set is read when the host asks, once the write has landed. Never the sample sky's library.
+    func pairJudged(from: String, to: String, in library: LibraryModel, at date: Date = Date()) {
+        guard !library.isSample else { return }
+        judgedIn = library
+        put(.pairJudged(from: from, to: to), at: date)
+    }
+
+    /// A set of `songs` songs was saved to Apple Music as a playlist.
+    func setSaved(songs: Int, at date: Date = Date()) {
+        guard policy.qualifies(.setFinished(songs: songs)) else { return }
+        put(.setSaved(songs: songs), at: date)
+    }
+
+    /// Try Next came into view on `songID`'s page: the record keeps the song, and once it holds enough different
+    /// ones, the opening is a moment.
+    func tryNextOpened(on songID: String, at date: Date = Date()) {
+        guard isEnabled else { return }
+        update(policy.openedTryNext(record, on: songID))
+        guard policy.qualifies(.tryNextOpened(songs: record.tryNextSongs.count)) else { return }
+        put(.tryNextOpened, at: date)
+    }
+
     private func put(_ moment: Moment, at date: Date) {
         guard isEnabled else { return }
-        // A night that qualified stays waiting: a save in the seconds after it (a Jot from the end sheet's
-        // Save New Transitions) mustn't replace it with a moment the library's count may not meet.
-        if case .nightEnded? = pending, moment == .transitionSaved { return }
-        pending = moment
+        if !pending.contains(moment) { pending.append(moment) }
         pendingAt = date
         signal += 1
     }
 
-    /// Takes the moment, if it still stands: not stale, nothing holds the prompt, and the policy agrees
-    /// (`libraryTransitions` is the library's count now). When it does, the request is counted as made, and the
-    /// caller makes it. A moment that has gone stale is dropped; one held back stays for a later try.
-    func take(libraryTransitions: Int, at date: Date = Date()) -> Bool {
-        guard let moment = pending, let pendingAt else { return false }
+    /// What the host knows when it asks: the library's transitions now, and the biggest set a judged pair has
+    /// finished in a library (nil when it finished none).
+    struct Context {
+        var libraryTransitions: Int
+        var finishedSetSongs: (_ from: String, _ to: String, _ library: LibraryModel) -> Int?
+    }
+
+    /// Takes the moments waiting, if one of them still stands: not stale, nothing holds the prompt, and the policy
+    /// agrees. When it does, the request is counted as made, and the caller makes it. Moments gone stale are
+    /// dropped; ones held back stay for a later try.
+    func take(_ context: Context, at date: Date = Date()) -> Bool {
+        guard !pending.isEmpty, let pendingAt else { return false }
         guard date.timeIntervalSince(pendingAt) < Self.staleAfter else {
             clear()
             return false
         }
-        let policyMoment: ReviewMoment = switch moment {
-        case let .nightEnded(played): .boothNightEnded(transitionsPlayed: played)
-        case .transitionSaved: .transitionSaved(total: libraryTransitions)
-        }
         let blockers = Set(holds.filter { $0.value > 0 }.keys)
         guard blockers.isEmpty else { return false }
-        let ask = policy.shouldAsk(
-            at: policyMoment, record: record, appVersion: Self.appVersion, now: date, blockers: blockers
-        )
+        let moments: [ReviewMoment] = pending.compactMap { moment in
+            switch moment {
+            case let .nightEnded(played): .boothNightEnded(transitionsPlayed: played)
+            case .transitionSaved: .transitionSaved(total: context.libraryTransitions)
+            case let .pairJudged(from, to): judgedIn.flatMap { context.finishedSetSongs(from, to, $0) }.map { .setFinished(songs: $0) }
+            case let .setSaved(songs): .setFinished(songs: songs)
+            case .tryNextOpened: .tryNextOpened(songs: record.tryNextSongs.count)
+            }
+        }
+        let ask = moments.contains { moment in
+            policy.shouldAsk(at: moment, record: record, appVersion: Self.appVersion, now: date, blockers: blockers)
+        }
         clear()
         guard ask else { return false }
         update(policy.asked(record, appVersion: Self.appVersion, at: date))
@@ -150,7 +199,7 @@ final class ReviewPrompt {
     }
 
     private func clear() {
-        pending = nil
+        pending = []
         pendingAt = nil
     }
 
@@ -210,13 +259,28 @@ struct ReviewPromptHost: ViewModifier {
             .task(id: Wait(
                 signal: prompt.signal, phase: scenePhase, boothUp: app.isBoothPresented, held: !prompt.holds.isEmpty
             )) {
-                guard prompt.pending != nil, scenePhase == .active, !app.isBoothPresented else { return }
+                guard !prompt.pending.isEmpty, scenePhase == .active, !app.isBoothPresented else { return }
                 try? await Task.sleep(for: ReviewPrompt.settle)
                 guard !Task.isCancelled, scenePhase == .active, !app.isBoothPresented else { return }
-                if prompt.take(libraryTransitions: library.transitions.count) {
+                let context = ReviewPrompt.Context(libraryTransitions: library.transitions.count) { from, to, judgedIn in
+                    Self.finishedSetSongs(from: from, to: to, in: judgedIn)
+                }
+                if prompt.take(context) {
                     requestReview()
                 }
             }
+    }
+
+    /// The biggest set in `library` that has `from` then `to` side by side with a verdict on every pair, read as the
+    /// set's page reads it: the songs still in the library, and each pair's transition, else its mashup.
+    static func finishedSetSongs(from: String, to: String, in library: LibraryModel) -> Int? {
+        PairVerdicts.finishedSetSongs(
+            holding: from, to, in: library.setlists, isLive: { library.song($0) != nil },
+            saved: { from, to in
+                let edges = library.graph.outEdges(from).filter { $0.to == to }
+                return (edges.first { $0.transition.kind == .transition } ?? edges.first)?.transition
+            }
+        )
     }
 }
 
