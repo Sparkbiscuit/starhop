@@ -1032,3 +1032,91 @@ class PriceTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("no US price point at $6.49", self.stderr)
         self.assertEqual(fake.writes(), [])
+
+
+class AccessibilityFake(FakeConnect):
+    """FakeConnect plus the app's accessibility declarations."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        base = {"supportsVoiceover": False, "supportsVoiceControl": False, "supportsDarkInterface": True}
+        self.decls = [{"id": "ax-phone", "attributes": {**base, "deviceFamily": "IPHONE", "state": "PUBLISHED"}},
+                      {"id": "ax-pad", "attributes": {**base, "deviceFamily": "IPAD", "state": "PUBLISHED"}},
+                      {"id": "ax-mac", "attributes": {**base, "deviceFamily": "MAC", "state": "DRAFT"}}]
+
+    def call(self, method, path, body=None, query=None, retries=3):
+        if path.startswith("/v1/apps/") and path.endswith("/accessibilityDeclarations"):
+            self.requests.append((method, path, dict(query or {}), body))
+            return {"data": self.decls}
+        if path == "/v1/accessibilityDeclarations" and method == "POST":
+            self.requests.append((method, path, dict(query or {}), body))
+            made = {"id": f"ax-new-{len(self.decls)}", "attributes": {**body["data"]["attributes"], "state": "DRAFT"}}
+            self.decls.append(made)
+            return {"data": made}
+        if path.startswith("/v1/accessibilityDeclarations/"):
+            self.requests.append((method, path, dict(query or {}), body))
+            d = next(d for d in self.decls if d["id"] == path.split("/")[3])
+            if d["attributes"]["state"] != "DRAFT":
+                raise asc.ApiError(409, [{"title": "state", "detail": "only a DRAFT can be modified"}])
+            attrs = dict(body["data"]["attributes"])
+            if attrs.pop("publish", False):
+                for other in self.decls:
+                    if (other["attributes"]["deviceFamily"] == d["attributes"]["deviceFamily"]
+                            and other["attributes"]["state"] == "PUBLISHED"):
+                        other["attributes"]["state"] = "REPLACED"
+                attrs["state"] = "PUBLISHED"
+            d["attributes"].update(attrs)
+            return {"data": d}
+        return super().call(method, path, body, query, retries)
+
+
+class AccessibilityTests(unittest.TestCase):
+    setUp = AscTests.setUp
+    run_asc = AscTests.run_asc
+
+    def test_lists_each_device_and_writes_nothing(self):
+        fake = AccessibilityFake()
+        code, out = self.run_asc(fake, "accessibility")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual(out, "IPHONE: PUBLISHED, darkinterface\nIPAD: PUBLISHED, darkinterface\n"
+                              "MAC: DRAFT, darkinterface\n")
+        self.assertEqual(fake.writes(), [])
+
+    def test_dry_run_plans_only_the_devices_named(self):
+        fake = AccessibilityFake()
+        code, out = self.run_asc(fake, "accessibility", "--declare", "voiceover,voicecontrol",
+                                 "--device", "iphone,ipad", "--dry-run")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertIn("declare voiceover, voicecontrol on IPHONE in a new draft, then publish", out)
+        self.assertNotIn("on MAC", out)
+        self.assertEqual(fake.writes(), [])
+
+    def test_declares_the_missing_features_publishes_and_reads_back(self):
+        fake = AccessibilityFake()
+        code, out = self.run_asc(fake, "accessibility", "--declare", "voiceover,voicecontrol",
+                                 "--device", "iphone,ipad")
+        self.assertEqual(code, 0, self.stderr)
+        writes = fake.writes()
+        self.assertEqual([(w[0], w[1]) for w in writes], [
+            ("POST", "/v1/accessibilityDeclarations"), ("PATCH", "/v1/accessibilityDeclarations/ax-new-3"),
+            ("POST", "/v1/accessibilityDeclarations"), ("PATCH", "/v1/accessibilityDeclarations/ax-new-4")])
+        self.assertEqual(writes[0][3]["data"]["attributes"],
+                         {"deviceFamily": "IPHONE", "supportsVoiceover": True, "supportsVoiceControl": True,
+                          "supportsDarkInterface": True})
+        self.assertEqual(writes[1][3]["data"]["attributes"], {"publish": True})
+        self.assertEqual(fake.decls[2]["attributes"]["supportsVoiceover"], False)   # the Mac's draft is untouched
+        self.assertTrue(out.endswith("done: published\n"), out)
+
+    def test_a_family_with_a_draft_has_the_draft_changed_and_published(self):
+        fake = AccessibilityFake()
+        code, out = self.run_asc(fake, "accessibility", "--declare", "voiceover", "--device", "mac")
+        self.assertEqual(code, 0, self.stderr)
+        self.assertEqual([(w[0], w[1]) for w in fake.writes()], [("PATCH", "/v1/accessibilityDeclarations/ax-mac")])
+        self.assertEqual(fake.decls[2]["attributes"]["state"], "PUBLISHED")
+
+    def test_an_unknown_feature_stops_before_any_write(self):
+        fake = AccessibilityFake()
+        code, _ = self.run_asc(fake, "accessibility", "--declare", "telepathy", "--device", "iphone")
+        self.assertEqual(code, 1)
+        self.assertIn("unknown name", self.stderr)
+        self.assertEqual(fake.writes(), [])
