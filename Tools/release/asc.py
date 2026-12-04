@@ -1373,7 +1373,7 @@ def show_offers(sub_id):
         at = o["attributes"]
         print(f"offer {o['id']}: {at.get('name')} ({at.get('offerMode')}, {at.get('duration')} x "
               f"{at.get('numberOfPeriods')}, {'/'.join(at.get('customerEligibilities') or [])}, "
-              f"{'active' if at.get('active') else 'inactive'})")
+              f"intro offer: {at.get('offerEligibility')}, {'active' if at.get('active') else 'inactive'})")
     return offers
 
 
