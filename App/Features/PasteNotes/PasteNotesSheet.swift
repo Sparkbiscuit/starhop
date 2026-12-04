@@ -39,6 +39,7 @@ struct PasteNotesSheet: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(AppModel.self) private var app
     @Environment(\.proGate) private var proGate
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model = PasteNotesModel()
     /// The pages pushed over the text, last on top.
     @State private var pages: [Page] = []
@@ -495,9 +496,11 @@ struct PasteNotesSheet: View {
         }
     }
 
+    /// Something to write: new songs, transitions or ideas, or, with Make a set on, a set of songs the library
+    /// already has (a list of them is nothing new on its own, but its set is).
     private var canImport: Bool {
         guard !model.isMatching, model.result == nil, let plan = model.plan() else { return false }
-        return !plan.isEmpty
+        return !plan.isEmpty || (model.makesSet && !plan.songOrder.isEmpty)
     }
 
     /// "Make a set from these songs", asked of the free plan as New Set asks it: turned on with the free plan's one
@@ -587,41 +590,58 @@ struct PasteNotesSheet: View {
         .background(Color.nightNavy)
     }
 
-    /// Done, and the gold way on: Open Set when the import made a set (1.1.1), else Show in Star Map.
+    /// Done, and the gold way on: Open Set when the import made a set (1.1.1), else Show in Star Map. Beside the gold
+    /// one Done is the plain glass in `ink1`, so only the gold one reads as the way on, and at accessibility sizes the
+    /// gold one goes over it (`DoneAndGoldLayout`); alone, Done keeps the sheet's gold words, full width.
+    @ViewBuilder
     private var summaryButtons: some View {
         let setID = model.result?.setID
-        let hasGold = setID != nil || model.result?.showSongID != nil
-        return HStack(spacing: 12) {
-            Button { onDone() } label: {
-                // Its own width beside the gold one, so that keeps to one line; full width alone.
-                Text(.actionDone)
-                    .font(.body.weight(.semibold))
-                    #if os(iOS)
-                    .frame(maxWidth: hasGold ? nil : .infinity)
-                    .padding(.horizontal, hasGold ? 10 : 0)
-                    #endif
-            }
-            .buttonStyle(.glass)
-            .keyboardShortcut(hasGold ? .cancelAction : .defaultAction)
-            .controlSize(.large)
-            .accessibilityIdentifier("pasteNotes.done")
-            if let setID {
-                // The set is the payoff: its page, not the Star Map.
-                NotesGoldButton(title: .importOpenSet) {
-                    app.openMadeSets([setID])
-                    onDone()
+        let songID = model.result?.showSongID
+        if setID != nil || songID != nil {
+            DoneAndGoldLayout(stacks: dynamicTypeSize.isAccessibilitySize) {
+                summaryDone(beside: true)
+                if let setID {
+                    // The set is the payoff: its page, not the Star Map.
+                    NotesGoldButton(title: .importOpenSet) {
+                        app.openMadeSets([setID])
+                        onDone()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("pasteNotes.openSet")
+                } else if let songID {
+                    NotesGoldButton(title: .commandShowOnMap) {
+                        app.showOnMap(songID)
+                        onDone()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("pasteNotes.showMap")
                 }
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("pasteNotes.openSet")
-            } else if let songID = model.result?.showSongID {
-                NotesGoldButton(title: .commandShowOnMap) {
-                    app.showOnMap(songID)
-                    onDone()
-                }
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("pasteNotes.showMap")
             }
+        } else {
+            summaryDone(beside: false)
         }
+    }
+
+    private func summaryDone(beside: Bool) -> some View {
+        Button { onDone() } label: {
+            Group {
+                if beside {
+                    Text(.actionDone).foregroundStyle(Color.ink1)
+                } else {
+                    Text(.actionDone)
+                }
+            }
+                .font(.body.weight(.semibold))
+                #if os(iOS)
+                // Its own width beside the gold one, so that keeps to one line; the row's width alone or stacked.
+                .frame(maxWidth: beside && !dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
+                .padding(.horizontal, beside ? 10 : 0)
+                #endif
+        }
+        .buttonStyle(.glass)
+        .keyboardShortcut(beside ? .cancelAction : .defaultAction)
+        .controlSize(.large)
+        .accessibilityIdentifier("pasteNotes.done")
     }
 }
 

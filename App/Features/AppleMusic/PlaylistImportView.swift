@@ -39,6 +39,7 @@ struct PlaylistImportView: View {
     /// For the done page's Open Set, which opens the set made.
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model = PlaylistImportModel()
     #if os(iOS)
     @State private var path: [Page] = []
@@ -450,20 +451,14 @@ struct PlaylistImportView: View {
         return ids
     }
 
-    /// Done alone, in gold; or, once a set was made, Open Set in gold with Done beside it, and over Done where the
-    /// two don't fit side by side (1.1.1).
+    /// Done alone, in gold; or, once a set was made, Open Set in gold with Done beside it at its own width, and the gold
+    /// one over Done at accessibility sizes (`DoneAndGoldLayout`, 1.1.1).
     @ViewBuilder
     private var doneButtons: some View {
         if let setIDs = madeSetIDs {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    secondaryDoneButton
-                    openSetButton(setIDs)
-                }
-                VStack(spacing: 12) {
-                    openSetButton(setIDs)
-                    secondaryDoneButton
-                }
+            DoneAndGoldLayout(stacks: dynamicTypeSize.isAccessibilitySize) {
+                secondaryDoneButton
+                openSetButton(setIDs)
             }
         } else {
             doneButton
@@ -482,6 +477,10 @@ struct PlaylistImportView: View {
             Text(.actionDone)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.ink1)
+                #if os(iOS)
+                // The row's full width under Open Set at accessibility sizes.
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
+                #endif
                 .padding(.horizontal, 10)
         }
         .buttonStyle(.glass)
