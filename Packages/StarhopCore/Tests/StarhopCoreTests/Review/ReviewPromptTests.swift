@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import StarhopCore
 
-/// When to ask for a rating (ReviewPromptPolicy): after a night with three transitions or the tenth saved, never
-/// in a first session, never with onboarding or a purchase up, once for each version.
+/// When to ask for a rating (ReviewPromptPolicy): after a night with three transitions, the third saved, a set of
+/// eight finished or Try Next opened on a third song; never in a first session, never with onboarding or a
+/// purchase up, once for each version.
 @Suite("Review prompt: when to ask")
 struct ReviewPromptTests {
     let policy = ReviewPromptPolicy.standard
@@ -20,29 +21,189 @@ struct ReviewPromptTests {
 
     // MARK: - The moments
 
-    @Test("A night needs three transitions played; the tenth saved transition is the other moment")
+    @Test("A night needs three transitions played; the third saved transition is the other moment")
     func moments() {
         #expect(!policy.qualifies(.boothNightEnded(transitionsPlayed: 0)))
         #expect(!policy.qualifies(.boothNightEnded(transitionsPlayed: 2)))
         #expect(policy.qualifies(.boothNightEnded(transitionsPlayed: 3)))
         #expect(policy.qualifies(.boothNightEnded(transitionsPlayed: 20)))
         #expect(!policy.qualifies(.transitionSaved(total: 1)))
-        #expect(!policy.qualifies(.transitionSaved(total: 9)))
-        #expect(policy.qualifies(.transitionSaved(total: 10)))
-        // Past ten still counts: a library that grew by import first meets the moment at a later save.
+        #expect(!policy.qualifies(.transitionSaved(total: 2)))
+        #expect(policy.qualifies(.transitionSaved(total: 3)))
+        // Past three still counts: a library that grew by import first meets the moment at a later save.
         #expect(policy.qualifies(.transitionSaved(total: 14)))
+    }
+
+    @Test("1.1.1: three saved transitions are enough, where 1.1 wanted ten")
+    func threeSaved() {
+        #expect(policy.minimumTransitionsSaved == 3)
+        #expect(!policy.shouldAsk(at: .transitionSaved(total: 2), record: experienced(), appVersion: "1.1.1", now: later))
+        #expect(policy.shouldAsk(at: .transitionSaved(total: 3), record: experienced(), appVersion: "1.1.1", now: later))
+        #expect(policy.shouldAsk(at: .transitionSaved(total: 9), record: experienced(), appVersion: "1.1.1", now: later))
     }
 
     @Test("Someone who has been around, at a good moment, is asked")
     func asks() {
         #expect(policy.shouldAsk(at: night, record: experienced(), appVersion: "1.0", now: later))
         #expect(policy.shouldAsk(at: .transitionSaved(total: 10), record: experienced(), appVersion: "1.0", now: later))
+        #expect(policy.shouldAsk(at: .setFinished(songs: 8), record: experienced(), appVersion: "1.0", now: later))
+        #expect(policy.shouldAsk(at: .tryNextOpened(songs: 3), record: experienced(), appVersion: "1.0", now: later))
     }
 
     @Test("A weak moment isn't asked after, however long they've been around")
     func weakMoment() {
         #expect(!policy.shouldAsk(at: .boothNightEnded(transitionsPlayed: 2), record: experienced(), appVersion: "1.0", now: later))
-        #expect(!policy.shouldAsk(at: .transitionSaved(total: 9), record: experienced(), appVersion: "1.0", now: later))
+        #expect(!policy.shouldAsk(at: .transitionSaved(total: 2), record: experienced(), appVersion: "1.0", now: later))
+        #expect(!policy.shouldAsk(at: .setFinished(songs: 7), record: experienced(), appVersion: "1.0", now: later))
+        #expect(!policy.shouldAsk(at: .tryNextOpened(songs: 2), record: experienced(), appVersion: "1.0", now: later))
+    }
+
+    // MARK: - A set finished
+
+    @Test("A finished set needs eight songs: seven is a chain, not a set worth asking after")
+    func setFinishedNeedsEight() {
+        #expect(policy.minimumSetSongs == 8)
+        #expect(!policy.qualifies(.setFinished(songs: 0)))
+        #expect(!policy.qualifies(.setFinished(songs: 7)))
+        #expect(policy.qualifies(.setFinished(songs: 8)))
+        #expect(policy.qualifies(.setFinished(songs: 40)))
+    }
+
+    @Test("A finished set keeps every guard: not in a first session, not on the first day, not held, once a version")
+    func setFinishedKeepsTheGuards() {
+        let moment = ReviewMoment.setFinished(songs: 12)
+        let firstSession = policy.becameActive(ReviewPromptRecord(), at: start, coldLaunch: true)
+        #expect(!policy.shouldAsk(at: moment, record: firstSession, appVersion: "1.1.1", now: later))
+        #expect(!policy.shouldAsk(at: moment, record: experienced(sessions: 2), appVersion: "1.1.1", now: start.addingTimeInterval(day - 60)))
+        for blocker in ReviewBlocker.allCases {
+            #expect(!policy.shouldAsk(at: moment, record: experienced(), appVersion: "1.1.1", now: later, blockers: [blocker]))
+        }
+        let asked = policy.asked(experienced(), appVersion: "1.1.1", at: later)
+        #expect(!policy.shouldAsk(at: moment, record: asked, appVersion: "1.1.1", now: later.addingTimeInterval(day)))
+        #expect(policy.shouldAsk(at: moment, record: experienced(), appVersion: "1.1.1", now: later))
+    }
+
+    // MARK: - A verdict on every pair
+
+    /// A set of `count` songs, s0 to s(count - 1), in order.
+    func set(_ count: Int, name: String = "Friday") -> Setlist {
+        Setlist(name: name, items: (0..<count).map { SetItem(songID: "s\($0)") })
+    }
+
+    /// A transition from `from` into `to` with a rating and a status.
+    func link(_ from: String, _ to: String, rating: Int = 0, status: TransitionStatus = .idea) -> Transition {
+        Transition(from: from, to: to, rating: Rating(rating), status: status)
+    }
+
+    /// The saved transitions as the set page finds one for a pair.
+    func finder(_ transitions: [Transition]) -> (String, String) -> Transition? {
+        { from, to in transitions.first { $0.from == from && $0.to == to } }
+    }
+
+    @Test("A verdict is a rating, or Tested or Played; an idea or a pair only heard has none")
+    func verdicts() {
+        #expect(!PairVerdicts.isJudged(link("a", "b")))
+        #expect(!PairVerdicts.isJudged(link("a", "b", status: .heard)))
+        #expect(PairVerdicts.isJudged(link("a", "b", status: .tested)))
+        #expect(PairVerdicts.isJudged(link("a", "b", status: .played)))
+        #expect(PairVerdicts.isJudged(link("a", "b", rating: 3)))
+        #expect(PairVerdicts.isJudged(link("a", "b", rating: 1, status: .heard)))
+        #expect(PairVerdicts.isVerdict(status: .idea, rating: 2))
+        #expect(!PairVerdicts.isVerdict(status: .heard, rating: 0))
+    }
+
+    @Test("The last pair of an eight-song set getting its verdict finishes the set")
+    func lastPairFinishesTheSet() {
+        let friday = set(8)
+        var links = (0..<7).map { link("s\($0)", "s\($0 + 1)", rating: 4) }
+        let songs = PairVerdicts.finishedSetSongs(holding: "s6", "s7", in: [friday], isLive: { _ in true }, saved: finder(links))
+        #expect(songs == 8)
+        #expect(policy.qualifies(.setFinished(songs: songs ?? 0)))
+
+        // One pair still an idea: not finished.
+        links[3] = link("s3", "s4")
+        #expect(PairVerdicts.finishedSetSongs(holding: "s6", "s7", in: [friday], isLive: { _ in true }, saved: finder(links)) == nil)
+        // Tested with no rating is a verdict too.
+        links[3] = link("s3", "s4", status: .tested)
+        #expect(PairVerdicts.finishedSetSongs(holding: "s6", "s7", in: [friday], isLive: { _ in true }, saved: finder(links)) == 8)
+    }
+
+    @Test("A pair with nothing saved has no verdict, so the set isn't finished")
+    func unsavedPair() {
+        let links = (0..<7).filter { $0 != 2 }.map { link("s\($0)", "s\($0 + 1)", rating: 3) }
+        #expect(PairVerdicts.finishedSetSongs(holding: "s0", "s1", in: [set(8)], isLive: { _ in true }, saved: finder(links)) == nil)
+    }
+
+    @Test("Only a set holding the judged pair side by side counts, and a deleted set never does")
+    func onlyTheSetsHoldingThePair() {
+        let links = (0..<7).map { link("s\($0)", "s\($0 + 1)", rating: 4) }
+        // The pair is in the set, but the other way round: not this pair.
+        #expect(PairVerdicts.finishedSetSongs(holding: "s1", "s0", in: [set(8)], isLive: { _ in true }, saved: finder(links)) == nil)
+        // Both songs are in the set, not side by side.
+        #expect(PairVerdicts.finishedSetSongs(holding: "s0", "s2", in: [set(8)], isLive: { _ in true }, saved: finder(links)) == nil)
+        var gone = set(8)
+        gone.deletedAt = start
+        #expect(PairVerdicts.finishedSetSongs(holding: "s0", "s1", in: [gone], isLive: { _ in true }, saved: finder(links)) == nil)
+    }
+
+    @Test("Songs gone from the library leave the set as its page shows it: their pairs close up")
+    func goneSongs() {
+        // s4 was deleted: the page shows s3 then s5, so that's the pair, and seven songs are left.
+        var links = (0..<7).filter { $0 != 3 && $0 != 4 }.map { link("s\($0)", "s\($0 + 1)", rating: 4) }
+        links.append(link("s3", "s5", rating: 2))
+        let live: (String) -> Bool = { $0 != "s4" }
+        let songs = PairVerdicts.finishedSetSongs(holding: "s3", "s5", in: [set(8)], isLive: live, saved: finder(links))
+        #expect(songs == 7)
+        #expect(!policy.qualifies(.setFinished(songs: songs ?? 0)), "seven songs left: short of a set worth asking after")
+    }
+
+    @Test("With the pair in two finished sets, the bigger one is the moment")
+    func biggestSet() {
+        let links = (0..<11).map { link("s\($0)", "s\($0 + 1)", rating: 4) }
+        let songs = PairVerdicts.finishedSetSongs(
+            holding: "s2", "s3", in: [set(5, name: "Short"), set(12, name: "Long")], isLive: { _ in true }, saved: finder(links)
+        )
+        #expect(songs == 12)
+    }
+
+    // MARK: - Try Next on three songs
+
+    @Test("Try Next opened on three different songs is the moment; the same song again doesn't count twice")
+    func tryNextOnThreeSongs() {
+        var record = experienced()
+        record = policy.openedTryNext(record, on: "glasshouse")
+        record = policy.openedTryNext(record, on: "glasshouse")
+        #expect(record.tryNextSongs == ["glasshouse"])
+        #expect(!policy.shouldAsk(at: .tryNextOpened(songs: record.tryNextSongs.count), record: record, appVersion: "1.1.1", now: later))
+        record = policy.openedTryNext(record, on: "low-orbit")
+        #expect(!policy.shouldAsk(at: .tryNextOpened(songs: record.tryNextSongs.count), record: record, appVersion: "1.1.1", now: later))
+        record = policy.openedTryNext(record, on: "tidewater")
+        #expect(record.tryNextSongs == ["glasshouse", "low-orbit", "tidewater"])
+        #expect(policy.shouldAsk(at: .tryNextOpened(songs: record.tryNextSongs.count), record: record, appVersion: "1.1.1", now: later))
+    }
+
+    @Test("The record keeps only as many songs as the moment needs, and no empty ID")
+    func tryNextRecordStaysSmall() {
+        var record = ReviewPromptRecord()
+        for id in ["a", "b", "c", "d", "e", ""] { record = policy.openedTryNext(record, on: id) }
+        #expect(record.tryNextSongs == ["a", "b", "c"])
+        #expect(policy.qualifies(.tryNextOpened(songs: record.tryNextSongs.count)))
+    }
+
+    @Test("Try Next's songs count across sessions, as the record keeps them; the guards still hold")
+    func tryNextAcrossSessions() {
+        var record = policy.becameActive(ReviewPromptRecord(), at: start, coldLaunch: true)
+        record = policy.openedTryNext(record, on: "a")
+        record = policy.openedTryNext(record, on: "b")
+        record = policy.openedTryNext(record, on: "c")
+        #expect(!policy.shouldAsk(at: .tryNextOpened(songs: 3), record: record, appVersion: "1.1.1", now: start.addingTimeInterval(600)),
+                "three songs in the first session: still the first session")
+        record = policy.left(record, at: start.addingTimeInterval(3600))
+        let data = try? JSONEncoder().encode(record)
+        var back = data.flatMap { try? JSONDecoder().decode(ReviewPromptRecord.self, from: $0) } ?? ReviewPromptRecord()
+        back = policy.becameActive(back, at: start.addingTimeInterval(day + 60), coldLaunch: true)
+        #expect(back.tryNextSongs == ["a", "b", "c"])
+        #expect(policy.shouldAsk(at: .tryNextOpened(songs: back.tryNextSongs.count), record: back, appVersion: "1.1.1", now: start.addingTimeInterval(day + 60)))
     }
 
     // MARK: - Never in a first session
@@ -164,6 +325,25 @@ struct ReviewPromptTests {
         )
         let data = try JSONEncoder().encode(record)
         #expect(try JSONDecoder().decode(ReviewPromptRecord.self, from: data) == record)
+        let withSongs = ReviewPromptRecord(firstOpen: start, sessions: 2, tryNextSongs: ["a", "b"])
+        #expect(try JSONDecoder().decode(ReviewPromptRecord.self, from: JSONEncoder().encode(withSongs)) == withSongs)
+    }
+
+    @Test("A record 1.1 wrote, with no Try Next songs, still reads: its sessions and first open survive the update")
+    func oldRecordReads() throws {
+        let old = try JSONEncoder().encode(OldRecord(firstOpen: start, sessions: 4, lastAskedVersion: "1.0"))
+        let read = try JSONDecoder().decode(ReviewPromptRecord.self, from: old)
+        #expect(read.firstOpen == start && read.sessions == 4 && read.lastAskedVersion == "1.0")
+        #expect(read.tryNextSongs.isEmpty)
+    }
+
+    /// The record as 1.1 kept it.
+    struct OldRecord: Codable {
+        var firstOpen: Date?
+        var sessions: Int
+        var lastLeft: Date?
+        var lastAskedVersion: String?
+        var lastAskedAt: Date?
     }
 
     @Test("A person's whole first week: asked once, on the second day, at the first night worth it")
