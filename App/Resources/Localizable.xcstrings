@@ -3577,6 +3577,18 @@
         }
       }
     },
+    "import.openSet" : {
+      "comment" : "An import's done page (Add from Apple Music, a file, a backup, Paste Notes, Read Screenshots): the gold button that opens the set the import made, the first one's page when it made several.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Set"
+          }
+        }
+      }
+    },
     "import.reading" : {
       "comment" : "The import sheet while a backup is read, after 300ms.",
       "extractionState" : "manual",
@@ -6713,6 +6725,18 @@
         }
       }
     },
+    "pasteNotes.makeSet" : {
+      "comment" : "Paste Notes' and Read Screenshots' review: the switch at the top of the songs. On, Import also makes a set of the songs read, in the order read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a set from these songs"
+          }
+        }
+      }
+    },
     "pasteNotes.matching" : {
       "comment" : "Paste Notes: title of the review page while lines are matched (\"Matching 3 of 12\").",
       "extractionState" : "manual",
@@ -6949,6 +6973,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transitions"
+          }
+        }
+      }
+    },
+    "pasteNotes.setName" : {
+      "comment" : "Paste Notes: the name of the set Make a set from these songs makes. The argument is today's date, as Dec 3.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes, %@"
           }
         }
       }
@@ -8099,6 +8135,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "screenshots.setName" : {
+      "comment" : "Read Screenshots: the name of the set Make a set from these songs makes. The argument is today's date, as Dec 3.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots, %@"
           }
         }
       }

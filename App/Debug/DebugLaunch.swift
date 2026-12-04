@@ -75,6 +75,9 @@ import SwiftUI
 ///   collection, Exportify CSV or three music files (`ImportReviewFixtures`), or `longest`: music files named
 ///   for the library's songs with the longest titles and artists. The CSV and files are matched to Apple
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
+/// - `-StarhopPlaylistImportDone "<name>|<name>"`: Add from Apple Music's done page, as if those playlists had come
+///   in as sets: each is made from eight of the library's songs, a different eight each, and named for it, and the
+///   sheet opens straight onto the done page with Open Set (1.1.1). Apple Music isn't asked.
 /// - `-StarhopReadScreenshots "a.png|b.png"`: Read Screenshots with these images (paths, or names in the app's tmp
 ///   folder), as if picked; the package's fixtures are made for it. `-StarhopPasteNotesScroll transitions` then
 ///   scrolls the review, once it's up, to its Transitions, where Link Them in Order is (read by `NotesReview`), and
@@ -291,7 +294,7 @@ enum DebugLaunch {
         "StarhopDemoStore", "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoEmptySet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopInspector",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopReadScreenshots", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopPlaylistImportDone", "StarhopReadScreenshots", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopOpenShare", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
         "StarhopPlans", "StarhopAbout", "StarhopTapTempo", "StarhopPicker", "StarhopIdeaLookup",
     ]
@@ -589,6 +592,11 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(500))
                 app.isPasteNotesPresented = true
             }
+        case "StarhopPlaylistImportDone":
+            // The Apple Music import's done page, as if these playlists had come in as sets: the sheet opens and
+            // goes straight there (`PlaylistImportView`, `PlaylistImportModel.debugFinish`).
+            try? await Task.sleep(for: .milliseconds(500))
+            app.isPlaylistImportPresented = true
         case "StarhopReadScreenshots":
             // `-StarhopReadScreenshots "a.png|b.png"`: Read Screenshots with these images (paths, or names in
             // the app's tmp folder), as if picked; the package's test fixtures are made for it

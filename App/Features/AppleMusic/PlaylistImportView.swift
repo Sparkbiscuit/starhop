@@ -16,11 +16,13 @@ import AppKit
 /// 2. **Songs.** The songs of the playlists picked, each with its cover (a tap on it plays the preview) and a
 ///    tick. A song the library has says "In library" in place of its tick: adding it again changes nothing.
 ///    "Also make a set from it" is on, and makes a set from each playlist, named for it. "Add 24 Songs".
-/// 3. **Done.** What came in and the sets made, and Done.
+/// 3. **Done.** What came in and the sets made, and Done. Once a set was made, Open Set is the gold button and
+///    Done sits beside it (1.1.1): it closes the sheet and opens the set's page, the first one's when there are
+///    several (`AppModel.openMadeSets`).
 ///
 /// Adding goes through `SourceImporter`, which merges with what's there, and the sets through `LibraryActions`,
-/// so the window's Undo takes them out. The screen reads `AppleMusic`, `LibraryModel` and `LibraryActions`
-/// from the environment and asks for nothing else: `onDone` closes it (Cancel and Done both call it).
+/// so the window's Undo takes them out. The screen reads `AppleMusic`, `LibraryModel`, `LibraryActions` and
+/// `AppModel` (for Open Set) from the environment: `onDone` closes it (Cancel and Done both call it).
 ///
 /// - iPhone and iPad: a navigation stack in the sheet (Cancel in the bar, the gold button over the bottom).
 /// - Mac: a 520×640 sheet with its own header and footer, like the Song Picker's, since it has no bar.
@@ -34,6 +36,8 @@ struct PlaylistImportView: View {
     @Environment(AppleMusic.self) private var music
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    /// For the done page's Open Set, which opens the set made.
+    @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
     @State private var model = PlaylistImportModel()
     #if os(iOS)
@@ -66,6 +70,15 @@ struct PlaylistImportView: View {
             // Back from Settings, with the answer changed.
             if phase == .active { music.refreshStatus() }
         }
+        #if DEBUG
+        // `-StarhopPlaylistImportDone "<set>|<set>"` (UI tests and gate frames): straight to the done page, as if
+        // those playlists had come in as sets (`PlaylistImportModel.debugFinish`). Apple Music isn't asked.
+        .task {
+            guard let names = DebugFlags.string("StarhopPlaylistImportDone") else { return }
+            await library.open()
+            model.debugFinish(setNames: names.split(separator: "|").map(String.init), library: library, actions: actions)
+        }
+        #endif
         .onChange(of: model.outcome) { _, outcome in
             guard outcome != nil else { return }
             #if os(iOS)
@@ -115,7 +128,7 @@ struct PlaylistImportView: View {
                         donePage
                             .navigationBarBackButtonHidden(true)
                             .safeAreaInset(edge: .bottom, spacing: 0) {
-                                BottomBar { doneButton }
+                                BottomBar { doneButtons }
                             }
                     }
                 }
@@ -180,7 +193,12 @@ struct PlaylistImportView: View {
                 if model.songsPhase == .loaded, model.totalSongs > 0 { addButton }
             case .done:
                 Spacer(minLength: 0)
-                doneButton
+                if let setIDs = madeSetIDs {
+                    secondaryDoneButton
+                    openSetButton(setIDs)
+                } else {
+                    doneButton
+                }
             }
         }
         .controlSize(.large)
@@ -426,10 +444,60 @@ struct PlaylistImportView: View {
         return .appleMusicImportDoneAdded(added)
     }
 
+    /// The sets the add made, when it made any: the done page then leads with Open Set.
+    private var madeSetIDs: [String]? {
+        guard let ids = model.outcome?.setIDs, !ids.isEmpty else { return nil }
+        return ids
+    }
+
+    /// Done alone, in gold; or, once a set was made, Open Set in gold with Done beside it, and over Done where the
+    /// two don't fit side by side (1.1.1).
+    @ViewBuilder
+    private var doneButtons: some View {
+        if let setIDs = madeSetIDs {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    secondaryDoneButton
+                    openSetButton(setIDs)
+                }
+                VStack(spacing: 12) {
+                    openSetButton(setIDs)
+                    secondaryDoneButton
+                }
+            }
+        } else {
+            doneButton
+        }
+    }
+
     private var doneButton: some View {
         GoldButton(title: .actionDone) { onDone() }
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("appleMusicImport.done")
+    }
+
+    /// Done beside Open Set: the system's plain glass, as Paste Notes' summary has it.
+    private var secondaryDoneButton: some View {
+        Button { onDone() } label: {
+            Text(.actionDone)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.ink1)
+                .padding(.horizontal, 10)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("appleMusicImport.done")
+    }
+
+    /// Open Set: closes the sheet and opens the set's page (the first one's, with several).
+    private func openSetButton(_ setIDs: [String]) -> some View {
+        GoldButton(title: .importOpenSet) {
+            app.openMadeSets(setIDs)
+            onDone()
+        }
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("appleMusicImport.openSet")
     }
 
     // MARK: - Actions

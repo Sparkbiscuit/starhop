@@ -21,9 +21,14 @@ struct ImportSheet: View {
     var isCompact = false
     /// While several music files or a folder are read: how many are done, of how many.
     var readProgress: ImportModel.ReadProgress?
+    /// The sets the backup brought (`ImportModel.madeSetIDs`): with any, the done state's gold button is Open Set,
+    /// in Show Map's place (1.1.1).
+    var madeSetIDs: [String] = []
     var onShowMap: () -> Void
     var onDone: () -> Void
     var onChooseAnother: () -> Void
+    /// Open Set: the set's page (the first one's, with several).
+    var onOpenSet: () -> Void = {}
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -126,8 +131,15 @@ struct ImportSheet: View {
                 CountTile(count: report.summary.ideas.added, label: Text(.importTileIdeas(count: report.summary.ideas.added)), fill: tileFill, inline: stacks)
             }
             facts(report)
-            buttons(primary: Text(.importShowMap), primaryAction: onShowMap)
-                .padding(.top, Self.buttonGap - 20)
+            Group {
+                if madeSetIDs.isEmpty {
+                    buttons(primary: Text(.importShowMap), primaryAction: onShowMap)
+                } else {
+                    // The set is the payoff: its page, not the Star Map.
+                    buttons(primary: Text(.importOpenSet), primaryAction: onOpenSet, primaryID: "import.openSet")
+                }
+            }
+            .padding(.top, Self.buttonGap - 20)
         }
     }
 
@@ -296,10 +308,11 @@ struct ImportSheet: View {
     /// glass buttons (2026-11-29): Done the plain glass, the action the gold prominent glass with goldInk words.
     /// The native iOS 26 and macOS 26 controls, not the filled pills art-bar.md 16 means.
     @ViewBuilder
-    private func buttons(primary: Text, primaryAction: @escaping () -> Void) -> some View {
+    private func buttons(primary: Text, primaryAction: @escaping () -> Void, primaryID: String? = nil) -> some View {
         if stacks {
             VStack(spacing: 10) {
                 primaryButton(primary, action: primaryAction)
+                    .accessibilityIdentifier(primaryID ?? "")
                 doneButton
             }
             .controlSize(.large)
@@ -307,6 +320,7 @@ struct ImportSheet: View {
             HStack(spacing: 10) {
                 doneButton
                 primaryButton(primary, action: primaryAction)
+                    .accessibilityIdentifier(primaryID ?? "")
             }
             .controlSize(.large)
         }
@@ -321,6 +335,7 @@ struct ImportSheet: View {
         }
         .buttonStyle(.glass)
         .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("import.done")
     }
 
     private func primaryButton(_ title: Text, action: @escaping () -> Void) -> some View {

@@ -180,7 +180,8 @@ struct RootView: View {
             if let state = importer.state {
                 ImportSheet(
                     state: state, origin: importer.origin, isCompact: isCompact, readProgress: importer.readProgress,
-                    onShowMap: showMap, onDone: importer.dismiss, onChooseAnother: chooseAnother
+                    madeSetIDs: importer.madeSetIDs, onShowMap: showMap, onDone: importer.dismiss,
+                    onChooseAnother: chooseAnother, onOpenSet: openMadeSets
                 )
                 .environment(app)
             }
@@ -355,6 +356,12 @@ struct RootView: View {
         app.mapPath.removeAll()
         app.section = .map
         app.requestMap(.reveal)
+        importer.dismiss()
+    }
+
+    /// "Open Set": the page of the set the backup brought (the first, with several), as an import's done pages open it.
+    private func openMadeSets() {
+        app.openMadeSets(importer.madeSetIDs)
         importer.dismiss()
     }
 

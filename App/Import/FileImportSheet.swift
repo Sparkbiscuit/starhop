@@ -16,7 +16,8 @@ import UIKit
 ///    this one, or New song (the file's own details), and the BPM and key the file brings. A song's menu
 ///    changes it: the other matches, Search…, Use the File's Details, Skip. Import saves it all as one undo
 ///    step.
-/// 2. **The summary.** What came in, with Show on Star Map and Done.
+/// 2. **The summary.** What came in, with Show on Star Map and Done; Open Set in Show on Star Map's place when
+///    the import made sets (1.1.1).
 ///
 /// - iPhone and iPad: a navigation stack in the sheet, Import in the bar.
 /// - Mac: a 520×640 sheet with its own header and footer, like Paste Notes'.
@@ -248,22 +249,33 @@ struct FileImportSheet: View {
         .background(Color.nightNavy)
     }
 
+    /// Done, and the gold way on: Open Set when the import made sets (1.1.1), else Show in Star Map.
     private var summaryButtons: some View {
-        HStack(spacing: 12) {
+        let setIDs = model.result?.setIDs ?? []
+        let hasGold = !setIDs.isEmpty || model.result?.showSongID != nil
+        return HStack(spacing: 12) {
             Button { onDone() } label: {
-                // Its own width beside Show in Star Map, so the gold one keeps to one line; full width alone.
+                // Its own width beside the gold one, so that keeps to one line; full width alone.
                 Text(.actionDone)
                     .font(.body.weight(.semibold))
                     #if os(iOS)
-                    .frame(maxWidth: model.result?.showSongID == nil ? .infinity : nil)
-                    .padding(.horizontal, model.result?.showSongID == nil ? 0 : 10)
+                    .frame(maxWidth: hasGold ? nil : .infinity)
+                    .padding(.horizontal, hasGold ? 10 : 0)
                     #endif
             }
             .buttonStyle(.glass)
-            .keyboardShortcut(model.result?.showSongID == nil ? .defaultAction : .cancelAction)
+            .keyboardShortcut(hasGold ? .cancelAction : .defaultAction)
             .controlSize(.large)
             .accessibilityIdentifier("fileImport.done")
-            if let songID = model.result?.showSongID {
+            if !setIDs.isEmpty {
+                // The set is the payoff: its page, not the Star Map (the first one's, with several).
+                NotesGoldButton(title: .importOpenSet) {
+                    app.openMadeSets(setIDs)
+                    onDone()
+                }
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("fileImport.openSet")
+            } else if let songID = model.result?.showSongID {
                 NotesGoldButton(title: .commandShowOnMap) {
                     app.showOnMap(songID)
                     onDone()

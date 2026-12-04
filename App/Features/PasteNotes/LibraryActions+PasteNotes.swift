@@ -12,18 +12,23 @@ extension LibraryActions {
         var ideas = 0
         /// The song to show first on the Star Map, as it's stored.
         var showSongID: String?
+        /// The set "Make a set from these songs" made, and its name (1.1.1).
+        var setID: String?
+        var setName: String?
 
         var isNothingNew: Bool {
-            newSongs == 0 && transitions == 0 && ideas == 0
+            newSongs == 0 && transitions == 0 && ideas == 0 && setID == nil
         }
     }
 
     /// Paste Notes' Import (docs/plans/sprint-2026-11-17.md): adds the plan's songs (merging with the
     /// library), saves its transitions between them and keeps its ideas, as one undo step, "Undo Import
-    /// Notes", that takes the lot back. A transition whose ends turn out to be one song is skipped.
+    /// Notes", that takes the lot back. A transition whose ends turn out to be one song is skipped. With a
+    /// `setName` (the review's "Make a set from these songs", 1.1.1), it also makes a set of the songs read, in the
+    /// order read and once each, in the same step; the caller has asked the free plan first.
     /// - Returns: what went in, or nil when it couldn't be saved.
     @discardableResult
-    func importNotes(_ plan: NotesImport) -> NotesImportResult? {
+    func importNotes(_ plan: NotesImport, setName: String? = nil) -> NotesImportResult? {
         undoManager?.beginUndoGrouping()
         defer {
             undoManager?.endUndoGrouping()
@@ -54,6 +59,17 @@ extension LibraryActions {
                 let idea = try editor.createIdea(text: planned.text, kind: planned.kind, source: NotesImport.ideaSource)
                 register(.deleteIdea(id: idea.id), named: .undoImportNotes)
                 result.ideas += 1
+            }
+            if let setName {
+                // Where each song landed: two lines read as different songs may be one library song.
+                var seen: Set<String> = []
+                let songIDs = plan.songOrder.map { landed[$0] ?? $0 }.filter { seen.insert($0).inserted }
+                if !songIDs.isEmpty {
+                    let setlist = try editor.createSetlist(name: setName, kind: .set, songIDs: songIDs)
+                    register(.deleteSetlist(id: setlist.id), named: .undoImportNotes)
+                    result.setID = setlist.id
+                    result.setName = setlist.name
+                }
             }
             result.showSongID = plan.firstSongID.map { landed[$0] ?? $0 }
             return result

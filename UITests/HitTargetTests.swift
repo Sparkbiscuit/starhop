@@ -34,7 +34,7 @@ final class HitTargetTests: StarhopUITestCase {
     @MainActor
     func testImportDone() throws {
         let app = try launch(.nicks, "-StarhopShowImportSheet", "YES")
-        waitFor(app.buttons["Show in Star Map"].firstMatch, "the import sheet")
+        waitFor(byID(app, "import.done"), "the import sheet (Show in Star Map, or Open Set when the backup brought sets)")
         try assertHitTargets(app, "the import sheet")
     }
 

@@ -47,6 +47,9 @@ final class ImportModel {
 
     /// What the sheet shows; nil when there's no import.
     private(set) var state: State?
+    /// The sets the last backup brought into the library (new, or back from a tombstone), newest change first: the
+    /// done sheet then leads with Open Set (1.1.1). Empty for djay, which makes none.
+    private(set) var madeSetIDs: [String] = []
     private(set) var origin: Origin = .backup
     /// The reading state shows only after 300ms, so a quick import goes straight to its result.
     private(set) var isReadingVisible = false
@@ -269,11 +272,17 @@ final class ImportModel {
             return nil
         }
         if showSheet { countTransitionsBefore() }
+        madeSetIDs = []
+        let setsBefore = Set(((try? database.setlists.all()) ?? []).map(\.id))
         let reveal = revealReadingAfterDelay(showSheet: showSheet)
         let outcome = await Self.read(url, into: database)
         reveal.cancel()
         switch outcome {
         case let .success(report):
+            // The sets the backup brought, newest change first as the Sets list has them, for Open Set (1.1.1).
+            if report.summary.setlists.added > 0 {
+                madeSetIDs = ((try? database.setlists.all()) ?? []).map(\.id).filter { !setsBefore.contains($0) }
+            }
             finish(.finished(report), showSheet: showSheet)
             return report
         case let .failure(failure):
@@ -365,6 +374,7 @@ final class ImportModel {
             return
         }
         countTransitionsBefore()
+        madeSetIDs = []
         let reveal = revealReadingAfterDelay(showSheet: true)
         let outcome = await DjayImport.run(into: database)
         reveal.cancel()

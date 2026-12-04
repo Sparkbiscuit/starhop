@@ -727,6 +727,15 @@ final class AppModel {
         }
     }
 
+    /// Open Set, on the done page of an import that made sets (Add from Apple Music, a file's import, a backup,
+    /// Paste Notes and Read Screenshots; 1.1.1): the set's page, as `showSet` opens it. With several, the first
+    /// one's page: Back from it lands on the Sets list, where the import's sets sit at the top (newest change first),
+    /// so the rest are a tap away. The art director rules on the several-sets case; this is the one place it's decided.
+    func openMadeSets(_ setIDs: [String]) {
+        guard let first = setIDs.first else { return }
+        showSet(first)
+    }
+
     /// New Set and New Chain (⇧⌘N, ⌥⇧⌘N, the Sets list's New menu): makes "Untitled Set" or "Untitled
     /// Chain" (one undo step) and opens its page with its title ready to rename. Returns its ID, or nil if
     /// the library isn't open or the write failed.

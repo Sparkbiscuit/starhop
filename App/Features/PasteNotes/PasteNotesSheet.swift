@@ -17,8 +17,9 @@ import UIKit
 ///    Music; the rest are matched three at a time ("Matching 3 of 12"). A line's menu changes it: the other
 ///    matches, Search…, Keep as Typed, Keep as an Idea, Skip. Under the lines, the transitions the notes
 ///    make (from, into, rating, notes) and the lines skipped as a title. Import saves it all as one undo
-///    step.
-/// 3. **The summary.** What came in, with Show on Star Map and Done. No toast: the sheet says it.
+///    step. "Make a set from these songs" at the top makes a set of them too, in the order read (1.1.1).
+/// 3. **The summary.** What came in, with Show on Star Map and Done; Open Set in Show on Star Map's place when a
+///    set was made (1.1.1). No toast: the sheet says it.
 ///
 /// It reads `AppleMusic`, `LibraryModel`, `LibraryActions` and `AppModel` from the environment; `onDone`
 /// closes it. Present it with `.pasteNotesSheet(isPresented:)`.
@@ -478,6 +479,7 @@ struct PasteNotesSheet: View {
                 parsed: parsed,
                 rows: model.rows,
                 linkInOrder: model.screenshots != nil && parsed.refs.count > 1 ? $model.linkInOrder : nil,
+                makesSet: makesSetBinding,
                 onChoose: { model.choose($0, for: $1) },
                 onSearch: { pages.append(.search($0)) }
             )
@@ -498,15 +500,33 @@ struct PasteNotesSheet: View {
         return !plan.isEmpty
     }
 
+    /// "Make a set from these songs", asked of the free plan as New Set asks it: turned on with the free plan's one
+    /// set taken, the plans sheet comes up (`PlanUse.newSet`, the set limit's own headline) and the switch stays off.
+    private var makesSetBinding: Binding<Bool> {
+        Binding {
+            model.makesSet
+        } set: { isOn in
+            if isOn, !proGate(.newSet) { return }
+            model.makesSet = isOn
+        }
+    }
+
     /// Import, as the free plan has it (`PlanUse.pastedNotes`): under the limit the whole paste comes in, as
     /// a file's import does, and if that takes the library over, the plans sheet offers to keep them all.
-    /// At the limit, a paste that adds transitions is stopped with the plans sheet.
+    /// At the limit, a paste that adds transitions is stopped with the plans sheet. A set made with it asks for
+    /// the free plan's one set first, as New Set does (1.1.1).
     private func importNotes() {
-        let planned = model.plan()?.transitions ?? []
+        let plan = model.plan()
+        let planned = plan?.transitions ?? []
         let new = planned.count { library.transition(TransitionID.make(from: $0.from, to: $0.to, kind: $0.kind)) == nil }
         guard proGate(.pastedNotes(newTransitions: new)) else { return }
+        let makesSet = model.makesSet && plan?.songOrder.isEmpty == false
+        if makesSet { guard proGate(.newSet) else { return } }
         let before = library.transitions.count
-        model.performImport(actions: actions)
+        let setName = makesSet
+            ? PasteNotesModel.setName(from: model.screenshots == nil ? .notes : .screenshots, among: library.setlists.map(\.name))
+            : nil
+        model.performImport(actions: actions, setName: setName)
         guard model.result != nil,
               let reason = PlanAllowance.afterImport(isPro: proGate.isPro, transitionsBefore: before, transitionsAfter: before + new)
         else { return }
@@ -539,6 +559,7 @@ struct PasteNotesSheet: View {
         var lines: [LocalizedStringResource] = []
         if result.transitions > 0 { lines.append(.pasteNotesDoneTransitions(result.transitions)) }
         if result.newSongs > 0 { lines.append(.pasteNotesDoneSongs(result.newSongs)) }
+        if let name = result.setName { lines.append(.appleMusicImportDoneSet(name)) }
         if result.ideas > 0 { lines.append(.pasteNotesDoneIdeas(result.ideas)) }
         return lines
     }
@@ -566,22 +587,33 @@ struct PasteNotesSheet: View {
         .background(Color.nightNavy)
     }
 
+    /// Done, and the gold way on: Open Set when the import made a set (1.1.1), else Show in Star Map.
     private var summaryButtons: some View {
-        HStack(spacing: 12) {
+        let setID = model.result?.setID
+        let hasGold = setID != nil || model.result?.showSongID != nil
+        return HStack(spacing: 12) {
             Button { onDone() } label: {
-                // Its own width beside Show in Star Map, so the gold one keeps to one line; full width alone.
+                // Its own width beside the gold one, so that keeps to one line; full width alone.
                 Text(.actionDone)
                     .font(.body.weight(.semibold))
                     #if os(iOS)
-                    .frame(maxWidth: model.result?.showSongID == nil ? .infinity : nil)
-                    .padding(.horizontal, model.result?.showSongID == nil ? 0 : 10)
+                    .frame(maxWidth: hasGold ? nil : .infinity)
+                    .padding(.horizontal, hasGold ? 10 : 0)
                     #endif
             }
             .buttonStyle(.glass)
-            .keyboardShortcut(model.result?.showSongID == nil ? .defaultAction : .cancelAction)
+            .keyboardShortcut(hasGold ? .cancelAction : .defaultAction)
             .controlSize(.large)
             .accessibilityIdentifier("pasteNotes.done")
-            if let songID = model.result?.showSongID {
+            if let setID {
+                // The set is the payoff: its page, not the Star Map.
+                NotesGoldButton(title: .importOpenSet) {
+                    app.openMadeSets([setID])
+                    onDone()
+                }
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("pasteNotes.openSet")
+            } else if let songID = model.result?.showSongID {
                 NotesGoldButton(title: .commandShowOnMap) {
                     app.showOnMap(songID)
                     onDone()
