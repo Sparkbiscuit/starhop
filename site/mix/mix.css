@@ -14,6 +14,7 @@ button { color: inherit; }
 .eyebrow { font-size: 14px; color: var(--ink-2); margin-bottom: 10px; }
 h1 { font-family: var(--display); font-size: clamp(42px, 8vw, 66px); line-height: 1.06; font-weight: 600; }
 .intro-copy { color: var(--ink-2); font-size: 18px; line-height: 1.5; margin: 16px 0 0; }
+.wide-break { display: none; }
 .checker { display: grid; gap: 32px; }
 .pair-column, .wheel-column { min-width: 0; }
 .song-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -72,6 +73,7 @@ input[aria-invalid="true"] { border-color: #ff97a3; }
 @media (min-width: 760px) {
   .mix-main { padding: 48px 32px 0; }
   .intro { margin-bottom: 40px; }
+  .wide-break { display: inline; }
   .checker { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
   .wheel-column { padding-top: 4px; }
   .app-cta { margin-top: 44px; display: flex; justify-content: space-between; align-items: center; gap: 32px; }
