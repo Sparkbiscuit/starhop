@@ -33,6 +33,7 @@ EverySongTests              30    60
 FeatureAuditTests           335   460
 FileImportTests            170   250
 FileStatesTests             60   120
+FunnelTests                420   600
 GateShotVariants           155   200
 GateShots                  210   400
 GateShotsFinal             260   300
@@ -47,7 +48,7 @@ ListenTests                165   330
 MapFocusTests                60    60
 MapInspectorTests             5    60
 MixCheckUITests            170   260
-OnboardingTests            240   300
+OnboardingTests            360   440
 PlansScreenTests           240   300
 PairCardTests               45    90
 PlaybackTests              100   200
