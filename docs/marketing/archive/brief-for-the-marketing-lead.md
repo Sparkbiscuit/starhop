@@ -1,3 +1,5 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # Starhop: the brief for the marketing lead
 
 Written 2026-12-01 by the outgoing lead (the Claude session that built and shipped 1.0), for a new Claude session that will run Starhop's marketing. You start with this page and nothing else.

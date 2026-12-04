@@ -73,7 +73,7 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
 - A Product Page Optimization test of Frame B.
 - The art director ruled both glass-audit calls as no glass.
 
-**Marketing** has gone to a new, separate Claude session that starts from `docs/marketing/brief-for-the-marketing-lead.md`. It researches from public sources first, then forms a strategy, and only then reads the code. You support it: App Store Connect changes, offer codes and site deploys go through you. Nick's accounts are TikTok, Instagram, YouTube and X. He won't use Threads or Bluesky.
+**Marketing** has gone to a new, separate Claude session that started from the brief (now `docs/marketing/archive/brief-for-the-marketing-lead.md`); since Dec 3 it works from `docs/marketing/plan.md`, the one plan. You support it: App Store Connect changes, offer codes and site deploys go through you. Nick's accounts are TikTok, Instagram, YouTube and X. He won't use Threads or Bluesky.
 
 ## Your first job: ship 1.0.1, with the share card, as soon as it's ready
 
@@ -84,7 +84,7 @@ Nick, Dec 1 at night: "I'd like to fold it into 1.0.1, and ship it ASAP." So 1.0
    - If it passes, merge `release-1.0.1` into main, remove the codex-101 worktree (`git worktree remove`; the cleanup script only handles `agent-*`), and run `Tools/cleanup-worktrees.sh`.
    - If not, make its fixes (Codex for anything sizeable) and repeat: verify, the three UI test classes, then its reshoot.
    - The new art director's first shoot is that recheck (its handoff, 3.1, "Owed").
-1b. **The share card, into 1.0.1.** Why it matters is in `docs/marketing/playbook/strategy.md`, section 9.
+1b. **The share card, into 1.0.1.** Why it matters is in `docs/marketing/archive/playbook-strategy.md`, section 9.
    - **The design is done:** `docs/design/share-card.md` and its mocks (`docs/design/share-card/route.png`, `set.png`). One ruling: the path keeps its keys' colours, as the Star Map draws a lit route, not gold.
    - **Codex is building it** (started Dec 1, night), on branch `share-card` in `.claude/worktrees/codex-share`, cut from `release-1.0.1` at ec0d040. Nothing is committed there yet.
      - Its brief: `build/codex/share-card-prompt.md` in the main checkout. Its report lands in `build/codex/share-card-report.md` when it finishes; if that file isn't there, look at `git -C .claude/worktrees/codex-share status`.

@@ -1,12 +1,12 @@
 # How posts sound and look
 
-Written 2026-12-03 by the marketing lead session. Read this before writing, making or posting anything on Starhop's social accounts. Where an older page (push.md, skies.md, series.md, strategy.md, content/) says otherwise about captions, hashtags, pictures, timing or cadence, this page wins.
+Written 2026-12-03 by the marketing lead session. Read this before writing, making or posting anything on Starhop's social accounts. The plan is docs/marketing/plan.md. Where an older page (skies.md, content/) says otherwise about captions, hashtags, pictures, timing or cadence, this page wins.
 
 ## Why
 
-On Dec 3 Nick's girlfriend said the posts look pretty AI, and Nick agreed: "it'll lower engagement... we really need to think about not making this look like it's just a straight up AI automated page." The audit found it was the whole pattern, not one sentence: agent-written brand copy, one template for every picture, the same words on three platforms the same morning, X at 9:00 on the dot, and an account that never replies. The research (sources in the plan doc) says people punish sameness and low effort more than AI as such, that college students spot AI text well, and that faking human cues doesn't work.
+On Dec 3 Nick's girlfriend said the posts look pretty AI, and Nick agreed: "it'll lower engagement... we really need to think about not making this look like it's just a straight up AI automated page." The audit found it was the whole pattern, not one sentence: agent-written brand copy, one template for every picture, the same words on three platforms the same morning, X at 9:00 on the dot, and an account that never replies. The research (sources in the audit doc) says people punish sameness and low effort more than AI as such, that college students spot AI text well, and that faking human cues doesn't work.
 
-The plan, the audit and the sources: https://claude.ai/artifact/U7MTVjc2qaH8n6jCTv7PyD
+The Dec 3 voice audit and its sources: https://claude.ai/artifact/U7MTVjc2qaH8n6jCTv7PyD
 
 ## Nick's answers (Dec 3)
 
@@ -66,6 +66,8 @@ At least half of what goes up looks like a person made it:
 
 Agents can't hold a phone, so Nick takes the clip or photo and sends it, and the art director cuts it. Grading, stabilizing and captions are fine; his status bar, library and room stay real. Nick, Dec 3: "It's fine to like color grade and stabilize the footage and put captions on it. It can look nice and polished, it just can't look like unsupervised, human out of the loop claudeslop." So the test for any piece is whether it looks like someone was watching over it, not how polished it is.
 
+On TikTok there is no profile link before 1,000 followers, so a clip that shows the app carries a small Starhop DJ label while the app is on screen (from Nick's yes on the first cut).
+
 Designed pieces (the skies, lessons like the key wheel) stay as the occasional set piece:
 
 - **Skies look like the app's own Star Map,** rendered with the app's renderer at the app's strength: mostly black, the stars, the lines, and only the faint nebula the app draws itself. No painted clouds, no bloom or full-frame glow beyond the app's. The art director decides how.
@@ -90,7 +92,7 @@ The face-on-camera episodes (Dec 5 or 6) lead once they're up.
 
 ## Accounts
 
-- **@starhopapp, written as Nick** (option A). The display name and bios say it's him; posts are first person in his words. Nothing already posted gets deleted.
+- **@starhopapp, written as Nick** (option A). The bios say it's him. Display names are his call; he said no to Nick | Starhop on Dec 3. Posts are first person in his words. Nothing already posted gets deleted.
 - **Bios and the pinned post:** agents propose a line per platform; Nick says yes, no or rewrites it. Agents change a bio only after his yes on that exact text.
 - **Reddit:** from his personal account, written by him. Agents give him notes (the facts, the sub's rules, the short link) and check what he writes; the drafts in content/posts.md are notes, not text to paste.
 

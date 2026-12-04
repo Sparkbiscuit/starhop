@@ -1,10 +1,10 @@
 # Operations: how agents run Starhop's marketing
 
-Written 2026-12-01 by the marketing lead session. This is the page an agent reads before doing anything. strategy.md says what we're doing and why; series.md says how each video is made; this page says who may do what, when, and how it's logged.
+Written 2026-12-01 by the marketing lead session. This is the page an agent reads before doing anything. docs/marketing/plan.md says what we're doing and why; this page says who may do what, when, and how it's logged.
 
 ## The one-paragraph version
 
-Agents research, draft, cut, caption, schedule, post and measure. Nick films about an hour a week on camera (face and voice), approves each new format once, and vetoes a Sunday email. Agents post what he approved from his signed-in Chrome. Nothing goes out in his name without his yes, and nothing costs money without it. Everything that goes out is logged.
+Agents research, draft, cut, caption, schedule, post and measure. Nick films about an hour a week on camera (face and voice), approves each new format once, and answers yes or no on each item. Agents post what he approved from his signed-in Chrome. Nothing goes out in his name without his yes, and nothing costs money without it. Everything that goes out is logged.
 
 ## What agents do without asking
 
@@ -19,10 +19,10 @@ Agents research, draft, cut, caption, schedule, post and measure. Nick films abo
 
 | Thing | How he says yes |
 |---|---|
-| The first episode of any new series or format | Explicitly, once. After that, episodes ride in the Sunday batch |
+| The first episode of any new series or format | Explicitly, once. After that, each episode goes out only after his explicit yes on its exact text, in the batch |
 | Each post's line (Dec 3) | A yes, no or rewrite on each proposed line, one at a time or in a batch (voice.md). Silence isn't a yes |
 | Every email or DM sent | Its exact text in the Sunday batch; agents send it after his yes |
-| Every review reply | In the batch, or same day if urgent. Comments on posts he answers himself (Dec 3) |
+| Every review reply | His explicit yes on its exact text, in the batch, or the same day if urgent. Comments on posts he answers himself (Dec 3) |
 | Moderator notes, launch posts in communities | Explicitly, per community |
 | New accounts, free tools included | Explicitly; he creates them himself |
 | Any money | Explicitly, per spend |
@@ -30,7 +30,7 @@ Agents research, draft, cut, caption, schedule, post and measure. Nick films abo
 | The app's name, subtitle or lead message | Explicitly |
 | Paid partnerships and their terms | Explicitly |
 
-Nick's standing words (decisions.md, 2026-11-18): "Don't let asking me for approval slow you down, especially not for something as trivial as words." So never ask about wording inside an approved format. Batch every ask. The Sunday batch is an email from the mirror Gmail (the Gmail connector) to Nick's own address (the userEmail Claude Code is given; never write it into the repo). Keep it to one numbered list, about ten items, each with what, where, when and the exact text or a link to the exact video. He replies "no 3" or "3: change X"; anything not vetoed by Monday goes out. Since Dec 3, post lines are the exception: each needs his yes (voice.md). An approved item that hasn't gone out in seven days comes back once for a fresh yes.
+Nick's standing words (decisions.md, 2026-11-18): "Don't let asking me for approval slow you down, especially not for something as trivial as words." So never ask about wording inside an approved format. Batch every ask. The Sunday batch is an email from the mirror Gmail (the Gmail connector) to Nick's own address (the userEmail Claude Code is given; never write it into the repo). Keep it to one numbered list, about ten items, each with what, where, when and the exact text or a link to the exact video. He replies yes all, no 3, or 3: change X. Nothing is sent or posted on silence: an item goes out only after his yes on its exact text, and a yes all counts only for items whose full text he saw. An approved item that hasn't gone out in seven days comes back once for a fresh yes.
 
 ## Hard limits
 
@@ -47,7 +47,7 @@ These protect the app and Nick's accounts. They aren't preferences; breaking one
 
 ## Rules loosened on 2026-12-01 (Nick's words)
 
-Older docs (strategy-2026-11-29.md, strategy.md, short-videos.md, the brief) still carry these; this page wins.
+The archived docs (docs/marketing/archive/) still carry the old rules; this page wins.
 
 - **Agents may post (Dec 1),** from Nick's Chrome, approved items only, Reddit included. See hard limit 1.
 - **Music in videos: allowed.** Nick: "nobody follows that rule... we mustn't cripple ourselves by adhering to arbitrary restrictions." Real transitions with real songs are the content. Mechanics that still matter: TikTok Business accounts can only use the Commercial Music Library, so Nick's accounts are Creator accounts; a paid boost needs cleared audio; TikTok LIVE mutes copyrighted music. The worst case for an organic post is a muted clip.
@@ -73,8 +73,10 @@ Older docs (strategy-2026-11-29.md, strategy.md, short-videos.md, the brief) sti
 | Once a week | Nick | Films about an hour in one sitting on his FLX4, face and voice: four episodes' worth. At parties, a friend films. Drops files in ~/Desktop/Starhop Footage/Session [n] (session 1's kit: https://claude.ai/artifact/W5sgkHJUKTkT7VkNnQSLDy; agents write each session's kit as a Claude Doc). |
 | Wed to Fri | Agents, art director | Cut about 4 posts, a proposed line for each (voice.md), search words, campaign link. The AD gates each at phone size. |
 | Saturday | Agents | Assemble the Sunday email: every post, reply, comment and message for the week, numbered, with exact text. |
-| Sunday | Nick | Replies to the email with vetoes (about 15 minutes). Agents post the rest from his Chrome on schedule. |
+| Sunday | Nick | Replies yes or no on each item (about 15 minutes). Agents post only the items he said yes to, from his Chrome on schedule. |
 | Daily | Agents | Check comments, reviews and ranks. Flag the comments Nick should answer (he replies himself, Dec 3); draft review replies. Only something urgent (a bad review, a viral comment, a moderator reply) reaches Nick, by email. |
+
+Proposed Dec 3, waiting on Nick's yes: one message a night with each next-day item's exact text per platform, replacing the Sunday email.
 
 During finals (Dec 14 to 18) Nick's week is the Sunday email only; agents keep queued episodes posting. Winter break (Dec 19 to Jan 10) is his main filming window.
 
@@ -82,14 +84,37 @@ During finals (Dec 14 to 18) Nick's week is the Sunday email only; agents keep q
 
 ```text
 Week of [date]
-Downloads: [n] ([+/-] vs last week). Top sources: [search n, web n, campaign x n]
-Store page conversion from search: [x.x%]
-Ratings: [n total, avg x.x] ([+n] this week)
-Trial starts: [n] ([x%] of downloads). Codes redeemed: [code n, ...]
-Best and worst this week: [the post or channel that moved the most, and the one that did nothing]
+First-time downloads: [n] this week, [n] since Dec 4. Trial starts [n], payers [n].
+Ratings: [n], avg [x.x]. Outside users still saving after a week: [n of n].
+Clips: [n] of [n] planned; best [n], median [n] views; median watch [x.x] s; new follows [n]; comment picks [n].
+Creators and press: [n] sent, [n] replied, [n] posted; codes redeemed [n].
+Moved most: [x]. Did nothing: [y]. Nick's minutes: [n].
 ```
 
-Numbers come from App Store Connect through the lead (Analytics: Acquisition, Sources and campaigns; Subscriptions; Offer codes). Video numbers come from each platform's own analytics, which Nick can screenshot or agents read if he grants access; the metric is sends and saves per 1,000 views.
+Numbers come from App Store Connect through the lead (Analytics: Acquisition, Sources and campaigns; Subscriptions; Offer codes). Video numbers come from each platform's own analytics, which Nick can screenshot or agents read if he grants access; the Clips line says which ones count.
+
+### The Jan 10 and Mar 1 rules
+
+**Checkpoints**
+- **Sun Dec 6, 9pm:** no footage means a 20-minute, 3-pair mini-session by Thu Dec 10.
+- **Sun Dec 20:**
+  - TikTok median under 200 views with average watch under 3 seconds: change the first frame before posting more.
+  - Median of 1,000 or more: post a clip a day.
+  - Apple Ads brand ad: only if clips are getting views, the morning rank check still shows the game first for "starhop", and the first rating exists.
+  - Mac 1.0 not live by Dec 19: Digital DJ Tips gets the iPhone pitch on Dec 21, and Spinelli, Crossfader and the djay history screen wait.
+- **Sun Jan 3:** video stays the main channel if 2 of these 4 hold: one clip at 5K+ views; a TikTok median of 500+; 150+ new followers; 10+ first-time downloads in one week.
+
+**Sat Jan 10 decision,** on totals from Dec 4 to about Jan 8. First check that the minimum test ran: about 15 of your clips, about 15 creator sends (your DMs included), 1.1.1 live, and the first outside users asked. If it didn't run, extend once, to Jan 24.
+- **Push:** 600+ first-time downloads with trial starts at 4% or more of downloads, or one source bringing 100+ in a week, twice. Then keep the break cadence into spring, spend the $150 on the best creator (format first), run Apple's free ad credit as a keyword test, look at a tier for gigging DJs, and keep meeting Middlebury DJs one by one.
+- **Small app:** 150 or more downloads with trial starts at 2% or more, short of the push bar. Then one hour a week on the best channel, fixes only, Middlebury DJs one by one, and the Mar 1 check.
+- **Pivot probe:** 150+ downloads but trial starts under 2%. If the payer calls passed, spring leads with "I play out" (Booth, requests, djay history). If they didn't: small app, no marketing.
+- **Maintenance:** under 150 downloads, or none of the outside DJs still saving after a week and no channel near its bar.
+
+**The payer calls pass** if 2 or more of the 3 to 5 DJs start the trial on the call or use Booth at a real gig within two weeks. What they say they'd pay doesn't count.
+
+**Mar 1** (your Dec 3 rule): under 500 downloads means maintenance; 2,000+ downloads or 40+ payers means keep pushing; in between, a small app at an hour a week, looked at again Jun 1.
+
+**What maintenance means:** the app stays live on iPhone, iPad and Mac. The lead fixes crashes and OS breakage only. Support email gets a weekly look. Agents stop marketing. Your time goes to pre-med, and no new app starts until one earns $500 in a month. You can still show it to any DJ you meet. If the clips found an audience but the app didn't convert, keep the channel: the audience is the asset.
 
 ## The log
 
@@ -107,7 +132,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
   | Notes | Notes to Night Sky | notes, tracklist, setlist, mashup | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-notes&mt=8&ppid=93b341d1-93d0-4503-90d5-8c29f0f1dfe2` |
   | Beginners | Will These Mix? and Learning in Public | harmonic, mixing, key, bpm, wheel, tempo | `https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=series-mix&mt=8&ppid=3e7a627e-ed52-484d-b359-aa3c894345ea` |
 
-- **Offer codes** (the lead creates them in App Store Connect; launch-plan.md has the full program):
+- **Offer codes** (the lead creates them in App Store Connect; the first full program is in docs/marketing/archive/launch-plan.md):
   - `STUDENT` (public, **live since Dec 1**): Pro Yearly at $14.99 for the first year, paid up front, after the two-week free trial; new and expired subscribers; 25,000 redemptions, no end date. Say it as: "Two weeks free, then $14.99 for your first year." Redeem link: `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=STUDENT`. Nothing checks that the person is a student, so it's fine in public bios and captions. Track redemptions (App Store Connect, Offer codes). On the site's landing page since Dec 1 ("Use the code STUDENT.", linking to the redeem URL).
   - `DJFRIEND` (public, **live since Dec 1**, Nick's yes): Pro Monthly, two weeks free, then $7.99 a month from Dec 5, 2026 ($4.99 before); new and expired subscribers; 25,000 redemptions, no end date. It's the code for the friend: say it as "Two weeks of Pro free, then $7.99 a month." Redeem link: `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=DJFRIEND`. Nick can mention it in his own words (voice.md); the in-app share for it is being specced for 1.1.
   - **Creator year** (one-time codes, made Dec 2 by the lead): Starhop Pro Yearly free for one year, for new and expired subscribers. After the year it renews at $29.99 unless the person turns it off, and every message carrying one says so. Each code works once and expires June 1, 2027. A code redeems only while the app is on sale, and can take up to an hour to start working. For creators, press and TestFlight testers. The codes live outside the repo, in Nick's Documents ("Starhop private/offer-codes", README.txt first). Use creator-year-50.csv only, and fill in "given to" and "date" as each one goes out. The other 450 in the batch (Apple's smallest is 500) stay untouched; ask the lead for more. Never paste a code anywhere public or into the repo. Sending one is sending a message, so it goes out only with Nick's yes.
@@ -119,8 +144,8 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 
 | Task | When | What it does |
 |---|---|---|
-| Pulse | Daily, 8am | Read DJ forums (djay community, DJ TechTools, Digital DJ Tips comments), Reddit through PullPush (api.pullpush.io) and alert emails; flag threads and comments worth answering |
-| Rank check | Daily | App Store web search for: starhop, dj set planner, dj transition map, dj transitions, dj planner, set planner, harmonic mixing, dj notes, setlist, tracklist, key finder, bpm key, dj requests, camelot wheel, transition map. Log positions |
+| Pulse | Daily, 8am | Read DJ forums (djay community, DJ TechTools, Digital DJ Tips comments), Reddit through Arctic Shift (arctic-shift.photon-reddit.com) and alert emails; flag threads and comments worth answering |
+| Rank check | Daily | App Store web search for: starhop, starhop dj, dj transitions, dj transition, dj transition map, dj set planner, dj planner, harmonic mixing, camelot wheel, bpm key, song key finder (Tools/marketing/rankcheck.py). Log positions |
 | Monday note | Mondays, 9am | The five lines above |
 | Competitor watch | Weekly | New DJ planner apps and updates; djay, rekordbox and Serato feature news |
 
@@ -128,7 +153,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 
 - **App Store Connect** through the lead (analytics, codes, store changes).
 - **The App Store's web search** for ranks (no account).
-- **PullPush** (api.pullpush.io) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading.
+- **Arctic Shift** (arctic-shift.photon-reddit.com) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading, and PullPush's archive stops at Oct 13, 2026.
 - **Gmail connector** (the mirror Gmail): the Sunday email and urgent notes to Nick; approved outreach.
 - **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Since Dec 2 all four are signed in as @starhopapp in Nick's Chrome. Instagram's bio link and pinning, and TikTok's pinning, exist only in the phone apps, so those go to Nick. **Reddit is off limits to agents' browsers:** Claude in Chrome and the built-in browser both refuse reddit.com, so agents draft and Nick pastes.
 - **Nick OS** is optional; its writes failed on Dec 1.

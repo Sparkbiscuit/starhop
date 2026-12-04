@@ -1,3 +1,5 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # The five video series
 
 Updated 2026-12-01 with Nick's answers: he's on camera (face and voice), a beginner learning in public, on an FLX4, mostly house and EDM, learning key mixing first. He has played one pregame and no parties yet.

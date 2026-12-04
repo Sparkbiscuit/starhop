@@ -136,7 +136,7 @@ Newest at the top.
 
 ## 2026-12-01, evening: the round's close
 
-**For Nick:** nothing waits on you but the social cut's render on your PC, and your App Store Connect sign-in when 1.0.1 is submitted (the retention message needs it). The lead's handoff is HANDOFF.md, with docs/handoff/lead-prompt.md to start the next lead; the marketing brief is docs/marketing/brief-for-the-marketing-lead.md.
+**For Nick:** nothing waits on you but the social cut's render on your PC, and your App Store Connect sign-in when 1.0.1 is submitted (the retention message needs it). The lead's handoff is HANDOFF.md, with docs/handoff/lead-prompt.md to start the next lead; the marketing brief is docs/marketing/archive/brief-for-the-marketing-lead.md.
 
 - **The site is live with the new hero** (christoforakis-site eadaf59, from dcaf0f2): the quieter sky with small stars, the live Star Map of the demo library (44 stars, 53 links, titles only) lit around the cursor, and Nick's name in Made by a DJ. The art director gated it at seven widths and made five fixes (2ca3954); Nick said yes to deploy.
 - **1.0.1 in progress on `release-1.0.1`** (worktree codex-101, at d69fdce):

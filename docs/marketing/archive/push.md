@@ -1,3 +1,5 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # The December push
 
 Written 2026-12-02 by the marketing lead session. Nick, Dec 2: "Let's start pushing hard on the marketing, both here and through my agents (claude duet to start, plus codex sessions)... Let's push HARD." Then: "All 4 social platforms plus reddit are logged in on my chrome. Do what you gotta do."

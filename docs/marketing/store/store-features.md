@@ -81,7 +81,7 @@ One message, the same on Pro Monthly and Pro Yearly (Lifetime isn't a subscripti
 
 There's one test at a time, up to three treatments against the original, run until App Store Connect shows 90% confidence or for 90 days. Starhop is niche, so expect weeks. Start the first one when the page has two weeks of traffic.
 
-1. **The first frame** (screenshots), as soon as there are two weeks of traffic (strategy-2026-11-29.md, Move 1):
+1. **The first frame** (screenshots), as soon as there are two weeks of traffic (archive/strategy-2026-11-29.md, Move 1):
    - Original (A): 1 Your transitions, mapped (the sky).
    - **B: the Song page, "Know what to play next"**, made 2026-11-29: `ppo/frame-b-iphone.png` (1206 × 2622) and `ppo/frame-b-iphone-69.png` (1320 × 2868), by `Tools/promo/ppo/frame-b.sh`. Golden Mile scrolled to its sections: two saved mixes with their flames (Mixes Into), Comes From, and Try Next's first answer, "Should work", with its reasons. The subtitle's promise, shown. Drawn by the store's own compositor with frame 1's night, line and caption face, so only the screen and the words differ. iPhone only so far; the iPad set has no Song page frame.
    - Later treatments, if B doesn't settle it: the route first (frame 2 to the front), "Find the way to any request (Pro)", the reason to pay; Booth first (frame 4 to the front), for the working DJ.
@@ -93,7 +93,7 @@ There's one test at a time, up to three treatments against the original, run unt
 
 ## The first in-app event (not tonight)
 
-This is for the Major Update event in launch-plan.md, for whichever update ships first: iCloud Sync Arrives or Share a Set. The art carries **no text or logos** (Apple's rule; the store sets the name and descriptions over it). There are two media, each an image or a 15 to 30 second video:
+This is for the Major Update event in archive/launch-plan.md, for whichever update ships first: iCloud Sync Arrives or Share a Set. The art carries **no text or logos** (Apple's rule; the store sets the name and descriptions over it). There are two media, each an image or a 15 to 30 second video:
 
 | Media | Size | Keep clear |
 |---|---|---|
