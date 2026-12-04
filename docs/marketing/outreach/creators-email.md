@@ -1,6 +1,6 @@
 # Email to DJ creators and YouTubers
 
-For DJ education channels and short-form DJ creators whose audience is party, mobile or beginner DJs. Each gets a personal free-year code and an audience code (launch-plan.md, Offers A and B). Send in launch week, from Nick's own address.
+For DJ education channels and short-form DJ creators whose audience is party, mobile or beginner DJs. Each gets a personal free-year code and an audience code (archive/launch-plan.md, Offers A and B). Send in launch week, from Nick's own address.
 
 ## The rules
 

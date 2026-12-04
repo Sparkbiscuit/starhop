@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Frame B of the first-frame test (Product Page Optimization, docs/marketing/strategy-2026-11-29.md): the Song page,
+# Frame B of the first-frame test (Product Page Optimization, docs/marketing/archive/strategy-2026-11-29.md): the Song page,
 # captioned "Know what to play next", in place of frame 1 (the sky, "Your transitions, mapped"). Everything after the
 # first frame stays as it is, so B is drawn by the store's own compositor (Tools/storeshots/compose.swift) with
 # frame 1's night, line heights and caption face: only the screen and the words differ.

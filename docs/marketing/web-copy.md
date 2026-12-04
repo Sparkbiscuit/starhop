@@ -5,13 +5,13 @@ The words for christoforakis.com/starhop (track E builds the pages; the art dire
 ## Rules for the site
 
 - **Images:** the Star Map (art-free: songs are key-colored stars), the app icon, and frames from a demo library or with album art blurred. Album art from Apple Music can't be used in marketing without the rights-holders' okay (App Review 4.5.2(ii)), and the website counts as marketing even though App Store screenshots don't.
-- **App Store badge:** Apple's own "Download on the App Store" artwork, unaltered, one per layout, below the main message. Link it with `ct=web` (launch-plan.md, Campaign links).
+- **App Store badge:** Apple's own "Download on the App Store" artwork, unaltered, one per layout, below the main message. Link it with `ct=web` (playbook/operations.md, Campaign links and offer codes).
 - **Smart App Banner:** in the landing and support pages' `<head>`:
   ```html
   <meta name="apple-itunes-app" content="app-id=6835251078">
   ```
 - **No song audio or video with song audio** on the page.
-- Words follow the brand voice in strategy.md: short, plain, no em or en dashes.
+- Words follow the brand voice in archive/strategy.md: short, plain, no em or en dashes.
 
 ## Landing page: christoforakis.com/starhop/
 

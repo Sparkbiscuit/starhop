@@ -22,9 +22,8 @@ import urllib.request
 
 APP_ID = 6835251078
 TERMS = [
-    "starhop", "dj set planner", "dj transition map", "dj transitions", "dj planner", "set planner",
-    "harmonic mixing", "dj notes", "setlist", "tracklist", "key finder", "bpm key", "dj requests",
-    "camelot wheel", "transition map",
+    "starhop", "starhop dj", "dj transitions", "dj transition", "dj transition map", "dj set planner",
+    "dj planner", "harmonic mixing", "camelot wheel", "bpm key", "song key finder",
 ]
 OUT = pathlib.Path(os.environ.get("RANKS_OUT") or pathlib.Path(__file__).resolve().parents[2] / "docs" / "marketing" / "ranks.csv")
 

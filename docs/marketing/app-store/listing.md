@@ -32,7 +32,7 @@ Starhop: DJ Transition Map
 Know what to play next
 ```
 
-**22 of 30.** **Changed 2026-11-29 from "Plan sets from mixes that work"** (Nick's yes in chat). It's the lead message from [strategy-2026-11-29.md](../strategy-2026-11-29.md): the pain DJ teachers write about most, in DJs' own words, where "mixes that work" was our word for it. It drops "plan" and "sets" from the index, so "set" took "tap"'s place in the iOS keywords: "dj" from the name, "set" and "planner" from the keywords, and "dj set planner" still matches. Product Page Optimization can't test a subtitle, so this one is a judgment call.
+**22 of 30.** **Changed 2026-11-29 from "Plan sets from mixes that work"** (Nick's yes in chat). It's the lead message from [archive/strategy-2026-11-29.md](../archive/strategy-2026-11-29.md): the pain DJ teachers write about most, in DJs' own words, where "mixes that work" was our word for it. It drops "plan" and "sets" from the index, so "set" took "tap"'s place in the iOS keywords: "dj" from the name, "set" and "planner" from the keywords, and "dj set planner" still matches. Product Page Optimization can't test a subtitle, so this one is a judgment call.
 
 ### Primary category
 
@@ -338,7 +338,7 @@ Starhop Pro unlocks unlimited transitions, sets and chains, Find a Path, Booth, 
 
 ### Offer codes
 
-Set up after launch, since codes only redeem once the app is Ready for Sale. The full program is in [../launch-plan.md](../launch-plan.md#the-offer-code-program).
+Set up after launch, since codes only redeem once the app is Ready for Sale. The first full program is in [../archive/launch-plan.md](../archive/launch-plan.md#the-offer-code-program); the live codes are in [../playbook/operations.md](../playbook/operations.md).
 
 ## Mac version (macOS)
 

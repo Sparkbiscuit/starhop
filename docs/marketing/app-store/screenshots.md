@@ -1,6 +1,6 @@
 # Store screenshots, custom product pages and the App Preview
 
-The captions for every store frame. The screens, the order, the look and the demo library are the art director's ([../store/visual-system.md](../store/visual-system.md)); this file fills its caption slots, frame for frame, and the visual system says these words win. Copy comes from [../strategy.md](../strategy.md), the message hierarchy.
+The captions for every store frame. The screens, the order, the look and the demo library are the art director's ([../store/visual-system.md](../store/visual-system.md)); this file fills its caption slots, frame for frame, and the visual system says these words win. Copy comes from [../archive/strategy.md](../archive/strategy.md), the message hierarchy.
 
 ## Rules for every caption
 
@@ -9,7 +9,7 @@ The captions for every store frame. The screens, the order, the look and the dem
 3. **Pro features say "(Pro)" in the caption** (App Review 2.3.2), since there's no room for a separate tag. Frames 2 and 4 carry it everywhere, and the preview's Pro beats too.
 4. **No prices** anywhere in a frame (App Review 2.3.7).
 5. **No third-party names in captions:** no djay, rekordbox, Spotify or Shazam. No Apple Music in the pictures either (the visual system keeps it out of frame).
-6. **Real UI only,** from the demo library (`Tools/storeshots/demo/`: 44 fictional songs, fictional artists, generated covers). Never Nick's own library. Because every song and cover is made up, these frames carry no artwork rights problem anywhere, so the same shots can go on the website and Product Hunt (strategy.md, rule 4).
+6. **Real UI only,** from the demo library (`Tools/storeshots/demo/`: 44 fictional songs, fictional artists, generated covers). Never Nick's own library. Because every song and cover is made up, these frames carry no artwork rights problem anywhere, so the same shots can go on the website and Product Hunt (archive/strategy.md, rule 4).
 7. **App labels as the app says them:** the Song page's predicted list is **Try Next** (`song.section.tryNext`), not "Could Work Next" (an older spec name the visual system still uses).
 
 Sizes, canvases and the pipeline are in the visual system.

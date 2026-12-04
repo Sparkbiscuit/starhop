@@ -1,6 +1,6 @@
 # Launch posts
 
-Ready to post from Nick's accounts, after the app is live. Replace `[LINK]` with the campaign-tagged link for that channel (launch-plan.md, Campaign links). Images and video follow the artwork rule: the Star Map, a demo library, or blurred covers; no song audio.
+Ready to post from Nick's accounts, after the app is live. Replace `[LINK]` with the campaign-tagged link for that channel (playbook/operations.md, Campaign links and offer codes; the first list is in archive/launch-plan.md). Images and video follow the artwork rule: the Star Map, a demo library, or blurred covers; no song audio.
 
 **Dec 3:** this page predates playbook/voice.md. The Reddit drafts below are notes for Nick, who writes his own Reddit posts: the facts, links and sub rules hold, but the wording is ours, not his. The Instagram, TikTok, X and Threads captions and the bio are retired; they're the brand voice the Dec 3 audit flagged. New lines are proposed per post for his yes (voice.md).
 
@@ -96,6 +96,8 @@ Updated Dec 2 for the push. Nick pastes it (agents can't open Reddit). Link toke
 
 ### r/SideProject (the build story)
 
+**Posted by Nick, Dec 2 (see log.md).**
+
 Updated Dec 2 for the push. Nick pastes it. Link token `reddit-sideproject`.
 
 > **Title:** I'm learning to DJ, so I built an app that remembers which transitions worked
@@ -117,6 +119,8 @@ Updated Dec 2 for the push. Nick pastes it. Link token `reddit-sideproject`.
 
 ### r/Beatmatch (a question, no app)
 
+**Posted by Nick, Dec 2 (see log.md).**
+
 Dec 2. Participation before any launch post there. Post only if it's true for Nick; edit it to what he actually wonders. No link, no app mention.
 
 > **Title:** How long before key mixing actually clicked for you?
@@ -132,8 +136,10 @@ Nick sends these himself, as separate texts. No code in the same message: nothin
 > Hey, my DJ app is finally out
 > It's called Starhop, it remembers which transitions worked and maps your songs by key
 > Lmk what's confusing, I want the honest version
-> And if you end up using it, an honest rating on the App Store would lowkey help a ton
+> Also who else do you know that DJs?
 > https://christoforakis.com/starhop/hey
+
+Dec 3: the rating line came out (hard limit 2 keeps ratings to Apple's prompt). Nick can put it back if he wants.
 
 ## Discord
 
@@ -157,7 +163,7 @@ Nick sends these himself, as separate texts. No code in the same message: nothin
 
 Retired Dec 3 (voice.md). Kept only for the facts.
 
-Use with the videos in short-videos.md, or these for posts of their own.
+Use with the videos in archive/short-videos.md, or these for posts of their own.
 
 **Launch (with video 1):**
 > Someone asks for a song that's nowhere near your set. Starhop finds the way there, through mixes you already trust.
