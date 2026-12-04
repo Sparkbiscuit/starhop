@@ -11,7 +11,7 @@ The words for christoforakis.com/starhop (track E builds the pages; the art dire
   <meta name="apple-itunes-app" content="app-id=6835251078">
   ```
 - **No song audio or video with song audio** on the page.
-- Words follow the brand voice in archive/strategy.md: short, plain, no em or en dashes.
+- Words are short and plain, with no em or en dashes; the message is plan.md, section 3 (the Nov 28 brand voice is in archive/strategy.md, history only).
 
 ## Landing page: christoforakis.com/starhop/
 

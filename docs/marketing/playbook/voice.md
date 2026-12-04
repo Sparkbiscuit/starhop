@@ -4,9 +4,9 @@ Written 2026-12-03 by the marketing lead session. Read this before writing, maki
 
 ## Why
 
-On Dec 3 Nick's girlfriend said the posts look pretty AI, and Nick agreed: "it'll lower engagement... we really need to think about not making this look like it's just a straight up AI automated page." The audit found it was the whole pattern, not one sentence: agent-written brand copy, one template for every picture, the same words on three platforms the same morning, X at 9:00 on the dot, and an account that never replies. The research (sources in the plan doc) says people punish sameness and low effort more than AI as such, that college students spot AI text well, and that faking human cues doesn't work.
+On Dec 3 Nick's girlfriend said the posts look pretty AI, and Nick agreed: "it'll lower engagement... we really need to think about not making this look like it's just a straight up AI automated page." The audit found it was the whole pattern, not one sentence: agent-written brand copy, one template for every picture, the same words on three platforms the same morning, X at 9:00 on the dot, and an account that never replies. The research (sources in the audit doc) says people punish sameness and low effort more than AI as such, that college students spot AI text well, and that faking human cues doesn't work.
 
-The plan, the audit and the sources: https://claude.ai/artifact/U7MTVjc2qaH8n6jCTv7PyD
+The Dec 3 voice audit and its sources: https://claude.ai/artifact/U7MTVjc2qaH8n6jCTv7PyD
 
 ## Nick's answers (Dec 3)
 

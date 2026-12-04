@@ -1,6 +1,6 @@
 # Store screenshots, custom product pages and the App Preview
 
-The captions for every store frame. The screens, the order, the look and the demo library are the art director's ([../store/visual-system.md](../store/visual-system.md)); this file fills its caption slots, frame for frame, and the visual system says these words win. Copy comes from [../archive/strategy.md](../archive/strategy.md), the message hierarchy.
+The captions for every store frame. The screens, the order, the look and the demo library are the art director's ([../store/visual-system.md](../store/visual-system.md)); this file fills its caption slots, frame for frame, and the visual system says these words win. Copy follows [../plan.md](../plan.md), section 3; the Nov 28 message hierarchy is in [../archive/strategy.md](../archive/strategy.md), history only.
 
 ## Rules for every caption
 

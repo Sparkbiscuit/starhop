@@ -73,7 +73,7 @@ The archived docs (docs/marketing/archive/) still carry the old rules; this page
 | Once a week | Nick | Films about an hour in one sitting on his FLX4, face and voice: four episodes' worth. At parties, a friend films. Drops files in ~/Desktop/Starhop Footage/Session [n] (session 1's kit: https://claude.ai/artifact/W5sgkHJUKTkT7VkNnQSLDy; agents write each session's kit as a Claude Doc). |
 | Wed to Fri | Agents, art director | Cut about 4 posts, a proposed line for each (voice.md), search words, campaign link. The AD gates each at phone size. |
 | Saturday | Agents | Assemble the Sunday email: every post, reply, comment and message for the week, numbered, with exact text. |
-| Sunday | Nick | Replies to the email with vetoes (about 15 minutes). Agents post the rest from his Chrome on schedule. |
+| Sunday | Nick | Replies yes or no on each item (about 15 minutes). Agents post only the items he said yes to, from his Chrome on schedule. |
 | Daily | Agents | Check comments, reviews and ranks. Flag the comments Nick should answer (he replies himself, Dec 3); draft review replies. Only something urgent (a bad review, a viral comment, a moderator reply) reaches Nick, by email. |
 
 Proposed Dec 3, waiting on Nick's yes: one message a night with each next-day item's exact text per platform, replacing the Sunday email.
@@ -91,7 +91,7 @@ Creators and press: [n] sent, [n] replied, [n] posted; codes redeemed [n].
 Moved most: [x]. Did nothing: [y]. Nick's minutes: [n].
 ```
 
-Numbers come from App Store Connect through the lead (Analytics: Acquisition, Sources and campaigns; Subscriptions; Offer codes). Video numbers come from each platform's own analytics, which Nick can screenshot or agents read if he grants access; line 3 says which ones count.
+Numbers come from App Store Connect through the lead (Analytics: Acquisition, Sources and campaigns; Subscriptions; Offer codes). Video numbers come from each platform's own analytics, which Nick can screenshot or agents read if he grants access; the Clips line says which ones count.
 
 ### The Jan 10 and Mar 1 rules
 
@@ -153,7 +153,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 
 - **App Store Connect** through the lead (analytics, codes, store changes).
 - **The App Store's web search** for ranks (no account).
-- **Arctic Shift** (arctic-shift.photon-reddit.com) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading, and PullPush refuses automated reading now.
+- **Arctic Shift** (arctic-shift.photon-reddit.com) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading, and PullPush's archive stops at Oct 13, 2026.
 - **Gmail connector** (the mirror Gmail): the Sunday email and urgent notes to Nick; approved outreach.
 - **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Since Dec 2 all four are signed in as @starhopapp in Nick's Chrome. Instagram's bio link and pinning, and TikTok's pinning, exist only in the phone apps, so those go to Nick. **Reddit is off limits to agents' browsers:** Claude in Chrome and the built-in browser both refuse reddit.com, so agents draft and Nick pastes.
 - **Nick OS** is optional; its writes failed on Dec 1.
