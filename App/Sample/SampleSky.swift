@@ -93,6 +93,13 @@ final class SampleSky {
         return Session(library: LibraryModel(database: database))
     }
 
+    /// Whether Explore a Sample Sky can bring the sample in now, as `explore()` asks: the person's library is open
+    /// and empty, and the sample isn't showing already. Onboarding's page 4 offers it only then, so Show Welcome over
+    /// a library with songs doesn't list a row that does nothing.
+    var canExplore: Bool {
+        home.phase == .ready && home.isEmpty && !isShowing && !state.isShowing
+    }
+
     /// Explore a Sample Sky: the sample comes in over the empty library. Returns whether it did.
     @discardableResult
     func explore() -> Bool {

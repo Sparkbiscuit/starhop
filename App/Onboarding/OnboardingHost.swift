@@ -80,7 +80,11 @@ struct OnboardingHost: ViewModifier {
     }
 
     private var onboarding: some View {
-        OnboardingView(startPage: OnboardingState.debugStartPage ?? .map, opensSettled: OnboardingState.debugStartPage != nil) { exit in
+        // Explore a Sample Sky only when it can come in: Show Welcome over a library with songs leaves it off.
+        OnboardingView(
+            startPage: OnboardingState.debugStartPage ?? .map, opensSettled: OnboardingState.debugStartPage != nil,
+            offersSample: sampleSky?.canExplore ?? false
+        ) { exit in
             end(exit)
         }
         .interactiveDismissDisabled()
