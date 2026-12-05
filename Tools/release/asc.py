@@ -1373,7 +1373,7 @@ def show_offers(sub_id):
         at = o["attributes"]
         print(f"offer {o['id']}: {at.get('name')} ({at.get('offerMode')}, {at.get('duration')} x "
               f"{at.get('numberOfPeriods')}, {'/'.join(at.get('customerEligibilities') or [])}, "
-              f"{'active' if at.get('active') else 'inactive'})")
+              f"intro offer: {at.get('offerEligibility')}, {'active' if at.get('active') else 'inactive'})")
     return offers
 
 
@@ -1576,6 +1576,86 @@ def cmd_subscription_price(args):
           f"{' from ' + later['start'] if later else ''}")
 
 
+ACCESSIBILITY_FEATURES = {
+    "voiceover": "supportsVoiceover", "voicecontrol": "supportsVoiceControl", "largertext": "supportsLargerText",
+    "darkinterface": "supportsDarkInterface", "colour": "supportsDifferentiateWithoutColorAlone",
+    "contrast": "supportsSufficientContrast", "reducedmotion": "supportsReducedMotion",
+    "captions": "supportsCaptions", "audiodescriptions": "supportsAudioDescriptions"}
+ACCESSIBILITY_DEVICES = {"iphone": "IPHONE", "ipad": "IPAD", "mac": "MAC"}
+
+
+def accessibility_declarations():
+    return call("GET", f"/v1/apps/{app_id()}/accessibilityDeclarations").get("data", [])
+
+
+def show_declaration(d):
+    at = d["attributes"]
+    yes = [name for name, key in ACCESSIBILITY_FEATURES.items() if at.get(key) is True]
+    print(f"{at.get('deviceFamily')}: {at.get('state')}, {', '.join(yes) or 'nothing declared'}")
+
+
+def cmd_accessibility(args):
+    """The App Store's accessibility labels (App Accessibility). With no --declare, lists each device's. With
+    --declare and --device, marks those features supported on those devices and publishes them, which can't be
+    taken back: only for a release that's live with them (docs/plans/1.1.md). Then reads them back."""
+    decls = accessibility_declarations()
+    for d in decls:
+        show_declaration(d)
+    if not args.declare:
+        return
+    if not args.device:
+        die("--declare needs --device")
+    try:
+        keys = [ACCESSIBILITY_FEATURES[f] for f in args.declare.split(",")]
+        families = [ACCESSIBILITY_DEVICES[x] for x in args.device.split(",")]
+    except KeyError as err:
+        die(f"unknown name {err}; features: {', '.join(ACCESSIBILITY_FEATURES)}; devices: iphone, ipad, mac")
+    # Only a draft can be changed (409 on a published one, 2026-12-03): a family's draft is changed and published;
+    # with none, a new draft copies the published one, takes the change and is published in its place.
+    plan = []
+    for family in families:
+        mine = [d for d in decls if d["attributes"].get("deviceFamily") == family]
+        draft = next((d for d in mine if d["attributes"].get("state") == "DRAFT"), None)
+        live = next((d for d in mine if d["attributes"].get("state") == "PUBLISHED"), None)
+        base = draft or live
+        if base is None:
+            die(f"no {family} declaration in App Store Connect; nothing changed")
+        change = {k: True for k in keys if base["attributes"].get(k) is not True}
+        if change or draft is not None:
+            copy = {k: v for k, v in base["attributes"].items() if k.startswith("supports") and v is not None}
+            plan.append((family, draft["id"] if draft else None, {**copy, **change}, change))
+    if not plan:
+        print("already declared and published; nothing to do")
+        return
+    for family, did, _, change in plan:
+        names = [n for n, k in ACCESSIBILITY_FEATURES.items() if k in change]
+        how = "in its draft" if did else "in a new draft"
+        print(f"declare {', '.join(names) or 'nothing new'} on {family} {how}, then publish (it can't be taken back)")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    for family, did, attrs, change in plan:
+        if did is None:
+            did = call("POST", "/v1/accessibilityDeclarations", {"data": {
+                "type": "accessibilityDeclarations", "attributes": {"deviceFamily": family, **attrs},
+                "relationships": {"app": {"data": {"type": "apps", "id": app_id()}}}}})["data"]["id"]
+            change = {}
+        call("PATCH", f"/v1/accessibilityDeclarations/{did}", {"data": {
+            "type": "accessibilityDeclarations", "id": did, "attributes": {**change, "publish": True}}})
+    after = accessibility_declarations()
+    wrong = []
+    for family in families:
+        live = [d for d in after if d["attributes"].get("deviceFamily") == family
+                and d["attributes"].get("state") == "PUBLISHED"]
+        for d in live:
+            show_declaration(d)
+        if len(live) != 1 or any(live[0]["attributes"].get(k) is not True for k in keys):
+            wrong.append(family)
+    if wrong:
+        die(f"{', '.join(wrong)} didn't read back declared and published")
+    print("done: published")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -1702,6 +1782,12 @@ def main(argv=None):
     sp.add_argument("--start", help="the day the new price starts, YYYY-MM-DD, at least two days ahead")
     sp.add_argument("--dry-run", action="store_true")
     sp.set_defaults(fn=cmd_subscription_price)
+
+    ax = sub.add_parser("accessibility")
+    ax.add_argument("--declare", help="features, comma separated: " + ", ".join(ACCESSIBILITY_FEATURES))
+    ax.add_argument("--device", help="iphone, ipad, mac, comma separated")
+    ax.add_argument("--dry-run", action="store_true")
+    ax.set_defaults(fn=cmd_accessibility)
 
     args = p.parse_args(argv)
     try:

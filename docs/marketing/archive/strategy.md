@@ -1,6 +1,8 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # Marketing strategy
 
-Written 2026-11-28 for the 1.0 launch. Everything here is true of the app as shipped in build 758 plus tonight's M3 work (onboarding, the plans screen, StoreKit). Lines marked `[if sync ships]` come out if tonight's iCloud soak fails. Research and sources: [sources.md](sources.md).
+Written 2026-11-28 for the 1.0 launch. Everything here is true of the app as shipped in build 758 plus tonight's M3 work (onboarding, the plans screen, StoreKit). Lines marked `[if sync ships]` come out if tonight's iCloud soak fails. Research and sources: [sources.md](../sources.md).
 
 ## The one line
 

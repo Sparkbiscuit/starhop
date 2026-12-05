@@ -1,6 +1,6 @@
 # The share card
 
-**For 1.0.1 (docs/milestones.md).** A path or a set as one picture in the Star Map's own look: the lit stars on the night with their nebula, the songs in type under them, and "Made with Starhop" at the foot. It goes out through the system share sheet, to Instagram Stories, TikTok, Messages and AirDrop. Free for everyone, since every share is marketing (docs/marketing/playbook/strategy.md, 9).
+**For 1.0.1 (docs/milestones.md).** A path or a set as one picture in the Star Map's own look: the lit stars on the night with their nebula, the songs in type under them, and "Made with Starhop" at the foot. It goes out through the system share sheet, to Instagram Stories, TikTok, Messages and AirDrop. Free for everyone, since every share is marketing (docs/marketing/archive/playbook-strategy.md, 9).
 
 | A path (Find a Path, or a chain) | A set |
 |---|---|

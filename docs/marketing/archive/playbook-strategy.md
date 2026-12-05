@@ -1,3 +1,5 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # Starhop marketing strategy (agent version)
 
 Written 2026-12-01 by the marketing lead session, from four research passes made before reading any Starhop internal doc (research/01 to 04), an App Store check (research/05), and then the repository (research/06 and the older kit). Nick's human version is the Claude Doc "Starhop Marketing Strategy" (link in README.md). Where this disagrees with strategy-2026-11-29.md, strategy.md or launch-plan.md, this file wins; reuse the older kit's drafts where they still fit.

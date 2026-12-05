@@ -1,3 +1,5 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # Launch plan
 
 ## The recommendation
@@ -26,7 +28,7 @@ The spec wanted a semester-start launch. Here's the trade.
 
 ### Phase 0: ready (Sunday, Nov 29)
 
-Everything in this folder, the listing in App Store Connect (not submitted), screenshots, the public pages at christoforakis.com/starhop, and the TestFlight build. Nick's checklist is in [README.md](README.md).
+Everything in this folder, the listing in App Store Connect (not submitted), screenshots, the public pages at christoforakis.com/starhop, and the TestFlight build. Nick's checklist is in [README.md](../README.md).
 
 ### Phase 1: external TestFlight (Monday, Nov 30 to Sunday, Dec 6)
 
@@ -76,12 +78,12 @@ Then the semester wave (Phase 4) from Jan 11.
 
 ## Channels
 
-Every channel, its tactic and its rules. Posts and scripts are in [content/](content/) and [outreach/](outreach/).
+Every channel, its tactic and its rules. Posts and scripts are in [content/](../content/) and [outreach/](../outreach/).
 
 ### App Store (the channel that matters most)
 
-- **Search:** the name, subtitle and keywords in [app-store/listing.md](app-store/listing.md). Check ranks after two weeks and swap dead keywords.
-- **Screenshots and the preview:** [app-store/screenshots.md](app-store/screenshots.md). The first three frames carry search.
+- **Search:** the name, subtitle and keywords in [app-store/listing.md](../app-store/listing.md). Check ranks after two weeks and swap dead keywords.
+- **Screenshots and the preview:** [app-store/screenshots.md](../app-store/screenshots.md). The first three frames carry search.
 - **Promotional text:** rotate the three versions in listing.md. No new version needed.
 - **Custom product pages:** Transitions (for social and clubs) and Harmonic mixing (for search). Link the Transitions page from every bio and video caption.
 - **Featuring nominations** (App Store Connect, Featuring, Nominations): one for the launch, one for the first update. Apple wants at least 2 to 3 weeks' notice and up to three months for wider consideration. Pitch what editors look for: a native app that uses the platform well (Live Activity, widgets, Control Center, the Action button, Mac menus and windows, VoiceOver, the Liquid Glass icon), a fresh take on a niche, and a student developer.
@@ -99,7 +101,7 @@ Every channel, its tactic and its rules. Posts and scripts are in [content/](con
 
 ### Reddit
 
-- **Rule one: ask the moderators first,** every subreddit, every time. Use the modmail note in [content/posts.md](content/posts.md#reddit). Post only where they say yes, and only in the thread or with the flair they name.
+- **Rule one: ask the moderators first,** every subreddit, every time. Use the modmail note in [content/posts.md](../content/posts.md#reddit). Post only where they say yes, and only in the thread or with the flair they name.
 - **Rule two: one community a day,** each post written for that community. Never the same text pasted across several (that's what gets accounts flagged).
 - **Rule three: give before asking.** Answer questions about harmonic mixing, set prep or requests for a week before posting. The 9:1 habit (nine helpful comments per self-promotional one) is the community norm.
 - **Rule four: disclose.** "I built this" in the first line.
@@ -112,7 +114,7 @@ Every channel, its tactic and its rules. Posts and scripts are in [content/](con
 
 ### TikTok, Instagram Reels and YouTube Shorts
 
-- **Tactic:** the same vertical video on all three, two or three a week, from the twelve scripts in [content/short-videos.md](content/short-videos.md). The request route is the hero. Start a repeatable series ("Path challenge: comment two songs") so there's always a next video.
+- **Tactic:** the same vertical video on all three, two or three a week, from the twelve scripts in [content/short-videos.md](short-videos.md). The request route is the hero. Start a repeatable series ("Path challenge: comment two songs") so there's always a next video.
 - **Rules:** the hook on screen in the first second; text on screen from the first frame (most watch muted); no song audio (use Nick's voice, the platform's commercial music library or royalty-free music); blur album art or use a demo library of music Nick has rights to (App Review 4.5.2(ii)); 3 to 5 hashtags (Instagram now caps at five). If the TikTok account is a Business account, only the Commercial Music Library is available, which is the safe choice anyway.
 - **Handles:** @starhopapp on all three looked free on 2026-11-15 (naming-final.md). Nick creates them; Claude doesn't.
 
@@ -128,24 +130,24 @@ Every channel, its tactic and its rules. Posts and scripts are in [content/](con
 
 ### College DJ clubs
 
-- **Tactic:** one email per club from Nick, with the club's own code (two weeks free, then half off the first year) and the Transitions page link. A short version they can forward to members. Template: [outreach/college-clubs-email.md](outreach/college-clubs-email.md).
+- **Tactic:** one email per club from Nick, with the club's own code (two weeks free, then half off the first year) and the Transitions page link. A short version they can forward to members. Template: [outreach/college-clubs-email.md](college-clubs-email.md).
 - **Finding clubs:** each campus's public student organization directory, and the club's own Instagram. Use the club's listed contact (usually an officer role or a club address). Never look up or collect personal emails.
 - **Rules:** one email and one follow-up, then stop. Offer a 15-minute demo at a meeting.
 
 ### DJ creators and YouTubers
 
-- **Tactic:** a short, specific email offering a free year (a personal code) and a code for their audience. No script, no payment by default. Template: [outreach/creators-email.md](outreach/creators-email.md).
+- **Tactic:** a short, specific email offering a free year (a personal code) and a code for their audience. No script, no payment by default. Template: [outreach/creators-email.md](../outreach/creators-email.md).
 - **Who:** DJ education channels and short-form DJ creators with an audience of party, mobile and beginner DJs. Use each channel's public business contact only.
 - **Rules:** a free year is a gift, so creators who post must label it as their platform and the FTC require (gift or ad). One follow-up, then stop.
 
 ### Press
 
-- **Tactic:** the press release and fact sheet in [outreach/](outreach/), sent on launch day to the DJ tech press (DJ TechTools, Digital DJ Tips, DJ Mag's tech section, We Are Crossfader, DJcity's music tech news) and to Apple-focused indie app writers. Use each outlet's public tips or news address.
+- **Tactic:** the press release and fact sheet in [outreach/](../outreach/), sent on launch day to the DJ tech press (DJ TechTools, Digital DJ Tips, DJ Mag's tech section, We Are Crossfader, DJcity's music tech news) and to Apple-focused indie app writers. Use each outlet's public tips or news address.
 - **Rules:** one email per outlet, the story first (a college DJ built a native transition map), a free-year code offered, no follow-up beyond one.
 
 ### The website
 
-- christoforakis.com/starhop: the landing page in [web-copy.md](web-copy.md), with the Smart App Banner, the App Store badge (Apple's artwork only, one per layout) and campaign-tagged links.
+- christoforakis.com/starhop: the landing page in [web-copy.md](../web-copy.md), with the Smart App Banner, the App Store badge (Apple's artwork only, one per layout) and campaign-tagged links.
 - **The old web prototype** at christoforakis.com/segue still says Segue. Don't link it from anything until it's renamed or carries a Starhop banner.
 
 ## The offer-code program

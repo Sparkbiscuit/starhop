@@ -1,3 +1,5 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # Twelve short videos
 
 Scripts Nick can shoot on his phone or as screen recordings. Each runs 12 to 30 seconds, vertical (9:16), and goes to TikTok, Instagram Reels and YouTube Shorts unchanged. Post two or three a week (launch-plan.md has the order).

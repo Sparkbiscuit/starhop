@@ -1,3 +1,5 @@
+Archived Dec 3, 2026. Superseded by docs/marketing/plan.md; kept for history.
+
 # Email to college DJ clubs
 
 One email per club, from Nick's own address, with that club's own code (launch-plan.md, Offer A). Best sent the week before classes start (about Jan 11) and to clubs still meeting in December.

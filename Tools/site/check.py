@@ -21,6 +21,7 @@ VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "met
 ALLOWED_ABSOLUTE = {
     "https://apps.apple.com/app/id6835251078",
     "https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=sharelink&mt=8",  # the shared page's badge
+    "https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=web&mt=8",  # the site's own badges
     "https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=STUDENT",  # the student code
     "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
     "https://www.apple.com/legal/privacy/",

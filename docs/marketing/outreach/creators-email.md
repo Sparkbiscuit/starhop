@@ -1,41 +1,47 @@
-# Email to DJ creators and YouTubers
+# Creator email, v2
 
-For DJ education channels and short-form DJ creators whose audience is party, mobile or beginner DJs. Each gets a personal free-year code and an audience code (launch-plan.md, Offers A and B). Send in launch week, from Nick's own address.
-
-## The rules
-
-- Write only to a creator's public business contact (the email on their channel's About page, or their site's contact form). Don't hunt for personal addresses, and don't keep any in the repo.
-- Make it about them in one honest line. If you can't say something specific about their work, don't send it.
-- No payment by default, no script, no review demands.
-- A free year is a gift, so anyone who posts should label it as their platform and the FTC ask (a gift or an ad). Say so up front.
-- One follow-up after a week, then stop.
+The wave 1 template for plan move 5 (Dec 3; replaces the Nov 28 version). One email per creator, filled in from creators.md. Each goes out only after Nick has read that exact email in full and said yes. Silence isn't a yes. The filled-in emails, with their addresses, are kept outside the repo for his review.
 
 ## The email
 
-**Subject:** A free year of Starhop Pro, no strings
+**Subject:** A free year of Starhop Pro
 
 > Hi [first name],
-> I'm Nick, a college DJ. [One specific, true line about their work, e.g. "Your video on [TOPIC] is the reason I started mixing in key."]
-> I built Starhop, an iPhone, iPad and Mac app that remembers the transitions you know work, gives every song its BPM and key, and finds a route to any request mid-set.
-> Here's a free year of Pro for you: [PERSONAL CODE] ([REDEEM LINK]). It renews at the normal price after a year unless you turn it off, so set a reminder if you don't want that.
-> If you ever show it, [AUDIENCE CODE] gives your viewers two weeks free, then half off their first year. No script and no pressure; I'd rather you said what you actually think. If you do post, please mark it as a gift or an ad, whichever your platform asks for.
-> App Store: [LINK]
-> Press kit: [PRESS KIT LINK]
+> I'm Nick, a college student learning to DJ. [One true line about their post, from creators.md.]
+> I built Starhop, an app for iPhone and iPad where you save the transitions that worked and check whether two songs should mix before you try them. [MAC]
+> Here's a free year of Pro for you: [YEAR CODE], or tap [YEAR REDEEM LINK]. It renews at $29.99 after the year unless you turn it off.
+> [CODE] gives your followers two weeks free, then $14.99 for their first year (in the app: the More menu in the Library, then Redeem Code, or [REDEEM LINK]).
+> Keys come from 30-second previews unless you import from your DJ software, so treat them as a good guess.
+> If you post about it, please say in the video that you got the year free, and use whatever label your platform asks for.
+> [APP LINK]
 > Best,
 > Nick
 
-## The follow-up (a week later, only if no reply)
+**[MAC], Nick's pick while Mac 1.0 is in review.** Pick once; the 9to5Mac pitch uses the same words.
+- (a) Nothing. iPhone and iPad only.
+- (b) "A Mac version is in App Review."
+- (c) Change "iPhone and iPad" to "iPhone, iPad and Mac", which is what the press kit says now. Only once Mac 1.0 is live on the Mac App Store: today the App Store page says "Designed for iPad. Not verified for macOS."
 
-**Subject:** Re: A free year of Starhop Pro, no strings
+(a) or (b) means the press kit's "iPhone, iPad and Mac" line changes to match in the Dec 5 deploy, before anything goes.
 
-> Hi [first name],
-> Quick bump in case this got lost. The code's yours either way. If a 30-second screen recording of the request route would help, I'm happy to send one.
-> Best,
-> Nick
+## The brackets
 
-## If they say yes
+- **[One true line]:** the post in creators.md, said plainly ("Saw your week 38 mashup, ..."). Nick watches the post before he sends, since the line says he saw it.
+- **[YEAR CODE] and [YEAR REDEEM LINK]:** one Creator year code (a free year of Pro, one use, expires June 1, 2027) from creator-year-50.csv in Nick's Documents ("Starhop private/offer-codes"), and its redeem link. Fill in "given to" and the date there. Never paste a code into the repo.
+- **[CODE] and [REDEEM LINK]:** the creator's own follower code on STUDENT's terms, which the lead makes on Dec 5. None exist yet. The link is Apple's redeem page, `https://apps.apple.com/redeem?ctx=offercodes&id=6835251078&code=[CODE]`. Make each follower code with intro-offer stacking on, as STUDENT is, and check it with asc.py offer-codes before any email goes. If a code doesn't stack, cut "two weeks free, then" from that email.
+- **[APP LINK]:** the creator short link from the Dec 5 site deploy, to the Beginners custom page, with one campaign token per creator (`creator-[name]`). It isn't live yet.
 
-- Send the press kit (the fact sheet, the icon, the Star Map images and the App Store screenshots).
-- Offer the angle that demos best: someone requests a song miles from the set, and Booth routes there in a few hops.
-- Ask them to link the Transitions custom product page with their own campaign link (`ct=creator-[name]`), so their audience code and their downloads both show up.
-- Thank them publicly when they post, and quote nothing they didn't say.
+## Before it goes
+
+- **The two free weeks depend on the lead's STUDENT check.** The follower codes copy STUDENT's terms. On Dec 3 the lead found that STUDENT stacks with the two-week intro offer, so new subscribers get the two weeks first (main 84e56765). Someone who has had Pro before gets the $14.99 year without the free weeks. If that check changes, cut "two weeks free, then" here and on the site.
+- **Where Redeem Code is.** iPhone and iPad have no Settings screen. The path is the Library's More menu, then Redeem Code; it's also on the plans sheet. On the Mac it's in the Starhop menu.
+- **UK creators** (@djkeoni, @shelecta): "It renews at £29.99" and "then £14.99 for their first year". The lead confirms the follower code's UK price and that both codes work in the UK storefront.
+- **Sender:** Nick's pick, one answer for every wave 1 email and the 9to5Mac pitch. (1) The mirror Gmail: operations.md and push.md row 8 say agents send approved outreach from it, after his yes. (2) His own address: he sends each one himself.
+- **No ask to post,** no script, no revenue share, no review request.
+- **Business contact only:** an address the creator shows in their bio or on a page their bio links to, with no captcha. Never a personal address, and no addresses in the repo.
+
+## If they reply
+
+- Thank them and answer what they asked, in Nick's words.
+- If they want more to work with, the press kit (christoforakis.com/starhop/press/) has screenshots and the icon.
+- No reply: one follow-up per creator in the Dec 19 batch, read in full first, then stop.

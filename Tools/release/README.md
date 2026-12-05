@@ -72,6 +72,16 @@ A freeze may come in as a screenshot and a comment only, with no crash log.
 
 It doesn't send purchase changes yet. A purchase's new image or text, and the retention message, travel as `subscriptionVersions`, `inAppPurchaseVersions` and `retentionMessageVersions` in their own review items. For 1.1 (Dec 3) those four (Monthly, Yearly, Lifetime and the retention message, each version 2, DEVELOPER_REJECTED when 1.0.1 was pulled) went in a second iOS submission beside the version's. App Store Connect takes two submissions at once when the purchases are already approved.
 
+## Prices and offer codes
+
+`asc.py subscription-price --product <id>` shows a subscription's US price now and any change scheduled. With `--usd 7.99 --start YYYY-MM-DD` it sets that US price and Apple's equalized price in every other territory the subscription has a price in, from that day; existing subscribers keep theirs. An approved subscription's change has to start at least two days out (on Dec 3, App Store Connect wanted Dec 5). It skips territories already at the new price and reads every one back, so a second run finishes a first. Only on Nick's yes for the price (Monthly to $7.99 from Dec 5: "Whatever you guys think on price, do it", Dec 3).
+
+`asc.py offer-codes --product <id>` lists a subscription's offer codes, each with its intro-offer rule. STACK_WITH_INTRO_OFFERS means a customer due the free trial gets it first, then the code's price.
+
+## App Accessibility
+
+`asc.py accessibility` lists the App Store's accessibility labels for each device. `--declare voiceover,voicecontrol --device iphone,ipad` marks those supported and publishes them. Only a draft can change, so a published label gets a new draft that's published in its place. Publishing can't be taken back: declare a feature only once a live release has it. On Dec 3, with 1.1 live, VoiceOver and Voice Control went up on iPhone and iPad. Larger Text waits for 1.1.1, and the Mac waits for its own walk.
+
 ## How it works
 
 - **Build number:** the number of commits on HEAD, so the same commit always gets the same number. To upload a commit again, give it a higher one: `BUILD_NUMBER=58 Tools/release/upload-testflight.sh`.

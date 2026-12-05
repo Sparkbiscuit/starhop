@@ -3,7 +3,7 @@
 App Store Connect, Featuring, Nominations. Apple's help (nominate-your-app-for-featuring, read 2026-11-29):
 - Individual nominations save as drafts.
 - Everything stays editable after submission except the type and the related apps, so a date that moves can be fixed later.
-- Apple asks for at least 3 weeks' notice. The launch is under that, so this nomination is a long shot, but it's free. The January update gets the full notice (launch-plan.md).
+- Apple asks for at least 3 weeks' notice. The launch is under that, so this nomination is a long shot, but it's free. The January update gets the full notice (archive/launch-plan.md).
 
 **Nick said yes** (2026-11-29: "yes I do plan to try for nomination", and to mention he's a student developer). The lead submits it once the sync soak's result is in, since the description names iCloud sync.
 
