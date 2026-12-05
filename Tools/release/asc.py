@@ -31,7 +31,8 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
                                           and waits until every frame reads COMPLETE, or prints Apple's
                                           error for a FAILED one. --replace first deletes the frames
                                           already in that one set. --dry-run prints the version, set, files
-                                          and sizes and changes nothing
+                                          and sizes, and the frames the set holds with their checksums
+                                          (a file already up says "same as held N"), and changes nothing
   iap-review-screenshot --product PRODUCT_ID --file FILE [--dry-run]
                                           upload the App Review screenshot of an in-app purchase (v2
                                           inAppPurchaseAppStoreReviewScreenshots) or an auto-renewable
@@ -718,10 +719,20 @@ def cmd_screenshots(args):
     print(f"{APP_NAME} {args.platform} {vstr}, {args.locale}, {args.display_type}")
     print(f"set: {'exists, ' + str(len(existing)) + ' frame(s)' if shot_set else 'would be created'}"
           + (f"; --replace deletes those {len(existing)}" if args.replace and existing else ""))
+    # What the set holds now, by name and checksum, so a dry run shows whether these files are already up.
+    held = {}
+    for i, shot in enumerate(existing, 1):
+        attrs = shot.get("attributes") or {}
+        checksum = attrs.get("sourceFileChecksum") or ""
+        held.setdefault(checksum, i)
+        print(f"  held {i}. {attrs.get('fileName') or '?'}  {attrs.get('fileSize') or '?'} bytes  md5 {checksum or '?'}")
     for i, f in enumerate(files, 1):
         size = png_size(f)
+        with open(f, "rb") as fh:
+            digest = hashlib.md5(fh.read()).hexdigest()
+        same = f"  (same as held {held[digest]})" if digest in held else ""
         print(f"  {i:2}. {os.path.basename(f)}  {os.path.getsize(f)} bytes  "
-              f"{'%dx%d' % size if size else 'not a PNG?'}")
+              f"{'%dx%d' % size if size else 'not a PNG?'}{same}")
     if args.dry_run:
         print("dry run: nothing changed")
         return
