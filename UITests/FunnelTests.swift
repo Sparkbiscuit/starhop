@@ -46,10 +46,15 @@ final class FunnelTests: StarhopUITestCase {
         waitForSetPage(app, named: "Warm Up", songs: 8)
         attachShot("funnel-several-first-set")
         goBack(app, from: "Warm Up")
-        for name in names {
+        // The import's sets lead the list in the import's own order, Warm Up on top (the AD's condition, 2026-12-05),
+        // and the set that was there before comes after them.
+        var tops: [CGFloat] = []
+        for name in names + ["Friday at Kiln"] {
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "sets.row.", name)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), "\(name) on the Sets list after Back")
+            tops.append(row.frame.minY)
         }
+        XCTAssertEqual(tops, tops.sorted(), "the Sets list's order: Warm Up, Peak Time, Close Out, then Friday at Kiln: \(tops)")
         attachShot("funnel-several-sets-list")
     }
 
@@ -141,6 +146,16 @@ final class FunnelTests: StarhopUITestCase {
         XCTAssertEqual(toggle.value as? String, "0", "off: the notes read transitions")
     }
 
+    /// `-StarhopMakeSet YES` (the store frames): the review opens with the switch on, though the demo library's set
+    /// would leave it off.
+    @MainActor
+    func testMakeSetFlagTurnsTheSwitchOn() throws {
+        let app = try launch(.empty, arguments: try demo() + pasteNotes(Self.demoLines) + ["-StarhopMakeSet", "YES"])
+        let toggle = byID(app, "pasteNotes.makeSet")
+        waitFor(toggle, "the review's Make a set from these songs", timeout: 40)
+        XCTAssertEqual(toggle.value as? String, "1", "on, by the flag")
+    }
+
     /// The free plan's one set is taken (the demo's "Friday at Kiln"): turning the switch on brings up the plans
     /// sheet with the set limit's headline, as New Set does, and the switch stays off.
     @MainActor
@@ -168,17 +183,20 @@ final class FunnelTests: StarhopUITestCase {
         waitFor(toggle, "Read Screenshots' review", timeout: 60)
         XCTAssertEqual(toggle.value as? String, "1", "on: a list of songs, and no set in the library")
         waitForMatching(app, timeout: 120)
-        keepAsTyped(app)
+        // All but the last kept as typed: that one stays an idea, out of the set, and the summary says so.
+        keepAsTyped(app, leaving: 1)
         attachShot("funnel-screenshots-review", settle: 0.3)
         byID(app, "pasteNotes.import").tap()
         let open = byID(app, "pasteNotes.openSet")
         waitFor(open, "the summary's Open Set", timeout: 20)
         let made = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Made a set: Screenshots, ")).firstMatch
         XCTAssertTrue(made.exists, "the summary names the set: Screenshots and today's date")
+        XCTAssertTrue(app.staticTexts["1 idea"].exists, "the row that stayed an idea is counted on a line of its own")
         let name = String(made.label.dropFirst("Made a set: ".count))
         attachShot("funnel-screenshots-done", settle: 0.5)
         open.tap()
-        waitForSetPage(app, named: name, songs: 1)
+        waitForSetPage(app, named: name, songs: 3)
+        XCTAssertEqual(setRows(app).count, 3, "the set holds the three songs, not the idea")
         attachShot("funnel-screenshots-set")
     }
 
@@ -308,7 +326,6 @@ final class FunnelTests: StarhopUITestCase {
         return fixture.path
     }
 
-    /// The review's Import, once every line has its match.
     /// Every line matched: no "Matching 3 of 4" left on the review (its title, or the count under the screenshots).
     @MainActor private func waitForMatching(_ app: XCUIApplication, timeout: TimeInterval = 40, file: StaticString = #filePath, line: UInt = #line) {
         let matching = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Matching")).firstMatch
@@ -319,9 +336,9 @@ final class FunnelTests: StarhopUITestCase {
 
     /// The fixture's songs are made up, so the catalog finds none of them and the review keeps each as an idea: each
     /// is kept as typed instead, through its row's menu, as a person would for a song Apple Music doesn't have.
-    @MainActor private func keepAsTyped(_ app: XCUIApplication) {
+    @MainActor private func keepAsTyped(_ app: XCUIApplication, leaving left: Int = 0) {
         let rows = elements(app, withIDPrefix: "pasteNotes.row.")
-        for index in 0..<rows.count {
+        for index in 0..<max(rows.count - left, 0) {
             let row = rows.element(boundBy: index)
             guard row.exists else { continue }
             for _ in 0..<6 where !row.isHittable { app.swipeUp(velocity: .slow) }
@@ -355,8 +372,9 @@ final class FunnelTests: StarhopUITestCase {
             XCTFail("\(name)'s page never showed; the bars: \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))", file: file, line: line)
             return
         }
-        pause(1.5)
+        pause(2.5)
         XCTAssertGreaterThanOrEqual(setRows(app).count, min(songs, 4), "\(name) holds its songs", file: file, line: line)
+        XCTAssertTrue(byID(app, "set.booth").exists, "\(name)'s page has its bar: Booth (the iPad's came up without it)", file: file, line: line)
     }
 
     /// Back from a set's page to the Sets list.

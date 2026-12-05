@@ -98,7 +98,8 @@ final class OnboardingTests: StarhopUITestCase {
 
         continueFree.tap()
         XCTAssertTrue(continueFree.waitForNonExistence(timeout: 5), "Continue Free closes the plans screen")
-        waitFor(setPage, "the set's page after Continue Free", settle: 0.5)
+        waitFor(setPage, "the set's page after Continue Free", settle: 1.5)
+        XCTAssertTrue(byID(app, "set.booth").exists, "the set's page has its bar: Booth (the iPad's came up without it)")
         // The payoff the plans followed, for the gate (under the plans it can't be shot: they come 1.2 s after it).
         attachShot("onboarding-set-page" + suffix, settle: 0.5)
         pause(2.5)
@@ -224,9 +225,9 @@ final class OnboardingTests: StarhopUITestCase {
 @MainActor
 extension StarhopUITestCase {
     /// The plans screen's prices, from the StoreKit configuration the test action runs with (project.yml):
-    /// yearly's $29.99, monthly's $4.99 and Lifetime's $79.99.
+    /// yearly's $29.99, monthly's $7.99 and Lifetime's $79.99.
     func waitForPrices(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        for price in ["$29.99", "$4.99", "$79.99"] {
+        for price in ["$29.99", "$7.99", "$79.99"] {
             let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", price)).firstMatch
             if !shown.waitForExistence(timeout: 15) {
                 let labels = app.staticTexts.allElementsBoundByIndex.prefix(60).map(\.label)
