@@ -205,3 +205,10 @@ Nick, in this chat: "Yes to all 3, provided 1.1.1 is a meaningful and marketable
 - **The Mac is a version behind iPhone and iPad** (1.0 against 1.1, with 1.1.1 coming). Bringing it level is a new Mac submission, on Nick's yes.
 - **The Mac goes to review with iOS 1.1.1, as 1.1.1** (Nick: "Sure, let's send the Mac to review alongside iOS."). Mac 1.0 is iPhone 1.0's build 1171, so the Mac's What's New covers 1.1 and 1.1.1 (docs/marketing/app-store/whats-new-1.1.1-mac.txt), without the iPhone-only lines. Both 1.1.1 versions are made in App Store Connect; the Mac's carries its six 1.0 frames.
 - **The Mac's six frames are the AD's Dec 1 set** (Starhop Semibold captions, the hop line). App Store Connect held the Nov 29 set, captioned in the serif dropped on Dec 1; checksums matched build/storeshots/out/mac. Replaced on the Mac 1.1.1 version with the ad-m3 worktree's set; no new Mac shoot (the AD).
+
+## 2026-12-05, evening: 1.1.1 in App Review, iOS and Mac
+
+- **iOS and Mac 1.1.1 (build 1824, main 1fff3d81) are Waiting for Review,** released automatically on approval (Nick: "Yes to all 3, provided 1.1.1 is a meaningful and marketable improvement", and "Sure, let's send the Mac to review alongside iOS."). Default verify passed on 1fff3d81.
+- **iOS's page:** the AD's out-1.1.1 set (iPhone 6.3 and 6.9, ten each: song page, sky, route, Booth, one song, set, Jot, keys, paste, screenshots with Make a Set on), the new Header (the keys-wheel set) and Search Results (Will these two mix?) in place of 1.1's, both still in the Asset Library. The iPad set carries over from 1.1.
+- **The Mac's page:** the AD's Dec 1 set, and What's New covering 1.1 and 1.1.1 (marketing checked each line against the macOS code). A share link was opened in the Mac app (a Debug build at 1fff3d81, a scratch library): the add sheet showed its songs and transitions.
+- **Next, once 1.1.1 is live:** the Larger Text label on iPhone and iPad (asc.py accessibility), and the Mac's labels after its own walk.
