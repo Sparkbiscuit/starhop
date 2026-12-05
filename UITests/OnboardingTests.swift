@@ -181,6 +181,43 @@ final class OnboardingTests: StarhopUITestCase {
         XCTAssertFalse(byID(app, "plans").exists, "and no plans screen")
     }
 
+    /// Show Welcome (the Library's More menu; Help on the Mac) over a library with songs: page 4 lists the ways in
+    /// but not Explore a Sample Sky, which comes in only over an empty library (`SampleSky.canExplore`). It used to be
+    /// listed there and did nothing. Over Nick's library where this Mac has it (the seed), else the made-up one; shot
+    /// `welcome-replay`. Not Now closes it (onto the Star Map, as any ending does), with no plans screen.
+    @MainActor
+    func testShowWelcomeOverALibraryHasNoSample() throws {
+        let app: XCUIApplication
+        do {
+            app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPro", "free")
+        } catch is XCTSkip {
+            app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopPro", "free")
+        }
+        waitForLibrary(app)
+        let more = byID(app, "library.more")
+        waitFor(more, "the Library's More menu", settle: 0.5)
+        more.tap()
+        let showWelcome = byID(app, "library.showWelcome")
+        waitFor(showWelcome, "Show Welcome in the More menu", settle: 0.5)
+        showWelcome.tap()
+        let skip = byID(app, "onboarding.skip")
+        waitFor(skip, "page 1's Skip after Show Welcome", settle: 1)
+        skip.tap()
+        let bring = app.staticTexts.matching(identifier: "onboarding.title").matching(NSPredicate(format: "label == %@", "Bring your songs.")).firstMatch
+        waitFor(bring, "page 4 after Skip", settle: 1)
+        for way in ["jot", "appleMusic", "pasteNotes", "screenshots", "file"] {
+            XCTAssertTrue(byID(app, "onboarding.row.\(way)").exists, "page 4 offers \(way)")
+        }
+        XCTAssertFalse(byID(app, "onboarding.row.sample").exists, "no Explore a Sample Sky over a library with songs")
+        attachShot("welcome-replay", settle: 0.3)
+        let notNow = byID(app, "onboarding.notNow")
+        for _ in 0..<6 where !notNow.isHittable { app.swipeUp() }
+        notNow.tap()
+        XCTAssertTrue(byID(app, "onboarding").waitForNonExistence(timeout: 5), "Not Now closes onboarding")
+        pause(1.5)
+        XCTAssertFalse(byID(app, "plans").exists, "Show Welcome ends without the plans screen")
+    }
+
     /// The largest text: page 1's words scroll under a shorter sky and page 4's rows scroll under the title.
     @MainActor
     func testLargestText() throws {
