@@ -141,7 +141,7 @@ No keyword change, no App Preview (a framed preview sank 1.0.1), no "camelot". A
 - **One message carries everything:** the free year, with the $29.99 renewal said plainly; a code for their followers on STUDENT terms (two weeks free, then $14.99 for the first year, redeemed in the app); an honest line that keys are estimates from previews; and "if you post, please say in the video that you got the year free". Which label their platform wants is theirs to apply. No ask to post, no revenue share.
 - **First, a check:** an agent confirms today that STUDENT really gives the two free weeks first (it depends on a setting Apple fixes when the offer is made). If it doesn't, the site and this message change before anything goes out.
 - **Dec 19:** you DM 4 fellow no-controller beginners from your phone (djsejal, kateosmanmusic, flaiiireee, pepsicherryfan) and approve the break batch, each email in full: one follow-up per creator, then the educators (DJ Blakey, Off The Rack Jack, Chris M, Club Ready, Ben Joselecta).
-- Nick Spinelli and Crossfader only after Mac 1.0 is live and reads a djay library.
+- Nick Spinelli and Crossfader: Mac 1.0 went on sale Dec 5 with Import from djay, so they get checked with the break batch.
 - **January:** $50 to $75 for a repeat post, only from a creator whose free post moved downloads (5 or more downloads of lift, or 3 or more redemptions). Disclosed, your yes per payment, $150 cap. A paid post needs cleared audio, so it would be a talking or app-screen format, not two hit songs; pick the format before paying.
 
 - **Owner:** marketing agent (list, drafts, sends after your yes); lead (codes); you (DMs).
@@ -229,7 +229,7 @@ No keyword change, no App Preview (a framed preview sank 1.0.1), no "camelot". A
 
 **Sun Dec 6**
 - **You, 5 to 30 min:** the backup filming slot if Saturday slipped; approve the clip format once, on the first real cut.
-- **Agents:** first cuts; the first nightly message; the Mac expedite request if Mac 1.0 is still in review (your yes).
+- **Agents:** first cuts; the first nightly message. No Mac expedite request: Mac 1.0 went on sale Dec 5.
 - **9pm check:** no footage means a 20-minute, 3-pair mini-session by Thu Dec 10.
 
 **Mon Dec 7**
