@@ -203,7 +203,9 @@ final class LibraryActions {
         undoManager?.beginUndoGrouping()
         defer {
             undoManager?.endUndoGrouping()
-            undoManager?.setActionName(String(localized: .commandNewSet))
+            // Only when a set was made: an empty group is dropped, and the name would land on the step before it
+            // (the import's own songs) as "Undo New Set".
+            if !made.isEmpty { undoManager?.setActionName(String(localized: .commandNewSet)) }
         }
         for (index, set) in planned.enumerated() where !set.songIDs.isEmpty {
             let name = set.name.trimmingCharacters(in: .whitespacesAndNewlines)
