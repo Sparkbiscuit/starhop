@@ -3,7 +3,7 @@
 # Usage: site/deploy.sh [commit message]
 #
 # Like web/tools/deploy.sh: it clones Sparkbiscuit/christoforakis-site shallow into a temp folder, copies site/
-# into its starhop/ folder (rsync --delete, and only inside that folder), adds the four Starhop URLs to its
+# into its starhop/ folder (rsync --delete, and only inside that folder), adds the Starhop URLs to its
 # sitemap.xml if they're missing, writes the Starhop short links (site/links.txt) into its root _redirects file
 # (only the Starhop block; site/links.py), commits and pushes main. It touches nothing else in that repo.
 # Not run by the session that built it: the lead runs it once the art director has passed the shots.
@@ -27,7 +27,7 @@ fi
 WORK=$(mktemp -d)
 gh repo clone Sparkbiscuit/christoforakis-site "$WORK/site" -- --depth 1 --quiet
 mkdir -p "$WORK/site/starhop"
-rsync -a --delete --exclude 'deploy.sh' --exclude 'encode-test.mjs' --exclude 'links.txt' --exclude '*.py' --exclude '*.md' --exclude '.DS_Store' "$SITE/" "$WORK/site/starhop/"
+rsync -a --delete --exclude 'deploy.sh' --exclude 'encode-test.mjs' --exclude 'mix/test.mjs' --exclude 'links.txt' --exclude '*.py' --exclude '*.md' --exclude '.DS_Store' "$SITE/" "$WORK/site/starhop/"
 cd "$WORK/site"
 
 if [ "${STARHOP_SYNC:-on}" = "off" ]; then
@@ -42,9 +42,9 @@ for path in glob.glob("starhop/**/*.html", recursive=True):
   echo "published without the iCloud sync lines"
 fi
 
-# The sitemap: the four URLs, added only if they're missing, in the file's own style.
+# The sitemap: the site's URLs, added only if they're missing, in the file's own style.
 if [ -f sitemap.xml ]; then
-  for route in /starhop/ /starhop/support/ /starhop/privacy/ /starhop/terms/; do
+  for route in /starhop/ /starhop/support/ /starhop/privacy/ /starhop/terms/ /starhop/mix/ /starhop/press/; do
     url="https://christoforakis.com$route"
     if ! grep -qF "<loc>$url</loc>" sitemap.xml; then
       python3 -I -c '
