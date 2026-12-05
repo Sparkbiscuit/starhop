@@ -160,6 +160,23 @@ There are 66 frames, in build/gate/1.1.1-funnel/ in worktree agent-a249270a47689
 
 **Re-shoot after the fixes:** the four iPad set pages above, the backup done card at AX3 on the sideways iPad, the Apple Music done page at AX3 on both devices, and `several-sets-list` on both.
 
+### The re-gate, 2026-12-05 (the builder's 40038910): passes, with one change shot before the merge
+
+All 66 frames were re-shot.
+- **Fix 1 holds.** Every iPad set page Open Set reaches has its full bar: Booth, Edit, the pencil, the inspector and the title menu. It was a real bug: the page was pushed while the import's sheet was still leaving. Open Set now opens the set from the sheet's own dismiss.
+- **Fix 2 holds.** On the sideways iPad at AX3, the backup card pins Open Set and Done under its scroll, both whole, under a hairline like the other done bars.
+- **Fix 3 holds.** "Made a set: Late Night Drive" wraps at AX3 on the phone and fits one line on the iPad. Below accessibility sizes it stays one line (N8).
+- **The several-sets condition is met.** Back from the first set lands on Warm Up, Peak Time, Close Out, then Friday at Kiln, in the import's order, in the list and the sidebar.
+- **The ideas line is in.** "3 new songs / Made a set: Screenshots, Dec 5 / 1 idea". The Large and AX3 screenshots-done frames were two inputs, as I read them: rows kept through their menus, then Link Them in Order.
+- The plans show Monthly at $7.99. They now wait for the set page instead of landing under the leaving sheet.
+- The phone's ⋯ on the Apple Music set page is iOS 26.5 folding the trailing buttons for a long title.
+
+**The call: on iOS 26 iPhones, Edit always lives in the title menu, and Booth always keeps the bar.** That's the builder's lean, and I agree. Booth is how a set gets played, and the flow What's New leads with ("Screenshots, Dec 5") folded Booth into ⋯. Edit already moves to the title menu above Large, so this makes one steady rule instead of one that depends on the name's length. iOS 27 is unchanged: holdsTheBar pins Booth, and Edit stays in the bar where it fits.
+
+**Shot before the merge:**
+- On an iOS 26 phone at Large: the set pages of "Screenshots, Dec 5", "Notes, Dec 5", "Late Night Drive" and the longest name the rule can make ("Screenshots, Dec 25 2"). Each has Booth in the bar, and one has its title menu open with Edit in it.
+- One iOS 27 set page, unchanged.
+
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
 - **2, the Mac sidebar under the night: passes.** Built at 2681525a (the sidebar on `nightNavy`); the Mac audit shows one night across the window (shots/audit-map/mac-sky-links, 2026-11-28). The iPad keeps `surface1` under its glass, as desk 2026-11-17-whole-app item 10 settled.
