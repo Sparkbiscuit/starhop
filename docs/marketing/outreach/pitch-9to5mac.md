@@ -1,6 +1,6 @@
 # 9to5Mac pitch: Indie App Spotlight
 
-For Sat Dec 5, in the wave 1 batch (plan move 6). It goes out only after Nick reads it in full and says yes.
+**Parked Dec 5.** Nick wants the Indie App Spotlight pitch to be about Meds Ahead instead, sent by him once its iOS 18 launch fix and clean screenshots ship. This Starhop version doesn't go. It was planned for Sat Dec 5, in the wave 1 batch (plan move 6).
 
 ## What I found (Dec 3)
 
