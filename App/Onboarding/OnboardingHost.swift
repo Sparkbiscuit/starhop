@@ -182,9 +182,11 @@ struct OnboardingHost: ViewModifier {
     }
 
     /// The Star Map at its root, or a set's page on top of Sets (`currentSetID`; on iPad and the Mac, once the page
-    /// is pushed, 150ms after Open Set changes the section).
+    /// is pushed, 150ms after Open Set changes the section). Not the map under an import's sheet while it leaves with
+    /// a set to open (`AppModel.setAfterSheet`): the plans would come up there and lose the set page behind them.
     private var isOnThePayoff: Bool {
-        (app.section == .map && app.mapPath.isEmpty) || app.currentSetID != nil
+        guard app.setAfterSheet == nil else { return false }
+        return (app.section == .map && app.mapPath.isEmpty) || app.currentSetID != nil
     }
 
     private func showPlansWhenTheMomentComes() async {

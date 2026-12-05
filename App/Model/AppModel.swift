@@ -740,7 +740,8 @@ final class AppModel {
     /// The set an import's Open Set asked for, waiting for its sheet to go. Pushed while the sheet was still on its
     /// way out, the iPad's set page came up without its toolbar (no Booth, Edit, Jot, inspector or title menu: the
     /// gate of 2026-12-05), so it's pushed from the sheet's own `onDismiss`, as `ImportModel.sheetDidDismiss` waits.
-    @ObservationIgnored private var setAfterSheet: String?
+    /// Observed: while it waits, the Star Map under the leaving sheet isn't the payoff onboarding's plans follow.
+    private(set) var setAfterSheet: String?
 
     /// An import's sheet has finished leaving: the set its Open Set asked for opens now.
     func importSheetDidDismiss() {
