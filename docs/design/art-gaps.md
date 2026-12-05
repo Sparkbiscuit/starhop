@@ -171,11 +171,17 @@ All 66 frames were re-shot.
 - The plans show Monthly at $7.99. They now wait for the set page instead of landing under the leaving sheet.
 - The phone's ⋯ on the Apple Music set page is iOS 26.5 folding the trailing buttons for a long title.
 
-**The call: on iOS 26 iPhones, Edit always lives in the title menu, and Booth always keeps the bar.** That's the builder's lean, and I agree. Booth is how a set gets played, and the flow What's New leads with ("Screenshots, Dec 5") folded Booth into ⋯. Edit already moves to the title menu above Large, so this makes one steady rule instead of one that depends on the name's length. iOS 27 is unchanged: holdsTheBar pins Booth, and Edit stays in the bar where it fits.
+**The call: on iOS 26 iPhones, Edit always lives in the title menu, and Booth always keeps the bar.** That's the builder's lean, and I agree. Booth is how a set gets played, and the flow What's New leads with ("Screenshots, Dec 5") folded Booth into ⋯. Edit already moves to the title menu above Large, so this makes one steady rule instead of one that depends on the name's length. **Widened the same day to every iPhone:** iOS 27 folds Booth too when the title is long (27.2: "Screenshots, Dec 5" put Booth inside ⋯), so the rule is compact width and not editing. iPad at full width and the Mac keep Edit in the bar.
 
 **Shot before the merge:**
 - On an iOS 26 phone at Large: the set pages of "Screenshots, Dec 5", "Notes, Dec 5", "Late Night Drive" and the longest name the rule can make ("Screenshots, Dec 25 2"). Each has Booth in the bar, and one has its title menu open with Edit in it.
 - One iOS 27 set page, unchanged.
+
+**The bar frames pass (the builder's b8175ab2).**
+- On iOS 26.5 and 27.2 at Large, all four names show Back, the title and Booth.
+- The title menu reads Edit, Rename, Duplicate, Share, Delete Set, with Booth beside it.
+- Show Welcome over a library that has songs no longer offers "Explore a Sample Sky", whose tap did nothing (N24). Page 4 shows the five ways in and Not Now (`bar-welcome-replay`). A first launch keeps the row.
+- **The funnel passes for 1.1.1.**
 
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
