@@ -24,3 +24,20 @@
 > Nicholas Christoforakis
 
 **After sending:** add the case ID and the date to docs/decisions.md, and tell marketing.
+
+## The follow-up in case 103032584944 (draft, Dec 5)
+
+App Review answered the status inquiry by email on Dec 4 around 7:30 am, saying the status would change within 24 hours (Nick, Dec 5). On Dec 5 at noon Mac 1.0 still showed In Review. This replaces the expedite request above, since it's the same ask in the open case. It goes as a reply to Apple's email in that case, or through Contact Us quoting the case ID, on Nick's own yes.
+
+> Hello,
+>
+> Thank you for your reply on December 4 about case 103032584944. You mentioned that the status of Starhop: DJ Transition Map for macOS (Apple ID 6835251078, version 1.0, build 1171) would update within 24 hours. As of Saturday, December 5, it still shows In Review in App Store Connect.
+>
+> Our launch week starts Monday, December 7, and our announcements list the app on iPhone, iPad and Mac. The iPhone and iPad version is approved and live (1.1, approved December 3), and the Mac version is the same app.
+>
+> If anything would help finish the review, such as a demo video, documentation, or more detail on how the app uses the microphone for song recognition or Apple Music, we can send it the same day.
+>
+> Thank you,
+> Nicholas Christoforakis
+
+If there's no answer by Monday, Dec 7, the choice between waiting and pulling and resubmitting goes to Nick. Pulling puts it back at the end of the queue.
