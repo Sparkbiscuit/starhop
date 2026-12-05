@@ -154,7 +154,7 @@ No keyword change, no App Preview (a framed preview sank 1.0.1), no "camelot". A
 
 ### 6. Pitches where a free mention is news
 
-- **Sat Dec 5,** in the wave 1 batch: 9to5Mac's Indie App Spotlight. It runs one app a week; the odds are unknown.
+- **9to5Mac's Indie App Spotlight:** parked for Starhop Dec 5. Nick is pitching Meds Ahead there instead (outreach/pitch-9to5mac.md).
 - **Dec 19:** the DJ CEE B newsletter (weekly, 4,000+ subscribers, library tips), pitched on requests and library: Find a Path's route to a request through your saved transitions, Paste Notes, the rekordbox export. Not the pre-med story.
 - **Jan 4:** The Middlebury Campus, for its Jan 14 issue (Dec 10 is its last fall issue). You send it from your college address. Middlebury Communications later in January.
 - **Digital DJ Tips:** the day Mac 1.0 clears. If the Mac isn't live by Dec 19, pitch the iPhone app and its rekordbox export on Dec 21 instead.
