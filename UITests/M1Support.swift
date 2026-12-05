@@ -22,14 +22,9 @@ extension StarhopUITestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Whether the set page's Edit is in its bar: the iPad's, and an iPhone's on iOS 27 at the default size. On an
-    /// iPhone on iOS 26 it's in the title's menu at every size, so Booth keeps the bar (the AD's call, 2026-12-05), and
-    /// above the default size on any iPhone.
-    var setEditIsInTheBar: Bool {
-        if isPad { return true }
-        if #available(iOS 27, *) { return true }
-        return false
-    }
+    /// Whether the set page's Edit is in its bar: the iPad's at full width. On an iPhone, iOS 26 and 27 alike, it's in
+    /// the title's menu at every size, so Booth keeps the bar (the AD's calls, 2026-12-05).
+    var setEditIsInTheBar: Bool { isPad }
 
     /// Edit on the set page: in the bar where it's there, else the title's menu (`set.edit.menu`), whose title
     /// button's label holds `title`. After it, Done (`set.edit`) is in the bar.
