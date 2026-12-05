@@ -4,7 +4,7 @@ The captions for every store frame. The screens, the order, the look and the dem
 
 ## Rules for every caption
 
-1. **The first three tell the whole story** on their own, because search results show only them: (1) your transitions, mapped; (2) it gets you to any request; (3) every song has its BPM and key. Everything after is one benefit per frame.
+1. **The first three tell the whole story** on their own, because search results show only them: (1) know what to play next; (2) your transitions, mapped; (3) it gets you to any request (1.1.1). Everything after is one benefit per frame.
 2. **One caption, no subline.** The visual system allows no smaller second line and no other text in the frame, so each caption is the whole message: at most about 34 characters, so it fits two balanced lines in New York Bold. Sentence case, no closing period.
 3. **Pro features say "(Pro)" in the caption** (App Review 2.3.2), since there's no room for a separate tag. Frames 2 and 4 carry it everywhere, and the preview's Pro beats too.
 4. **No prices** anywhere in a frame (App Review 2.3.7).
@@ -18,9 +18,9 @@ Sizes, canvases and the pipeline are in the visual system.
 
 | # | Screen (visual-system.md) | Caption | Characters |
 |---|---|---|---|
-| 1 | Star Map, Links, the whole sky in view | Your transitions, mapped | 24 |
-| 2 | Star Map, Links, the route from Tidewater to Velvet Static lit gold | Find the way to any request (Pro) | 33 |
-| 3 | Song page, Glasshouse: BPM, key, energy, Mixes Into, Try Next | Every song gets its BPM and key | 31 |
+| 1 | Song page, Golden Mile: key, BPM, energy, two saved Mixes Into, Try Next (1.1.1) | Know what to play next | 22 |
+| 2 | Star Map, Links, the whole sky in view | Your transitions, mapped | 24 |
+| 3 | Star Map, Links, the route from Tidewater to Velvet Static lit | Find the way to any request (Pro) | 33 |
 | 4 | Booth mid-night: Now is Low Orbit, three proven options with notes and cues | Know your next mix, mid-set (Pro) | 33 |
 | 5 | One Song on Glasshouse, four steps each way | See where every song leads | 26 |
 | 6 | The set "Friday at Kiln" with its flow chart | Plan the set, check every mix | 29 |
@@ -29,7 +29,7 @@ Sizes, canvases and the pipeline are in the visual system.
 | 9 | Paste Notes with five lines read into transitions | Paste the notes you already have | 32 |
 | 10 | Read Screenshots: a notes screenshot and a tracklist read into transitions (1.1; was the Library sorted by BPM until the lead's swap, 2026-12-02) | Read a tracklist from a screenshot | 34 |
 
-Why this order works for the search thumbnail: frame 1 is the picture nobody else has, frame 2 is the reason to pay, and frame 3 answers the first question every DJ asks of a music app (does it know BPM and key?).
+Why this order works for the search thumbnail (1.1.1, Nick's yes, 2026-12-05): frame 1 shows a DJ tool at a glance, what to play next from your own saved mixes and Try Next; frame 2 is the picture nobody else has; frame 3 is the reason to pay. Until 1.1.1 the sky led, then the route, then the Song page as "Every song gets its BPM and key", which now stays on iPad's frame 7.
 
 ## iPad (eight, portrait)
 
