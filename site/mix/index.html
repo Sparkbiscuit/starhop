@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Will these two songs mix? A free key and BPM checker for DJs</title>
+  <meta name="description" content="Check two songs' keys and BPMs for free. See their move on the key wheel, the tempo change, and whether a pitch ride or key shift could help the mix.">
+  <link rel="canonical" href="https://christoforakis.com/starhop/mix/">
+  <meta name="theme-color" content="#060911">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-itunes-app" content="app-id=6835251078">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Starhop">
+  <meta property="og:title" content="Will these two songs mix? A free key and BPM checker for DJs">
+  <meta property="og:description" content="Pick two keys and BPMs. See how they fit, and what might help the mix.">
+  <meta property="og:url" content="https://christoforakis.com/starhop/mix/">
+  <meta property="og:image" content="https://christoforakis.com/starhop/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Starhop: Know what to play next, over a night sky of songs joined by lines.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Will these two songs mix?">
+  <meta name="twitter:description" content="A free key and BPM checker for DJs, from Starhop.">
+  <meta name="twitter:image" content="https://christoforakis.com/starhop/og.png">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="preload" href="../fonts/starhop-semibold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="mix.css">
+  <script src="mix-check.js" defer></script>
+  <script src="page.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the checker</a>
+  <header class="bar">
+    <a class="brand" href="../"><img class="icon" src="../icon-84.png" width="32" height="32" alt=""><img class="word" src="../img/starhop@2x.png" srcset="../img/starhop@2x.png 2x, ../img/starhop@3x.png 3x" width="61" height="22" alt="Starhop"></a>
+    <nav aria-label="Main"><a href="../">Get to know Starhop</a></nav>
+  </header>
+  <main id="main" class="mix-main">
+    <div class="intro">
+      <p class="eyebrow">A free tool from Starhop</p>
+      <h1>Will these mix?</h1>
+      <p class="intro-copy">Two songs in mind? Pick their keys and BPMs.<br class="wide-break"> See what fits before you hit play.</p>
+    </div>
+    <noscript><p class="no-script">Turn on JavaScript to use the checker. It runs right here in your browser.</p></noscript>
+    <div id="checker" class="checker" hidden>
+      <div class="pair-column">
+        <form id="pair-form" aria-label="Songs to mix" novalidate>
+          <div class="song-fields">
+            <fieldset>
+              <legend><span class="song-letter">A</span> Playing now</legend>
+              <label for="key-a">Song A key</label>
+              <select id="key-a" name="key-a"></select>
+              <label for="bpm-a">Song A BPM</label>
+              <input id="bpm-a" name="bpm-a" type="number" inputmode="decimal" min="1" max="999" step="any" value="126" required aria-describedby="bpm-error">
+            </fieldset>
+            <fieldset>
+              <legend><span class="song-letter">B</span> Up next</legend>
+              <label for="key-b">Song B key</label>
+              <select id="key-b" name="key-b"></select>
+              <label for="bpm-b">Song B BPM</label>
+              <input id="bpm-b" name="bpm-b" type="number" inputmode="decimal" min="1" max="999" step="any" value="128" required aria-describedby="bpm-error">
+            </fieldset>
+          </div>
+          <div class="form-bottom"><span>A plays first, then B.</span><button id="swap" type="button">Swap songs</button></div>
+          <p id="bpm-error" class="error" hidden>Enter a BPM from 1 to 999 for each song.</p>
+        </form>
+        <section id="result" class="result" aria-labelledby="verdict" aria-live="polite" aria-atomic="true">
+          <p class="eyebrow">Playing B after A</p>
+          <h2 id="verdict"></h2>
+          <div class="result-fact"><h3>Key <span id="key-pair"></span></h3><p id="key-reason"></p><p id="key-shift" class="shift" hidden></p></div>
+          <div class="result-fact"><h3>Tempo <span id="tempo-pair"></span></h3><p id="tempo-reason"></p><p id="tempo-multiple" class="shift" hidden></p></div>
+        </section>
+        <p class="basis">Based on tempo and key only, with key lock on. Energy, saved mixes, genre and vocals need your library.</p>
+      </div>
+      <section class="wheel-column" aria-labelledby="wheel-title">
+        <h2 id="wheel-title">Find your keys</h2>
+        <div class="wheel-picker" role="group" aria-label="Choose which song to set on the wheel">
+          <button type="button" data-song="a" aria-pressed="false">Pick A's key</button>
+          <button type="button" data-song="b" aria-pressed="true">Pick B's key</button>
+        </div>
+        <div class="wheel" id="wheel" role="group" aria-label="Key wheel for song B" aria-describedby="wheel-help">
+          <svg class="wheel-lines" viewBox="0 0 420 420" aria-hidden="true" focusable="false">
+            <circle cx="210" cy="210" r="178.5"></circle><circle cx="210" cy="210" r="118.4"></circle>
+            <path id="pair-link" d=""></path>
+          </svg>
+          <div class="wheel-center" aria-hidden="true"><span id="wheel-song">Song B</span><strong id="wheel-key">9A</strong><span id="wheel-name">E minor</span></div>
+          <div id="wheel-keys"></div>
+        </div>
+        <p class="wheel-help" id="wheel-help">A ring: minor. B ring: major.<br>Tap a key, or use the lists. On the wheel, use arrow keys to move and Enter to pick.</p>
+        <p class="tempo-note">The % compares B's tempo to A's, after any half or double time. Trust your ears on the blend.</p>
+      </section>
+    </div>
+    <aside class="app-cta" aria-label="Try Starhop">
+      <p>Starhop checks every pair in your library this way, and remembers the ones that worked. Keys it reads from song previews are estimates, and you can fix any of them.</p>
+      <a class="badge" href="https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&amp;ct=web-mix&amp;mt=8"><img src="../img/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
+    </aside>
+  </main>
+  <footer class="mix-footer"><a href="../">Starhop</a><span>Know what to play next.</span><a href="../privacy/">Privacy</a></footer>
+</body>
+</html>

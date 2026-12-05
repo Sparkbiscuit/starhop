@@ -6,16 +6,16 @@
 # site's _redirects file (302s, so a changed link takes effect on the next deploy). This file isn't published.
 #
 # Codes: lowercase letters, digits and hyphens. They can't be a folder the site already has (s, img, fonts,
-# privacy, support, terms) or one that's planned (mix, press). Log new tokens in docs/marketing/playbook/
-# operations.md, Campaign links.
+# mix, press, privacy, support, terms). Log new tokens in docs/marketing/playbook/operations.md,
+# Campaign links.
 
 # code     campaign token        custom product page (optional)
 
-# Profiles and bios
-ig         instagram
-tt         tiktok
-yt         youtube
-x          x
+# Profiles and bios, to the Beginners custom product page
+ig         instagram             3e7a627e-ed52-484d-b359-aa3c894345ea
+tt         tiktok                3e7a627e-ed52-484d-b359-aa3c894345ea
+yt         youtube               3e7a627e-ed52-484d-b359-aa3c894345ea
+x          x                     3e7a627e-ed52-484d-b359-aa3c894345ea
 
 # Stories and Nick's own accounts
 igs        instagram-story
@@ -30,8 +30,15 @@ ios        reddit-iosapps
 bm         reddit-beatmatch
 djs        reddit-djs
 
-# Campus
+# TikTok Campus Hub
 campus     campushub
+
+# Creators (the free-year emails), to the Beginners custom product page
+creator    creator               3e7a627e-ed52-484d-b359-aa3c894345ea
+
+# Press, one per outlet: 9to5Mac's Indie App Spotlight, The Middlebury Campus
+9to5       press-9to5mac
+midd       press-campus
 
 # The video series, each to its custom product page (the default page until 1.1's pages are approved)
 route      series-route          34a7a5cd-9870-48be-9ff9-8c7ea935dcb9
