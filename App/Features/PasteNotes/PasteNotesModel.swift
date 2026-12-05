@@ -25,6 +25,14 @@ final class PasteNotesModel {
     var linkInOrder = false {
         didSet { if linkInOrder != oldValue { relink() } }
     }
+    /// The review's "Make a set from these songs" (1.1.1): Import also makes a set of the songs read, in the order
+    /// read. Set when a reading begins: on only when no "A > B" lines were read and the library has no set yet (a
+    /// list of songs on a first run is most likely a set); otherwise off. The person's own choice holds after that,
+    /// Link Them in Order included.
+    var makesSet = false
+
+    /// What the made set is called, and that the songs came from screenshots or notes.
+    enum SetSource { case notes, screenshots }
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
@@ -58,6 +66,12 @@ final class PasteNotesModel {
         rows = [:]
         result = nil
         importFailed = false
+        // Screenshots begin unlinked (Link Them in Order is off), so their links are the notes' own, never the switch's.
+        makesSet = parsed.links.isEmpty && library.setlists.isEmpty
+        #if DEBUG
+        // `-StarhopMakeSet YES` (the store frames): the review opens with the switch on, whatever the default.
+        if DebugFlags.bool("StarhopMakeSet") { makesSet = true }
+        #endif
         linked = Set(parsed.links.flatMap { [$0.from, $0.to] })
         generation += 1
         let generation = generation
@@ -142,6 +156,7 @@ final class PasteNotesModel {
         importFailed = false
         screenshots = nil
         linkInOrder = false
+        makesSet = false
     }
 
     private func match(_ parsed: ParsedNotes, with matching: NoteMatching, music: AppleMusic, generation: Int) async {
@@ -195,14 +210,26 @@ final class PasteNotesModel {
         )
     }
 
-    func performImport(actions: LibraryActions) {
+    /// Imports what the rows say, and with `makesSet` a set of the songs read, named `setName`.
+    func performImport(actions: LibraryActions, setName: String? = nil) {
         guard !isMatching, result == nil, let plan = plan() else { return }
-        if let result = actions.importNotes(plan) {
+        if let result = actions.importNotes(plan, setName: makesSet ? setName : nil) {
             self.result = result
             importFailed = false
         } else {
             importFailed = true
         }
+    }
+
+    /// The made set's name: where the songs came from and today's date ("Screenshots, Dec 3", "Notes, Dec 3"), made
+    /// unique among `taken` ("Notes, Dec 3 2"), as a shared set's name is (`SetNames`).
+    static func setName(from source: SetSource, on date: Date = Date(), among taken: some Sequence<String>) -> String {
+        let day = date.formatted(.dateTime.month(.abbreviated).day())
+        let name = switch source {
+        case .notes: String(localized: .pasteNotesSetName(day))
+        case .screenshots: String(localized: .screenshotsSetName(day))
+        }
+        return SetNames.unique(name, among: taken)
     }
 
     /// A link's note as words: the DJ's own, or "In G♭" and "Mix" from our strings.

@@ -49,8 +49,9 @@ struct JotHost: ViewModifier {
                     .presentationSizing(.form)
                     #endif
             }
-            .playlistImportSheet(isPresented: $app.isPlaylistImportPresented)
-            .pasteNotesSheet(isPresented: $app.isPasteNotesPresented)
+            // An import's Open Set opens its set once the sheet has gone (`AppModel.importSheetDidDismiss`).
+            .playlistImportSheet(isPresented: $app.isPlaylistImportPresented, onDismiss: app.importSheetDidDismiss)
+            .pasteNotesSheet(isPresented: $app.isPasteNotesPresented, onDismiss: app.importSheetDidDismiss)
             // Read Screenshots' picker, on a view of its own: what's picked is read in Paste Notes' sheet.
             .background {
                 Color.clear.screenshotPicker(isPresented: $app.isScreenshotPickerPresented) { images in

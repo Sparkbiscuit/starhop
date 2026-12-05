@@ -953,3 +953,9 @@ weekCard.share
 weekCard.songs
 weekCard.title
 weekCard.tried
+
+# 1.1.1, the funnel (Open Set, Make a set from these songs), 2026-12-03
+import.openSet
+pasteNotes.makeSet
+pasteNotes.setName
+screenshots.setName

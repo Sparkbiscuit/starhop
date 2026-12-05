@@ -727,6 +727,29 @@ final class AppModel {
         }
     }
 
+    /// Open Set, on the done page of an import that made sets (Add from Apple Music, a file's import, a backup,
+    /// Paste Notes and Read Screenshots; 1.1.1): the set's page, as `showSet` opens it, once the import's sheet has
+    /// gone (`importSheetDidDismiss`). With several, the first one's page (the art director's call, 2026-12-05):
+    /// Back from it lands on the Sets list, where the import's sets sit at the top in the import's own order
+    /// (`LibraryActions.newSets`), so the rest are a tap away. The caller closes its sheet after asking.
+    func openMadeSets(_ setIDs: [String]) {
+        guard let first = setIDs.first else { return }
+        setAfterSheet = first
+    }
+
+    /// The set an import's Open Set asked for, waiting for its sheet to go. Pushed while the sheet was still on its
+    /// way out, the iPad's set page came up without its toolbar (no Booth, Edit, Jot, inspector or title menu: the
+    /// gate of 2026-12-05), so it's pushed from the sheet's own `onDismiss`, as `ImportModel.sheetDidDismiss` waits.
+    /// Observed: while it waits, the Star Map under the leaving sheet isn't the payoff onboarding's plans follow.
+    private(set) var setAfterSheet: String?
+
+    /// An import's sheet has finished leaving: the set its Open Set asked for opens now.
+    func importSheetDidDismiss() {
+        guard let id = setAfterSheet else { return }
+        setAfterSheet = nil
+        showSet(id)
+    }
+
     /// New Set and New Chain (⇧⌘N, ⌥⇧⌘N, the Sets list's New menu): makes "Untitled Set" or "Untitled
     /// Chain" (one undo step) and opens its page with its title ready to rename. Returns its ID, or nil if
     /// the library isn't open or the write failed.

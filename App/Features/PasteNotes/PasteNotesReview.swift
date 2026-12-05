@@ -10,6 +10,9 @@ struct NotesReview: View {
     /// Read Screenshots' switch, at the top of Transitions: link the songs one to the next, as ideas. Nil
     /// for notes, which say their own links.
     var linkInOrder: Binding<Bool>? = nil
+    /// "Make a set from these songs", at the top of Songs (1.1.1): Import makes a set of them too, in the order
+    /// read. Paste Notes and Read Screenshots alike.
+    var makesSet: Binding<Bool>? = nil
     let onChoose: (NoteChoice, String) -> Void
     let onSearch: (String) -> Void
 
@@ -54,6 +57,16 @@ struct NotesReview: View {
     private var list: some View {
         List {
             Section {
+                if let makesSet {
+                    Toggle(isOn: makesSet) {
+                        Text(.pasteNotesMakeSet)
+                            .font(.body)
+                            .foregroundStyle(.primary)
+                    }
+                    .tint(.starGold)
+                    .noteListRow()
+                    .accessibilityIdentifier("pasteNotes.makeSet")
+                }
                 ForEach(parsed.refs) { reference in
                     NoteReviewRow(
                         reference: reference,

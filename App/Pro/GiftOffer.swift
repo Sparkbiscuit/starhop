@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 /// Give a Friend Two Weeks of Pro (docs/design/gift-pro.md): Apple's offer code on Starhop Pro Monthly, two
-/// weeks free and then $4.99 a month, redeemed on Apple's own sheet, which shows the price and terms before
+/// weeks free and then $7.99 a month, redeemed on Apple's own sheet, which shows the price and terms before
 /// anyone confirms. The code, its redeem link and its end date live here and nowhere else.
 ///
 /// It's offered quietly, for everyone, free or Pro: a row in About under the plan line (`AboutView`, and a line

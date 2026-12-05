@@ -275,6 +275,10 @@ public struct NotesImport: Sendable, Hashable {
     public var droppedLinks = 0
     /// The song to show first: where the first transition starts, else the first song.
     public var firstSongID: String?
+    /// Every song the lines name, library songs and new ones, in the order they were read and once each: the
+    /// running order of the set the review's "Make a set from these songs" makes (1.1.1). As in `transitions`,
+    /// library songs go by their own IDs and new ones by theirs before they land.
+    public var songOrder: [String] = []
 
     public var isEmpty: Bool {
         songs.isEmpty && transitions.isEmpty && ideas.isEmpty
@@ -354,6 +358,8 @@ public struct NotesImport: Sendable, Hashable {
             }
         }
         plan.firstSongID = plan.transitions.first?.from ?? parsed.refs.compactMap { songIDs[$0.id] }.first
+        var ordered: Set<String> = []
+        plan.songOrder = parsed.refs.compactMap { songIDs[$0.id] }.filter { ordered.insert($0).inserted }
         return plan
     }
 }

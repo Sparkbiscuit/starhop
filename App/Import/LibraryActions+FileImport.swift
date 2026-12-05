@@ -14,6 +14,8 @@ extension LibraryActions {
         var transitions = 0
         /// The names of the sets made.
         var setNames: [String] = []
+        /// The sets made, in the same order, for the summary's Open Set (1.1.1).
+        var setIDs: [String] = []
         /// The song to show first on the Star Map, as it's stored.
         var showSongID: String?
         /// The live library song each of the plan's songs landed on, by its incoming ID.
@@ -59,6 +61,7 @@ extension LibraryActions {
             for setlist in written.setlists {
                 register(.deleteSetlist(id: setlist.id), named: .undoImportFile)
                 result.setNames.append(setlist.name)
+                result.setIDs.append(setlist.id)
             }
             result.showSongID = plan.firstSongID.map { landed[$0] ?? $0 }
             result.landedSongIDs = landed

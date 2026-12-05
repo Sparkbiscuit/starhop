@@ -85,6 +85,9 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
 /// 600pt wide, Side by side when wider than tall, Over and under when as tall as wide or taller; the Mac is a
 /// sheet, 760 × 540, side by side.
 struct OnboardingView: View {
+    /// Page 4 lists Explore a Sample Sky last: only when the sample can come in (`SampleSky.canExplore`), so not
+    /// when Show Welcome opens onboarding over a library with songs.
+    let offersSample: Bool
     let onExit: (OnboardingExit) -> Void
 
     @State private var page: OnboardingPage
@@ -98,7 +101,9 @@ struct OnboardingView: View {
     nonisolated static let space = "onboarding"
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(startPage: OnboardingPage = .map, opensSettled: Bool = false, onExit: @escaping (OnboardingExit) -> Void) {
+    init(startPage: OnboardingPage = .map, opensSettled: Bool = false, offersSample: Bool = true,
+         onExit: @escaping (OnboardingExit) -> Void) {
+        self.offersSample = offersSample
         self.onExit = onExit
         _page = State(initialValue: startPage)
         _sky = State(initialValue: OnboardingSkyModel(page: startPage, opensSettled: opensSettled))
@@ -286,7 +291,9 @@ struct OnboardingView: View {
     /// Page 4 at accessibility sizes: the title, the ways in and Not Now scroll as one page.
     private var accessibleBring: some View {
         ScrollView {
-            OnboardingBring(onPick: { onExit(.bring($0)) }, notNow: notNowButton, wholePage: true)
+            OnboardingBring(
+                onPick: { onExit(.bring($0)) }, notNow: notNowButton, offersSample: offersSample, wholePage: true
+            )
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .id(page)
@@ -552,7 +559,10 @@ struct OnboardingView: View {
 
     /// Page 4: the title and line, the ways in, then Not Now (iOS; the Mac's is at the column's foot).
     private var bring: some View {
-        OnboardingBring(onPick: { onExit(.bring($0)) }, notNow: notNowButtonIfInline, onTitleTop: titleTopChanged)
+        OnboardingBring(
+            onPick: { onExit(.bring($0)) }, notNow: notNowButtonIfInline, offersSample: offersSample,
+            onTitleTop: titleTopChanged
+        )
     }
 
     /// Where page 4's heading sits, for a stacked sky to frame itself above (iOS; the Mac's sky is beside it).
@@ -656,6 +666,8 @@ enum OnboardingLayout: Equatable {
 struct OnboardingBring<NotNow: View>: View {
     let onPick: (OnboardingWayIn) -> Void
     let notNow: NotNow
+    /// Explore a Sample Sky, last: only when the sample can come in (`OnboardingView.offersSample`).
+    var offersSample = true
     /// Accessibility sizes: the page scrolls as a whole in its parent's scroll view, so the rows don't scroll
     /// inside it.
     var wholePage = false
@@ -709,7 +721,7 @@ struct OnboardingBring<NotNow: View>: View {
 
     private var choices: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(OnboardingWayIn.withSample, id: \.self) { way in
+            ForEach(offersSample ? OnboardingWayIn.withSample : OnboardingWayIn.available, id: \.self) { way in
                 WayInRow(way: way, identifier: "onboarding.row.\(way.rawValue)", footnote: way == .djay ? .importHomeDjayNotAffiliated : nil) {
                     onPick(way)
                 }

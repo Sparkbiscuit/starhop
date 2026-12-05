@@ -5,7 +5,7 @@
 ## Where it's offered
 
 Twice, both at first launch, never in Add Songs (that place is for their songs):
-1. **Onboarding's page 4** ("Bring your songs."), as the last of the ways in (WayInRow, the same row shape as the others):
+1. **Onboarding's page 4** ("Bring your songs."), as the last of the ways in (WayInRow, the same row shape as the others), only while the sample can come in (`SampleSky.canExplore`): Show Welcome over a library with songs leaves it off (2026-12-05):
    - **Title:** `sample.explore` "Explore a Sample Sky"
    - **Line:** `sample.explore.line` "44 made-up songs, to try everything first."
    - **Glyph:** the Star Map's own tab glyph (the hop), since it opens the map.

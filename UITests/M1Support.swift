@@ -22,6 +22,26 @@ extension StarhopUITestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// Whether the set page's Edit is in its bar: the iPad's at full width. On an iPhone, iOS 26 and 27 alike, it's in
+    /// the title's menu at every size, so Booth keeps the bar (the AD's calls, 2026-12-05).
+    var setEditIsInTheBar: Bool { isPad }
+
+    /// Edit on the set page: in the bar where it's there, else the title's menu (`set.edit.menu`), whose title
+    /// button's label holds `title`. After it, Done (`set.edit`) is in the bar.
+    func tapSetEdit(_ app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let inBar = app.navigationBars.buttons["set.edit"]
+        if inBar.waitForExistence(timeout: 3) {
+            inBar.tap()
+            return
+        }
+        let menu = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Edit, or the title's menu holding it", file: file, line: line)
+        menu.tap()
+        let item = app.buttons.matching(NSPredicate(format: "identifier == 'set.edit.menu' OR label == 'Edit'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "Edit in the title's menu", file: file, line: line)
+        item.tap()
+    }
+
     /// The set page's song lines. Each is one button (`set.row.<itemID>`; it was one element that wasn't a button
     /// until the 1.1 VoiceOver walk); asking for that type is much cheaper than for any type, which on the iPad's
     /// set page, with its chart and every line's parts in the tree, took a minute a query.

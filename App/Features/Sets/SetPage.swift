@@ -126,7 +126,6 @@ private struct SetPageContent: View {
     @Environment(\.locale) private var locale
     /// The sample sky: no Share menu, no share card and no exports (a sample is never sent anywhere as someone's own).
     @Environment(\.isSampleSky) private var isSampleSky
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isRenaming = false
     @State private var draftName = ""
     @State private var nameSelection: TextSelection?
@@ -179,8 +178,14 @@ private struct SetPageContent: View {
     /// on iOS 26, once its trailing buttons don't all fit, the bar folds every one of them into More, Booth too
     /// (the 17 Pro on iOS 26.5, xLarge to AX5), and iOS 27's visibility priority isn't there to choose. Done,
     /// while editing, is in the bar, where Booth was.
+    ///
+    /// On an iPhone it's the title menu at every size and on every iOS (the art director's calls, 2026-12-05): at
+    /// Large a long name ("Screenshots, Dec 5", the name Read Screenshots gives a set) left no room for both, and iOS 26
+    /// folded Booth and Edit together into More. iOS 27's `holdsTheBar` didn't hold either: on 27.2 "Screenshots, Dec 5"
+    /// and "Screenshots, Dec 25 2" still put Booth in More. One steady rule, so Booth keeps the bar whatever the name.
+    /// The iPad at full width and the Mac keep Edit in the bar.
     private var editInTitleMenu: Bool {
-        app.isCompact && !isEditing && dynamicTypeSize > .large
+        app.isCompact && !isEditing
     }
     #endif
 

@@ -262,6 +262,35 @@ struct NotesImportPlanTests {
         #expect(plan.songs.count == 1)
     }
 
+    /// The catalog's song for a line, one per name: a song read twice is the same song.
+    private func byName(_ ref: ParsedNotes.Reference) -> NoteChoice {
+        .catalog(candidate(ref.query, "Artist", id: ref.query.lowercased()))
+    }
+
+    @Test("The songs in the order read, once each, library and new alike: a set's running order")
+    func songOrder() {
+        let parsed = NotesParser.parse(notes: ["Ritual > Saving Up\nWasted > Saving Up"])
+        let ritual = song("Ritual", "Tiësto", apple: "2")
+        let plan = NotesImport.make(parsed: parsed, rows: rows(parsed) { ref in ref.query.lowercased() == "ritual" ? .library(ritual) : byName(ref) }, noteText: words)
+        let savingUp = plan.songs.first { $0.title.lowercased() == "saving up" }?.id
+        let wasted = plan.songs.first { $0.title.lowercased() == "wasted" }?.id
+        #expect(plan.songOrder.count == 3)
+        #expect(plan.songOrder.first == ritual.id)
+        #expect(plan.songOrder.dropFirst().first == savingUp, "the second line, not the last time it was read")
+        #expect(plan.songOrder.last == wasted)
+    }
+
+    @Test("A chain read as links runs in the order its songs were first read; ideas and skipped lines aren't in it")
+    func songOrderLeavesOutWhatIsNotASong() {
+        let parsed = NotesParser.parse(notes: ["Ritual > Saving Up\nSaving Up > Mystery\nWasted"])
+        let plan = NotesImport.make(parsed: parsed, rows: rows(parsed) { ref in
+            ref.raw.lowercased().contains("mystery") ? .idea : byName(ref)
+        }, noteText: words)
+        let titles = plan.songOrder.compactMap { id in plan.songs.first { $0.id == id }?.title }
+        #expect(titles.count == 3)
+        #expect(!titles.contains { $0.lowercased().contains("mystery") })
+    }
+
     @Test("A new song's origin keeps its alternatives, catalog ones only")
     func origin() {
         let parsed = NotesParser.parse(notes: ["Ritual > Saving Up"])

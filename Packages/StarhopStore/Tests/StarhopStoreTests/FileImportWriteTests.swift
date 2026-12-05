@@ -57,6 +57,19 @@ struct FileImportWriteTests {
         #expect(try database.transitions.count() == 3)
     }
 
+    @Test("Several sets lead the Sets list in the file's own order, the first on top (1.1.1)")
+    func setsInTheFilesOrder() throws {
+        let database = try StarhopDatabase.inMemory()
+        let names = ["Warm Up", "Peak Time", "Close Out", "After Hours"]
+        let planned = names.map { LibraryEditor.NewSet(name: $0, songIDs: ["local:w", "local:x"]) }
+        // Every set in one write at one moment: the stamps alone must order them, not their random IDs.
+        let written = try database.editor.importFile(songs: songs, sets: planned, at: date(2))
+        #expect(written.setlists.map(\.name) == names)
+        #expect(try database.setlists.all().map(\.name) == names, "newest first is the file's order")
+        let stamps = written.setlists.map { EpochMilliseconds.milliseconds($0.updatedAt) }
+        #expect(stamps == stamps.sorted(by: >) && Set(stamps).count == stamps.count, "a millisecond apart, the first newest")
+    }
+
     @Test("The same import as separate calls is a commit for each (what it was)")
     func separateCallsAreManyCommits() throws {
         let database = try StarhopDatabase.inMemory()

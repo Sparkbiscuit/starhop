@@ -16,7 +16,8 @@ import UIKit
 ///    this one, or New song (the file's own details), and the BPM and key the file brings. A song's menu
 ///    changes it: the other matches, Search…, Use the File's Details, Skip. Import saves it all as one undo
 ///    step.
-/// 2. **The summary.** What came in, with Show on Star Map and Done.
+/// 2. **The summary.** What came in, with Show on Star Map and Done; Open Set in Show on Star Map's place when
+///    the import made sets (1.1.1).
 ///
 /// - iPhone and iPad: a navigation stack in the sheet, Import in the bar.
 /// - Mac: a 520×640 sheet with its own header and footer, like Paste Notes'.
@@ -28,6 +29,7 @@ struct FileImportSheet: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The whole-file reading: Import hands it each music file, its scope still held.
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @State private var pages: [Page] = []
@@ -248,30 +250,57 @@ struct FileImportSheet: View {
         .background(Color.nightNavy)
     }
 
+    /// Done, and the gold way on: Open Set when the import made sets (1.1.1), else Show in Star Map. As Paste Notes'
+    /// summary: beside the gold one Done is the plain glass in `ink1`, under it at accessibility sizes.
+    @ViewBuilder
     private var summaryButtons: some View {
-        HStack(spacing: 12) {
-            Button { onDone() } label: {
-                // Its own width beside Show in Star Map, so the gold one keeps to one line; full width alone.
-                Text(.actionDone)
-                    .font(.body.weight(.semibold))
-                    #if os(iOS)
-                    .frame(maxWidth: model.result?.showSongID == nil ? .infinity : nil)
-                    .padding(.horizontal, model.result?.showSongID == nil ? 0 : 10)
-                    #endif
-            }
-            .buttonStyle(.glass)
-            .keyboardShortcut(model.result?.showSongID == nil ? .defaultAction : .cancelAction)
-            .controlSize(.large)
-            .accessibilityIdentifier("fileImport.done")
-            if let songID = model.result?.showSongID {
-                NotesGoldButton(title: .commandShowOnMap) {
-                    app.showOnMap(songID)
-                    onDone()
+        let setIDs = model.result?.setIDs ?? []
+        let songID = model.result?.showSongID
+        if !setIDs.isEmpty || songID != nil {
+            DoneAndGoldLayout(stacks: dynamicTypeSize.isAccessibilitySize) {
+                summaryDone(beside: true)
+                if !setIDs.isEmpty {
+                    // The set is the payoff: its page, not the Star Map (the first one's, with several).
+                    NotesGoldButton(title: .importOpenSet) {
+                        app.openMadeSets(setIDs)
+                        onDone()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("fileImport.openSet")
+                } else if let songID {
+                    NotesGoldButton(title: .commandShowOnMap) {
+                        app.showOnMap(songID)
+                        onDone()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("fileImport.showMap")
                 }
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("fileImport.showMap")
             }
+        } else {
+            summaryDone(beside: false)
         }
+    }
+
+    private func summaryDone(beside: Bool) -> some View {
+        Button { onDone() } label: {
+            Group {
+                if beside {
+                    Text(.actionDone).foregroundStyle(Color.ink1)
+                } else {
+                    Text(.actionDone)
+                }
+            }
+                .font(.body.weight(.semibold))
+                #if os(iOS)
+                // Its own width beside the gold one, so that keeps to one line; the row's width alone or stacked.
+                .frame(maxWidth: beside && !dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
+                .padding(.horizontal, beside ? 10 : 0)
+                #endif
+        }
+        .buttonStyle(.glass)
+        .keyboardShortcut(beside ? .cancelAction : .defaultAction)
+        .controlSize(.large)
+        .accessibilityIdentifier("fileImport.done")
     }
 }
 

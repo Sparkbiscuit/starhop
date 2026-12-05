@@ -314,6 +314,11 @@ private struct SongTryNext: View {
                 }
             }
             .padding(.top, 28)
+            // Try Next opened: its suggestions in view on this song's page. On three different songs that's a
+            // moment for the rating prompt (ReviewPrompt, 1.1.1). Not on the sample sky, which isn't theirs.
+            .onScrollVisibilityChange(threshold: 0.3) { visible in
+                if visible, !isSampleSky { ReviewPrompt.shared.tryNextOpened(on: song.id) }
+            }
         }
     }
 

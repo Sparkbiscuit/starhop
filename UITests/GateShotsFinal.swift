@@ -43,11 +43,11 @@ final class GateShotsFinal: StarhopUITestCase {
     func testSetPageInEditMode() throws {
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
         waitFor(setRows(app).firstMatch, "the set page", settle: 2)
-        let edit = byID(app, "set.edit")
-        waitFor(edit, "Edit on the set page", settle: 0.4)
-        edit.tap()
+        tapSetEdit(app, title: "Longest chain")
         pause(1)
-        XCTAssertEqual(edit.label, "Done", "the button should read Done in Edit mode")
+        let done = app.navigationBars.buttons["set.edit"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "Done in the bar in Edit mode")
+        XCTAssertEqual(done.label, "Done", "the button should read Done in Edit mode")
         attachShot("set-page-edit-final")
     }
 

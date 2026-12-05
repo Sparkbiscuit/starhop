@@ -11,12 +11,13 @@ import TipKit
 ///   without the plans screen.
 /// - **Ends** the moment page 4 is left, by a way in, Not Now or Esc. A way in opens once the cover has gone
 ///   (iPhone and iPad: 0.35s; the Mac's sheet the same), over the Star Map. Cancelling it leaves the empty map.
-/// - **The plans screen comes once** (`OnboardingState.plansPendingKey`): 1.2s after the Star Map is on screen
-///   with the first songs and nothing over it, or right after Not Now lands on the empty map. It's
-///   `.bigImport(n)` when the library holds more than 20 transitions on the free plan, else `.onboarding`.
-///   Pending survives a quit, so a DJ who quits mid-import sees it on the next launch's map, never in the
-///   middle of a review. Another plans sheet coming up first (the import's own "Keep all n") takes its place.
-///   A Pro DJ never gets it.
+/// - **The plans screen comes once** (`OnboardingState.plansPendingKey`): 1.2s after the first songs are on
+///   screen with nothing over them, on the Star Map or on the page of a set an import made (its done page's Open
+///   Set, 1.1.1), so it follows the payoff and never covers an import's sheet. Not Now waits for the first songs
+///   as a way in does (1.1.1; it had come right away, over the empty map). It's `.bigImport(n)` when the library
+///   holds more than 20 transitions on the free plan, else `.onboarding`. Pending survives a quit, so a DJ who
+///   quits mid-import sees it on the next launch once songs are in, never in the middle of a review. Another plans
+///   sheet coming up first (the import's own "Keep all n") takes its place. A Pro DJ never gets it.
 /// - **Debug builds** under the UI tests and shots (any `-Starhop…` flag) never show it unless
 ///   `-StarhopOnboarding YES` (shown whatever the library, and with `-StarhopOnboardingPage N` on that page,
 ///   settled) or `auto` (the real rules).
@@ -35,10 +36,6 @@ struct OnboardingHost: ViewModifier {
     @State private var isReplay = false
     /// The way in to open once the cover has gone.
     @State private var wayIn: OnboardingWayIn?
-    /// Onboarding ended this launch through a way in: the plans wait for the first songs.
-    @State private var waitsForSongs = false
-    /// Not Now: the plans come as soon as the cover has gone.
-    @State private var plansRightAway = false
 
     func body(content: Content) -> some View {
         @Bindable var app = app
@@ -83,7 +80,11 @@ struct OnboardingHost: ViewModifier {
     }
 
     private var onboarding: some View {
-        OnboardingView(startPage: OnboardingState.debugStartPage ?? .map, opensSettled: OnboardingState.debugStartPage != nil) { exit in
+        // Explore a Sample Sky only when it can come in: Show Welcome over a library with songs leaves it off.
+        OnboardingView(
+            startPage: OnboardingState.debugStartPage ?? .map, opensSettled: OnboardingState.debugStartPage != nil,
+            offersSample: sampleSky?.canExplore ?? false
+        ) { exit in
             end(exit)
         }
         .interactiveDismissDisabled()
@@ -128,13 +129,8 @@ struct OnboardingHost: ViewModifier {
         if !isReplay, !pro.isPro {
             plansPending = true
         }
-        switch exit {
-        case .notNow:
-            plansRightAway = true
-        case let .bring(way):
-            wayIn = way
-            waitsForSongs = true
-        }
+        // Not Now lands on the empty Star Map, and the plans wait for the first songs there, as after a way in.
+        if case let .bring(way) = exit { wayIn = way }
         isPresented = false
     }
 
@@ -157,8 +153,8 @@ struct OnboardingHost: ViewModifier {
             importer.importFromDjay()
             #endif
         case .sample:
-            // The sample comes in over the empty map; the plans wait for their own first songs, as after any way in
-            // (`waitsForSongs`): the sample isn't theirs.
+            // The sample comes in over the empty map; the plans wait for their own first songs, as after any way in:
+            // the sample isn't theirs (this host's library is the person's).
             sampleSky?.explore()
         }
     }
@@ -177,29 +173,35 @@ struct OnboardingHost: ViewModifier {
         PlansMoment(pending: plansPending && OnboardingState.mode != .off, clear: isClear, songs: !library.isEmpty, transitions: library.transitions.count)
     }
 
-    /// Nothing over the Star Map: no onboarding, import, review, picker, Jot, Paste Notes, playlist, Booth
-    /// or plans sheet, and the app in front.
+    /// Nothing over the payoff: the Star Map at its root, or a set's page (where an import's Open Set lands), with no
+    /// onboarding, import, review, picker, Jot, Paste Notes, playlist, Booth or plans sheet over it, and the app in
+    /// front.
     private var isClear: Bool {
         !isPresented && !OnboardingState.isOnScreen && wayIn == nil && scenePhase == .active
-            && library.phase == .ready && app.section == .map && app.mapPath.isEmpty
+            && library.phase == .ready && isOnThePayoff
             && !importer.isSheetPresented && importer.review == nil && !importer.isImporterPresented && !importer.isBusy
             && app.jotRequest == nil && !app.isPasteNotesPresented && !app.isPlaylistImportPresented
             && !app.isScreenshotPickerPresented && app.receivedShare == nil
             && !app.isBoothPresented && app.pickerIntent == nil && app.plans.request == nil && app.routeRequest == nil
     }
 
+    /// The Star Map at its root, or a set's page on top of Sets (`currentSetID`; on iPad and the Mac, once the page
+    /// is pushed, 150ms after Open Set changes the section). Not the map under an import's sheet while it leaves with
+    /// a set to open (`AppModel.setAfterSheet`): the plans would come up there and lose the set page behind them.
+    private var isOnThePayoff: Bool {
+        guard app.setAfterSheet == nil else { return false }
+        return (app.section == .map && app.mapPath.isEmpty) || app.currentSetID != nil
+    }
+
     private func showPlansWhenTheMomentComes() async {
         let moment = plansMoment
         guard moment.pending, moment.clear else { return }
-        // After a way in, the plans wait for the first songs (a cancelled import leaves the empty map quiet).
-        if waitsForSongs, !moment.songs { return }
-        // Right after Not Now; otherwise once the map has had a moment with its songs.
-        let wait: Duration = plansRightAway ? .milliseconds(150) : .milliseconds(1200)
-        try? await Task.sleep(for: wait)
+        // The plans wait for the first songs, after a way in and after Not Now alike (a cancelled import, or none,
+        // leaves the empty map quiet), and come once the payoff has had a moment on screen.
+        guard moment.songs else { return }
+        try? await Task.sleep(for: .milliseconds(1200))
         guard !Task.isCancelled, plansPending, isClear else { return }
         plansPending = false
-        plansRightAway = false
-        waitsForSongs = false
         guard !pro.isPro else { return }
         let transitions = library.transitions.count
         app.presentPlans(transitions > FreePlan.transitionLimit ? .bigImport(transitions: transitions) : .onboarding)

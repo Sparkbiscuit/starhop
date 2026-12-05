@@ -79,10 +79,26 @@ final class LibraryActions {
                 transition.status = .tested
             }
         }
+        if rating > 0 { judged(transitionID) }
     }
 
     func setStatus(_ status: TransitionStatus, for transitionID: String) {
         editTransition(transitionID) { $0.status = status }
+        if PairVerdicts.isVerdict(status: status, rating: 0) { judged(transitionID) }
+    }
+
+    /// A pair just got a verdict: the rating prompt hears of it, for a set that may now be finished (`ReviewPrompt`).
+    private func judged(_ transitionID: String) {
+        guard let transition = library.transition(transitionID) else { return }
+        judged(transition)
+    }
+
+    /// A mashup joins its songs either way round, so a set may hold them in either order.
+    private func judged(_ transition: Transition) {
+        ReviewPrompt.shared.pairJudged(from: transition.from, to: transition.to, in: library)
+        if transition.kind == .mashup {
+            ReviewPrompt.shared.pairJudged(from: transition.to, to: transition.from, in: library)
+        }
     }
 
     /// The key a song is played in for this transition (nil: its own key). `into` picks the To song's.
@@ -173,6 +189,35 @@ final class LibraryActions {
             register(.deleteSetlist(id: setlist.id), named: kind == .set ? .commandNewSet : .commandNewChain)
             return setlist
         }
+    }
+
+    /// Sets an import makes, each named and holding its songs, as one undo step ("Undo New Set"). The first is the
+    /// newest by a millisecond for each after it, so they lead the Sets list and the sidebar (newest change first)
+    /// in the import's own order, the first on top: an import's Open Set opens the first, and Back from it lands
+    /// on the rest in order (1.1.1). A set with no live songs isn't made.
+    /// - Returns: the sets made, in the order asked.
+    @discardableResult
+    func newSets(_ planned: [(name: String, songIDs: [String])], at date: Date = Date()) -> [Setlist] {
+        let now = EpochMilliseconds.milliseconds(date)
+        var made: [Setlist] = []
+        undoManager?.beginUndoGrouping()
+        defer {
+            undoManager?.endUndoGrouping()
+            // Only when a set was made: an empty group is dropped, and the name would land on the step before it
+            // (the import's own songs) as "Undo New Set".
+            if !made.isEmpty { undoManager?.setActionName(String(localized: .commandNewSet)) }
+        }
+        for (index, set) in planned.enumerated() where !set.songIDs.isEmpty {
+            let name = set.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let stamp = EpochMilliseconds.date(now - Int64(index))
+            let setlist = attempt("make an import's set") { editor in
+                try editor.createSetlist(name: name.isEmpty ? String(localized: .setDefaultName) : name, kind: .set, songIDs: set.songIDs, at: stamp)
+            }
+            guard let setlist else { continue }
+            register(.deleteSetlist(id: setlist.id), named: .commandNewSet)
+            made.append(setlist)
+        }
+        return made
     }
 
     /// Duplicate: a copy named "Friday Late Copy", with the same songs and details.
@@ -287,7 +332,7 @@ final class LibraryActions {
             undoManager?.endUndoGrouping()
             undoManager?.setActionName(String(localized: .undoJot))
         }
-        return attempt("jot a transition") { editor in
+        let saved: Transition? = attempt("jot a transition") { editor in
             var landed: [String: String] = [:]
             let newSongs = [from, to].compactMap(\.newSong)
             if !newSongs.isEmpty {
@@ -305,6 +350,9 @@ final class LibraryActions {
             register(saved.undo, named: .undoJot)
             return saved.transition
         }
+        // A jot that says how the pair went is a verdict, as a rating in the editor is.
+        if let saved, PairVerdicts.isJudged(saved) { judged(saved) }
+        return saved
     }
 
     /// Adds songs to the library (from Apple Music in the Library's search), merging any that match a song

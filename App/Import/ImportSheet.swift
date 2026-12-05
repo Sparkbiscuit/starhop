@@ -21,9 +21,14 @@ struct ImportSheet: View {
     var isCompact = false
     /// While several music files or a folder are read: how many are done, of how many.
     var readProgress: ImportModel.ReadProgress?
+    /// The sets the backup brought (`ImportModel.madeSetIDs`): with any, the done state's gold button is Open Set,
+    /// in Show Map's place (1.1.1).
+    var madeSetIDs: [String] = []
     var onShowMap: () -> Void
     var onDone: () -> Void
     var onChooseAnother: () -> Void
+    /// Open Set: the set's page (the first one's, with several).
+    var onOpenSet: () -> Void = {}
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -50,7 +55,7 @@ struct ImportSheet: View {
             case let .finished(report) where report.isNothingNew:
                 nothingNew(report)
             case let .finished(report):
-                done(report)
+                done(report, withButtons: !pinsButtons)
             case let .failed(failure):
                 failed(failure)
             case let .djayFailed(failure):
@@ -62,7 +67,28 @@ struct ImportSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 28)
         .padding(.bottom, 20)
-        .modifier(ImportSheetSizing(isCompact: isCompact, scrolls: stacks))
+        .modifier(ImportSheetSizing(isCompact: isCompact, scrolls: stacks, footer: pinnedButtons))
+    }
+
+    /// The iPad's done card at accessibility sizes: it scrolls, and its buttons are pinned under the scroll so both
+    /// show whole. With Open Set over Done the card ran past its foot and cut Done (the gate of 2026-12-05).
+    private var pinsButtons: Bool {
+        #if os(iOS)
+        !isCompact && stacks
+        #else
+        false
+        #endif
+    }
+
+    /// The done state's buttons, pinned (`pinsButtons`), on the card's own fill.
+    private var pinnedButtons: AnyView? {
+        guard pinsButtons, case let .finished(report) = state, !report.isNothingNew else { return nil }
+        return AnyView(
+            doneButtons
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 20)
+        )
     }
 
     // MARK: - States
@@ -116,7 +142,7 @@ struct ImportSheet: View {
         origin == .djay ? nil : report.fileName
     }
 
-    private func done(_ report: BackupOpeningReport) -> some View {
+    private func done(_ report: BackupOpeningReport, withButtons: Bool = true) -> some View {
         VStack(spacing: 20) {
             header(title: Text(origin == .djay ? LocalizedStringResource.importHomeDjayDoneTitle : .importDoneTitle), fileName: shownName(report))
             let tiles = stacks ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
@@ -126,8 +152,21 @@ struct ImportSheet: View {
                 CountTile(count: report.summary.ideas.added, label: Text(.importTileIdeas(count: report.summary.ideas.added)), fill: tileFill, inline: stacks)
             }
             facts(report)
+            if withButtons {
+                doneButtons
+                    .padding(.top, Self.buttonGap - 20)
+            }
+        }
+    }
+
+    /// Done and the gold way on: Show Map, or Open Set when the backup brought sets.
+    @ViewBuilder
+    private var doneButtons: some View {
+        if madeSetIDs.isEmpty {
             buttons(primary: Text(.importShowMap), primaryAction: onShowMap)
-                .padding(.top, Self.buttonGap - 20)
+        } else {
+            // The set is the payoff: its page, not the Star Map.
+            buttons(primary: Text(.importOpenSet), primaryAction: onOpenSet, primaryID: "import.openSet")
         }
     }
 
@@ -296,10 +335,11 @@ struct ImportSheet: View {
     /// glass buttons (2026-11-29): Done the plain glass, the action the gold prominent glass with goldInk words.
     /// The native iOS 26 and macOS 26 controls, not the filled pills art-bar.md 16 means.
     @ViewBuilder
-    private func buttons(primary: Text, primaryAction: @escaping () -> Void) -> some View {
+    private func buttons(primary: Text, primaryAction: @escaping () -> Void, primaryID: String? = nil) -> some View {
         if stacks {
             VStack(spacing: 10) {
                 primaryButton(primary, action: primaryAction)
+                    .accessibilityIdentifier(primaryID ?? "")
                 doneButton
             }
             .controlSize(.large)
@@ -307,6 +347,7 @@ struct ImportSheet: View {
             HStack(spacing: 10) {
                 doneButton
                 primaryButton(primary, action: primaryAction)
+                    .accessibilityIdentifier(primaryID ?? "")
             }
             .controlSize(.large)
         }
@@ -321,6 +362,7 @@ struct ImportSheet: View {
         }
         .buttonStyle(.glass)
         .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("import.done")
     }
 
     private func primaryButton(_ title: Text, action: @escaping () -> Void) -> some View {
@@ -535,6 +577,9 @@ private struct CountTile: View {
 private struct ImportSheetSizing: ViewModifier {
     let isCompact: Bool
     var scrolls = false
+    /// Pinned under the scroll on iPad (`ImportSheet.pinsButtons`): the done state's buttons.
+    var footer: AnyView? = nil
+    @Environment(\.displayScale) private var displayScale
     #if os(iOS)
     @State private var height: CGFloat = 340
     #endif
@@ -570,6 +615,16 @@ private struct ImportSheetSizing: ViewModifier {
                 content
             }
             .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let footer {
+                    // A bar under the scroll, as the other done pages' buttons sit: the card's fill, a hairline on top.
+                    footer
+                        .background(Color.surface1)
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(Color.hairline).frame(height: 1 / displayScale)
+                        }
+                }
+            }
             .presentationSizing(.form)
             // Solid, not the system glass: over the map the glass takes an olive cast that the navy tiles fight
             // (gate round 3, item 10). The buttons on it are glass.
