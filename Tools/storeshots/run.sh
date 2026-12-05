@@ -42,6 +42,15 @@ bin="$root/build/storeshots/bin/compose"
 mkdir -p "$root/build/storeshots/bin"
 /Users/nichris/Desktop/Starhop/Tools/time-limit.sh 600 "$here/compile.sh" "$bin" || { echo "compose.swift didn't compile" >&2; exit 1; }
 "$bin" --config "$here/config.json" --raw "$root/build/storeshots/raw" --out "$root/build/storeshots/out" || status=1
+# The Search Results art (1.1.1): Slowmo Summer's key and BPM over Try Next's first three rows, cut from the 6.9"
+# shot at the rows measured on it (search-art.swift), into the 2168x1030 safe area of a 3840x2560 canvas.
+trynext="$root/build/storeshots/raw/phonemax/song-trynext.png"
+if [[ -f $trynext ]]; then
+  art="$root/build/storeshots/bin/search-art"
+  [[ $art -nt $here/search-art.swift ]] || /Users/nichris/Desktop/Starhop/Tools/time-limit.sh 600 swiftc -O -o "$art" "$here/search-art.swift" || status=1
+  mkdir -p "$root/build/storeshots/out/search-results"
+  (cd "$root" && "$art" "$trynext" "$root/build/storeshots/out/search-results/search-results-3840x2560.png" 360 625 1560 2545) || status=1
+fi
 
 echo >&2
 echo "outputs: $root/build/storeshots/out" >&2

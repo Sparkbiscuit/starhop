@@ -14,11 +14,11 @@ Tools/storeshots/demo/make_covers.swift), so they're free to publish.
 | `starhop-song-iphone.png` | A song's page: Glasshouse's key, BPM, energy and length, and its saved mixes | 1206 × 2622 |
 | `starhop-booth-iphone.png` | Booth, mid-set: what's playing, what's next and the set's remaining songs | 1206 × 2622 |
 | `starhop-star-map-ipad.png` | The Star Map on iPad with Glasshouse's page beside it | 2064 × 2752 |
-| `starhop-app-store-iphone.png` | The App Store's first screenshot, "Your transitions, mapped", with its caption | 1206 × 2622 |
+| `starhop-app-store-iphone.png` | An App Store screenshot, the sky with "Your transitions, mapped" (frame 1 until 1.1.1, frame 2 since) | 1206 × 2622 |
 
-The first six are raw screens with no caption or frame. The last is the store's own frame 01 from the 1.1 set (the
+The first six are raw screens with no caption or frame. The last is the store's own sky frame from the 1.1 set (the
 default set, not the Product Page Optimization variant).
 
 To refresh them: run Tools/storeshots/run.sh on the next candidate, then copy `build/storeshots/raw/phone/01-sky.png`,
-`08-keys`, `05-onesong`, `03-song`, `04-booth`, `raw/ipad/01-sky.png` and `out/iphone/01-sky.png` here under these names,
+`08-keys`, `05-onesong`, `03-song`, `04-booth`, `raw/ipad/01-sky.png` and `out/iphone/02-sky.png` (the composed sky frame since 1.1.1) here under these names,
 after the art director passes them.

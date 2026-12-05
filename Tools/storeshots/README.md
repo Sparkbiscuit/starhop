@@ -18,7 +18,7 @@ Tools/storeshots/run.sh --only 02-route # shoot one frame by name
 
 | Folder | Files | Size |
 |---|---|---|
-| `iphone/` | `01-sky.png` ... `10-screens.png`, `contact.png`, `contact-joined.png`, `contact-search.png` | 1206 x 2622 (the 6.3" slot) |
+| `iphone/` | `01-song.png`, `02-sky.png`, `03-route.png`, `04-booth.png` ... `10-screens.png` (config.json's `file` names the first three; their raws are `song-next`, `01-sky` and `02-route`), `contact.png`, `contact-joined.png`, `contact-search.png` | 1206 x 2622 (the 6.3" slot) |
 | `iphone-69/` | the same ten frames, captions and hop line, `contact.png`, `contact-joined.png`, `contact-search.png` | 1320 x 2868 (the 6.9" slot, APP_IPHONE_67: ASC takes only 1320 x 2868 or 1290 x 2796 there) |
 | `ipad/` | seven frames (no One Song: its cards are too small to read at listing size in portrait), contact sheets | 2064 x 2752 (iPad 13", portrait) |
 | `mac/` | six frames, contact sheets (only from a live window capture, see Devices) | 2880 x 1800 |

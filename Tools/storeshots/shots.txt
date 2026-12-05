@@ -26,6 +26,12 @@ phone|09-paste|10|-StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPast
 # Frame 10 is Read Screenshots (1.1, the lead's swap, 2026-12-02): it reads two pictures page_sources.py draws (made-up
 # songs, never another app's look), which capture.sh makes first. Absolute paths: $ss_root is the checkout (lib.sh).
 phone|10-screens|24|-StarhopReadScreenshots "$ss_root/build/storeshots/sources/mixes.png|$ss_root/build/storeshots/sources/tracklist-1.png" -StarhopPasteNotesScroll transitions
+# 1.1.1's frame 1 (config.json writes it as 01-song): Golden Mile's page scrolled to its sections, two saved Mixes Into
+# above Try Next's first row. The raws keep their names (01-sky, 02-route and 03-song feed other tools); config.json's
+# "file" numbers the composed set. song-trynext is Slowmo Summer the same way, for the Search Results art, which
+# search-art.swift cuts from the 6.9" shot (its key and BPM, and Try Next's first three rows, clear of the tab bar).
+phone|song-next|9|-StarhopSong "Golden Mile" -StarhopSongScroll sections
+phone|song-trynext|9|-StarhopSong "Slowmo Summer" -StarhopSongScroll sections
 # The website's booth frame (1300x598): Booth on an iPhone in landscape, a request three hops away, its route lit.
 phone|site-booth|14|-StarhopOrientation landscape -StarhopBooth "Everything After" -StarhopBoothRequest "Velvet Static" -StarhopBoothClock "11:41 PM"
 
@@ -58,6 +64,7 @@ banner|header-wide|90|-StarhopSkyBannerSize 3840x1646 -StarhopSkyBannerScale 2 -
 banner|search|60|-StarhopSkyBannerSize 1920x1280 -StarhopSkyBannerScale 1.5 -StarhopSkyBannerInsets 0.04,0.25,0.30,0.05 -StarhopSkyBannerCardWidth 224 -StarhopSkyBannerFit 0.285,0.075,0.745,0.645 -StarhopSkyBannerView links -StarhopSkyBannerRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopSkyBannerSelect "Velvet Static"
 banner|header-keys|90|-StarhopSkyBannerSize 5244x2950 -StarhopSkyBannerScale 3.2 -StarhopSkyBannerInsets 0.04,0.25,0.30,0.05 -StarhopSkyBannerFit 0.40,0.10,0.75,0.62 -StarhopSkyBannerView keys
 banner|header-keys-wide|90|-StarhopSkyBannerSize 3840x1646 -StarhopSkyBannerScale 2 -StarhopSkyBannerInsets 0.04,0.25,0.30,0.05 -StarhopSkyBannerFit 0.40,0.10,0.75,0.62 -StarhopSkyBannerView keys
+banner|header-keys-set|90|-StarhopSkyBannerSize 3840x1646 -StarhopSkyBannerScale 2 -StarhopSkyBannerInsets 0.04,0.25,0.30,0.05 -StarhopSkyBannerFit 0.40,0.10,0.75,0.62 -StarhopSkyBannerView keys -StarhopSkyBannerRoute "Lemonade Lido|Sundial|Paper Lanterns|Night Ferry|Glasshouse|Low Orbit|Last Tram Home|Velvet Static|Dovetail|Iron Bloom|Signal Fire|Strobe Garden"
 banner|og|60|-StarhopSkyBannerSize 1200x630 -StarhopSkyBannerScale 1 -StarhopSkyBannerView links -StarhopSkyBannerInsets 0.06,0.40,0.06,0.03 -StarhopSkyBannerRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
 banner|site-sky-wide|60|-StarhopSkyBannerSize 2400x1250 -StarhopSkyBannerScale 1.6 -StarhopSkyBannerView links -StarhopSkyBannerInsets 0.02,0.0,0.30,0.0
 banner|site-sky-narrow|60|-StarhopSkyBannerSize 1200x1300 -StarhopSkyBannerScale 1.2 -StarhopSkyBannerView links -StarhopSkyBannerInsets 0.02,0.02,0.40,0.02

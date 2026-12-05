@@ -49,6 +49,9 @@ struct ScreenSpec: Decodable {
 
 struct Shot: Decodable {
     var name: String
+    /// The composed file's name when it isn't the raw's: the set's order is its files' order (asc.py uploads in
+    /// filename order), and the raws keep the names other tools read.
+    var file: String?
     var caption: String
     var starX: Double?
     var dip: Double?
@@ -541,6 +544,8 @@ func composeAssets(rawDir: String, outDir: String, palette: Palette) -> Bool {
         ("search", "search-results/search-results-1920x1280.png", 1920, 1280),
         ("header-keys", "header/header-keys-5244x2950.png", 5244, 2950),
         ("header-keys-wide", "header/header-keys-3840x1646.png", 3840, 1646),
+        // 1.1.1's product page header: the Keys wheel with "Friday at Kiln" lit round it, no text.
+        ("header-keys-set", "header/header-keys-set-3840x1646.png", 3840, 1646),
     ]
     for banner in banners {
         if let image = raw("banner/\(banner.raw).png") {
@@ -614,7 +619,7 @@ for name in config.devices.keys.sorted() where (mode == "sets" || mode == "all")
         }
         let image = compose(device: device, deviceName: name, index: index, raw: raw, palette: palette)
         precondition(image.width == device.canvas[0] && image.height == device.canvas[1])
-        let url = URL(fileURLWithPath: "\(outDir)/\(name)/\(shot.name).png")
+        let url = URL(fileURLWithPath: "\(outDir)/\(name)/\(shot.file ?? shot.name).png")
         writePNG(image, to: url)
         made.append(image)
         print(url.path)
