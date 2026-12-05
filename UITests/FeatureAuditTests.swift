@@ -66,9 +66,8 @@ final class FeatureAuditTests: StarhopUITestCase {
     func testSetPageEditButtonSurvivesEditMode() throws {
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
         waitFor(setRows(app).firstMatch, "the set page", settle: 2)
-        let edit = byID(app, "set.edit")
-        waitFor(edit, "Edit on the set page", settle: 0.4)
-        edit.tap()
+        // Edit in the bar, or in the title's menu on an iPhone on iOS 26 (the AD's call, 2026-12-05).
+        tapSetEdit(app, title: "Longest chain")
         pause(1)
         let bar = app.navigationBars.allElementsBoundByIndex.flatMap { $0.buttons.allElementsBoundByIndex }
             .map { "\($0.identifier)|\($0.label)" }

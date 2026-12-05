@@ -55,9 +55,7 @@ final class GateShots: StarhopUITestCase {
     func testSetEditAndRename() throws {
         var app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
         waitFor(byID(app, "set.add.row"), "the set page", settle: 2)
-        let edit = byID(app, "set.edit")
-        waitFor(edit, "Edit on the set page", settle: 0.4)
-        edit.tap()
+        tapSetEdit(app, title: "Longest chain")
         pause(1)
         attachShot("set-page-edit")
         app.terminate()

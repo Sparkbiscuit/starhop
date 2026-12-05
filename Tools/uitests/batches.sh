@@ -33,7 +33,7 @@ EverySongTests              30    60
 FeatureAuditTests           335   460
 FileImportTests            170   250
 FileStatesTests             60   120
-FunnelTests                420   600
+FunnelTests                520   620
 GateShotVariants           155   200
 GateShots                  210   400
 GateShotsFinal             260   300

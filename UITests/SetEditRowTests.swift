@@ -14,9 +14,8 @@ final class SetEditRowTests: StarhopUITestCase {
         for set in ["Longest", "Mix check"] {
             let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopDemoMixSet", "YES", "-StarhopSet", set)
             waitFor(setRows(app).firstMatch, "the \(set) set page", settle: 2)
-            let edit = byID(app, "set.edit")
-            waitFor(edit, "Edit on the set page", settle: 0.4)
-            edit.tap()
+            // On an iPhone on iOS 26, Edit is in the title's menu (the AD's call, 2026-12-05).
+            tapSetEdit(app, title: set == "Longest" ? "Longest chain" : set)
             pause(1.5)
             attachShot("set-edit-rows-\(set.lowercased().replacingOccurrences(of: " ", with: "-"))")
             let frames = setRows(app).allElementsBoundByIndex.prefix(4).map(\.frame)

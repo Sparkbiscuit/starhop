@@ -137,7 +137,13 @@ final class SidebarTests: StarhopUITestCase {
         // Its word is drawn beside the glyph: a bare glyph's button is 41 to 44pt wide (build 395's was 41).
         XCTAssertGreaterThanOrEqual(booth.frame.width, 70, "Booth is a word and a glyph, not a bare glyph (\(booth.frame))")
         XCTAssertTrue(bar.frame.contains(CGPoint(x: booth.frame.midX, y: booth.frame.midY)), "Booth sits in the bar")
-        XCTAssertTrue(byID(app, "set.edit").exists, "Edit in the bar")
+        if setEditIsInTheBar {
+            XCTAssertTrue(byID(app, "set.edit").exists, "Edit in the bar")
+        } else {
+            // An iPhone on iOS 26: Edit is in the title's menu, so Booth keeps the bar (the AD's call, 2026-12-05;
+            // FunnelTests' testLongNamedSetKeepsBoothInTheBar opens the menu).
+            XCTAssertFalse(bar.buttons["set.edit"].exists, "Edit isn't in the bar on iOS 26")
+        }
 
         XCTAssertFalse(byID(app, "set.add").exists, "no Add Songs in the bar")
         XCTAssertEqual(bar.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Add Songs")).count, 0,

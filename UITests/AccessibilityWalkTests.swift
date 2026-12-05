@@ -77,11 +77,10 @@ final class AccessibilityWalkTests: StarhopUITestCase {
         let page = try walkLaunch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
         waitFor(setRows(page).firstMatch, "the set page's first song", settle: 2)
         try walk(page, "set-page")
-        let edit = byID(page, "set.edit")
-        if edit.waitForExistence(timeout: 5) {
-            edit.tap(); pause(1.5)
-            try walk(page, "set-edit", speak: false)
-        }
+        // Edit in the bar, or in the title's menu (an iPhone on iOS 26, and above the default size).
+        tapSetEdit(page, title: "Longest chain")
+        pause(1.5)
+        try walk(page, "set-edit", speak: false)
         let empty = try walkLaunch(.nicks, "-StarhopDemoEmptySet", "YES", "-StarhopSet", "Friday")
         pause(3)
         try walk(empty, "set-empty", speak: false)

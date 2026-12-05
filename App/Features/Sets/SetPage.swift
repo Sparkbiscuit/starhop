@@ -179,8 +179,16 @@ private struct SetPageContent: View {
     /// on iOS 26, once its trailing buttons don't all fit, the bar folds every one of them into More, Booth too
     /// (the 17 Pro on iOS 26.5, xLarge to AX5), and iOS 27's visibility priority isn't there to choose. Done,
     /// while editing, is in the bar, where Booth was.
+    ///
+    /// On iOS 26 it's the title menu at every size (the art director's call, 2026-12-05): at Large a long name
+    /// ("Screenshots, Dec 5", the name Read Screenshots gives a set) left no room for both, and iOS 26 folded Booth
+    /// and Edit together into More. One steady rule, so Booth keeps the bar whatever the name. iOS 27 pins Booth
+    /// itself (`holdsTheBar`), so there Edit stays in the bar where it fits.
     private var editInTitleMenu: Bool {
-        app.isCompact && !isEditing && dynamicTypeSize > .large
+        guard app.isCompact, !isEditing else { return false }
+        if dynamicTypeSize > .large { return true }
+        if #available(iOS 27, *) { return false }
+        return true
     }
     #endif
 
