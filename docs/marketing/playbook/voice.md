@@ -84,7 +84,7 @@ The face-on-camera episodes (Dec 5 or 6) lead once they're up.
 
 ## When and how we post
 
-- **About four real posts a week** across the accounts, down from daily. The bar for each: would Nick send it to a DJ friend?
+- **About four real posts a week** across the accounts, down from daily; 5 to 7 clips of Nick a week over winter break (his yes, Dec 5). The bar for each: would Nick send it to a DJ friend?
 - **Timing:** a post goes up soon after his yes, at whatever minute that is. When a time has to be set ahead, it's an uneven one (never :00 or :30).
 - **Platforms:** the same piece doesn't land on X, Instagram and TikTok in the same hour with the same words. Each gets its own trim of the line, spread over a day or two.
 - **Replies:** Nick answers comments himself, as himself, about five minutes a day. Agents flag the comments that need him. They don't reply, like or follow for him (hard limit 1 in operations.md).
