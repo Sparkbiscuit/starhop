@@ -650,8 +650,9 @@ struct PasteNotesSheet: View {
 extension View {
     /// Presents Paste Notes as a sheet: a form sheet on iPhone and iPad, a 520×640 sheet on the Mac.
     /// `PasteNotesSheet.onDone` closes it.
-    func pasteNotesSheet(isPresented: Binding<Bool>) -> some View {
-        sheet(isPresented: isPresented) {
+    /// `onDismiss` runs once the sheet has gone, as an import's Open Set needs (`AppModel.importSheetDidDismiss`).
+    func pasteNotesSheet(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) {
             PasteNotesSheet { isPresented.wrappedValue = false }
                 .preferredColorScheme(.dark)
                 .presentsPlans()

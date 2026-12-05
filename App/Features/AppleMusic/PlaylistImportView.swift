@@ -433,8 +433,11 @@ struct PlaylistImportView: View {
                         Text(.appleMusicImportDoneSets(names.count))
                     }
                 }
-                .lineLimit(1)
+                // One line, cut in the middle, below accessibility sizes (N8); at them it wraps whole, as a file's
+                // summary lines do, so the set's name (what Open Set opens) is never the part that's lost.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .truncationMode(.middle)
+                .multilineTextAlignment(.center)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -539,8 +542,9 @@ struct PlaylistImportView: View {
 extension View {
     /// Presents the Apple Music playlist import as a sheet: a form sheet on iPhone and iPad, a 520×640 sheet
     /// on the Mac. `PlaylistImportView.onDone` closes it.
-    func playlistImportSheet(isPresented: Binding<Bool>) -> some View {
-        sheet(isPresented: isPresented) {
+    /// `onDismiss` runs once the sheet has gone, as an import's Open Set needs (`AppModel.importSheetDidDismiss`).
+    func playlistImportSheet(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) {
             PlaylistImportView { isPresented.wrappedValue = false }
                 .preferredColorScheme(.dark)
                 #if os(iOS)
