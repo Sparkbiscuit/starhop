@@ -140,9 +140,9 @@ final class SidebarTests: StarhopUITestCase {
         if setEditIsInTheBar {
             XCTAssertTrue(byID(app, "set.edit").exists, "Edit in the bar")
         } else {
-            // An iPhone on iOS 26: Edit is in the title's menu, so Booth keeps the bar (the AD's call, 2026-12-05;
+            // An iPhone, iOS 26 and 27 alike: Edit is in the title's menu, so Booth keeps the bar (the AD's call, 2026-12-05;
             // FunnelTests' testLongNamedSetKeepsBoothInTheBar opens the menu).
-            XCTAssertFalse(bar.buttons["set.edit"].exists, "Edit isn't in the bar on iOS 26")
+            XCTAssertFalse(bar.buttons["set.edit"].exists, "Edit isn't in an iPhone's bar")
         }
 
         XCTAssertFalse(byID(app, "set.add").exists, "no Add Songs in the bar")

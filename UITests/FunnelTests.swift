@@ -58,12 +58,11 @@ final class FunnelTests: StarhopUITestCase {
         attachShot("funnel-several-sets-list")
     }
 
-    /// The phone's set page keeps Booth in the bar whatever the set's name (the AD's call, 2026-12-05): on iOS 26 Edit
-    /// lives in the title's menu at every size, since a long name ("Screenshots, Dec 5") had folded Booth and Edit into
-    /// the bar's More. Each name here is one the funnel makes, down to the longest Read Screenshots can ("Screenshots,
-    /// Dec 25 2"). On iOS 27 (`run.sh phone27`) the page is unchanged (`holdsTheBar` was to pin Booth there), so it's
-    /// shot, not checked: on 27.2 a long name still folds Booth into More (2026-12-05, reported to the AD).
-    /// Shots: `<device>-bar-*`.
+    /// The phone's set page keeps Booth in the bar whatever the set's name (the AD's calls, 2026-12-05): on every
+    /// iPhone, iOS 26 and 27 alike, Edit lives in the title's menu at every size, since a long name ("Screenshots,
+    /// Dec 5") had folded Booth and Edit into the bar's More on 26.5, and folded Booth on 27.2 despite `holdsTheBar`.
+    /// Each name here is one the funnel makes, down to the longest Read Screenshots can ("Screenshots, Dec 25 2").
+    /// Run on starhop-phone (26.5) and starhop-shots (`run.sh phone27`, 27.2). Shots: `<device>-bar-*`.
     @MainActor
     func testLongNamedSetKeepsBoothInTheBar() throws {
         try XCTSkipIf(isPad, "the iPad's bar has room for Booth and Edit")
@@ -78,11 +77,9 @@ final class FunnelTests: StarhopUITestCase {
             let booth = bar.buttons["set.booth"]
             let buttons = bar.buttons.allElementsBoundByIndex.map { "\($0.identifier) '\($0.label)'" }
             print("BAR \"\(name)\": \(buttons)")
-            if !setEditIsInTheBar {
-                XCTAssertTrue(booth.exists && booth.isHittable, "Booth in the bar under \"\(name)\": \(buttons)")
-                XCTAssertEqual(booth.label, "Booth", "Booth keeps its word under \"\(name)\"")
-                XCTAssertFalse(bar.buttons["set.edit"].exists, "Edit isn't in the bar on iOS 26 (\(name))")
-            }
+            XCTAssertTrue(booth.exists && booth.isHittable, "Booth in the bar under \"\(name)\": \(buttons)")
+            XCTAssertEqual(booth.label, "Booth", "Booth keeps its word under \"\(name)\"")
+            XCTAssertFalse(bar.buttons["set.edit"].exists, "Edit isn't in the bar (\(name))")
             let slug = name.lowercased().replacingOccurrences(of: ",", with: "").replacingOccurrences(of: " ", with: "-")
             attachShot("bar-\(slug)", settle: 0.5)
             if index == 0 {
@@ -91,16 +88,12 @@ final class FunnelTests: StarhopUITestCase {
                 XCTAssertTrue(title.exists, "the title's menu under \"\(name)\"")
                 title.tap()
                 let edit = app.buttons.matching(NSPredicate(format: "identifier == 'set.edit.menu' OR label == 'Edit'")).firstMatch
-                if !setEditIsInTheBar {
-                    XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit in the title's menu (\(name))")
-                    XCTAssertEqual(edit.label, "Edit", "Edit keeps its name in the menu, for Voice Control")
-                }
+                XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit in the title's menu (\(name))")
+                XCTAssertEqual(edit.label, "Edit", "Edit keeps its name in the menu, for Voice Control")
                 attachShot("bar-\(slug)-title-menu", settle: 0.6)
-                if !setEditIsInTheBar {
-                    edit.tap()
-                    let done = app.navigationBars.buttons["set.edit"]
-                    XCTAssertTrue(done.waitForExistence(timeout: 5) && done.label == "Done", "Done in the bar after Edit (\(name))")
-                }
+                edit.tap()
+                let done = app.navigationBars.buttons["set.edit"]
+                XCTAssertTrue(done.waitForExistence(timeout: 5) && done.label == "Done", "Done in the bar after Edit (\(name))")
             }
             app.terminate()
         }
@@ -442,16 +435,14 @@ final class FunnelTests: StarhopUITestCase {
 extension StarhopUITestCase {
     /// A set's page came up whole: its title is the menu (Rename, Duplicate, Share, Delete), and Booth is in the bar.
     /// Pushed while an import's sheet was still leaving, the iPad's page had neither (the gate of 2026-12-05). On an
-    /// iPhone on iOS 26 Edit is in the title's menu, so Booth keeps the bar whatever the name (the AD's call that day).
+    /// iPhone, iOS 26 and 27 alike, Edit is in the title's menu, so Booth keeps the bar whatever the name (the AD's calls
+    /// that day).
     @MainActor
     func assertSetPageBar(_ app: XCUIApplication, named name: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[name]
         let titleMenu = bar.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         let buttons = bar.buttons.allElementsBoundByIndex.map { "\($0.identifier) '\($0.label)'" }
         XCTAssertTrue(titleMenu.exists, "\(name)'s title is its menu: \(buttons)", file: file, line: line)
-        // Not asked of an iPhone on iOS 27, where the page is unchanged and a long name can still fold Booth into More.
-        if isPad || !setEditIsInTheBar {
-            XCTAssertTrue(bar.buttons["set.booth"].exists, "\(name)'s bar has Booth: \(buttons)", file: file, line: line)
-        }
+        XCTAssertTrue(bar.buttons["set.booth"].exists, "\(name)'s bar has Booth: \(buttons)", file: file, line: line)
     }
 }
