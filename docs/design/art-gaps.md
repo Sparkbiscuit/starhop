@@ -125,6 +125,41 @@ The re-shoot is in the same place, with last round's frames in build/gate/prev-0
 
 Ready to merge for 1.1.1.
 
+## For 1.1.1: imports end on Open Set, and Paste Notes and Read Screenshots make sets
+
+### The gate, 2026-12-05 (the builder's 164c344c): three fixes and a re-shoot, then it passes
+
+There are 66 frames, in build/gate/1.1.1-funnel/ in worktree agent-a249270a476893579: phone and iPad, Large and AX3.
+
+**What passes:**
+- Every import's done page ends on Open Set, the gold button, trailing. Done leads at its own width in ink1.
+- At accessibility sizes, Open Set goes above Done at full width.
+- The plans come 1.2 s after the first songs are in, on the set page Open Set opened. So they follow the payoff, and they no longer cover the empty map after Not Now.
+- The review page's Make a set from these songs: the switch works, and turning it on with Free's one set used brings up "Make your second set."
+- A set with no saved links looks right in the Sets list and on its page (the store-art check, 2026-12-03).
+- The builder's three departures are accepted:
+  1. Open Set takes the gold button's place instead of adding a third button.
+  2. Done and Open Set are one Layout (DoneAndGoldLayout). The ViewThatFits version is out, since it failed the audit and broke "Open Set" onto two lines.
+  3. Done is ink1 beside the gold. Two gold words read as two primaries.
+- The new strings are approved: "Open Set", "Make a set from these songs", "Notes, %@" and "Screenshots, %@".
+
+**The calls:**
+1. **An import that made several sets: Open Set opens the first set's page,** as proposed. That way the button keeps one label and one meaning, and Back is one tap from the rest. One condition: the import's sets sit at the top of the Sets list and the iPad sidebar *in the order the import made them*. Today they're reversed (Close Out, Peak Time, Warm Up), so Back from Warm Up lands on a list where Warm Up is third (`several-sets-list`). Give the first set the newest stamp, or sort an import's sets by their own order.
+2. **A set made from notes or screenshots is "Notes, Dec 3" or "Screenshots, Dec 3",** made unique as shared sets are ("Notes, Dec 3 2"), as proposed. It names where the set came from and when, in the app's own word for the feature (N4). A first song's title would read as a song in Sets, Booth and share cards.
+3. **Read Screenshots' unfound rows stay ideas and stay out of the set,** as today. A set holds songs you have, and an idea in Booth would be a stop with nothing to play. But the set mustn't quietly differ from the screenshot: when any rows stay ideas, the done page says how many, in its own line ("2 stayed ideas"). If the page already counts ideas, that's enough.
+
+**Fixes before it passes:**
+1. **On iPad, the set page's toolbar is missing after Open Set** from a file import, Paste Notes and onboarding: no Booth, no Edit, no pencil or inspector, and no menu on the title (`ipad-funnel-file-set`, `ipad-funnel-paste-set`, `ipad-onboarding-set-page`, and its AX3 frame). From Apple Music, several sets, a backup and Read Screenshots it's there. Re-shoot those three after a longer settle. If it's still missing, the page was pushed while the sheet was going, and it has to come up whole. Booth and Edit are how the set is used.
+2. **On the sideways iPad at AX3, the backup's done card cuts Done at its bottom edge** (`ipad-funnel-backup-done-ax3`). Open Set above Done pushed Done past the card. Both buttons must show whole, pinned as the other done pages pin them or with the card scrolling to them. On the phone at AX3 it's fine.
+3. **At AX3, the Apple Music done page's "Made a set: …" line truncates in the middle** ("Made a set…Night Drive", `phone-funnel-applemusic-done-ax3`), so the set's name is the part that's lost. That name is what Open Set opens. At accessibility sizes, let the line wrap as the file import's lines do ("5 songs already in your library."). Below them it stays one line (N8).
+
+**To confirm, not fix:**
+- `screenshots-done` leads with "4 new songs" at Large and "Saved 3 transitions" at AX3 on both devices. I read those as two runs, with Link Them in Order off and then on. If they were the same input, it's a bug.
+- On the phone, the Apple Music set's page shows ⋯ where the other set pages show Edit (`phone-funnel-applemusic-set`). Confirm that's the playlist set's own toolbar.
+- The plans frames show Monthly at $4.99. That's the StoreKit test configuration, and the price moves to $7.99 today, so the configuration should follow before the next shots.
+
+**Re-shoot after the fixes:** the four iPad set pages above, the backup done card at AX3 on the sideways iPad, the Apple Music done page at AX3 on both devices, and `several-sets-list` on both.
+
 ## Closed or dropped (2026-12-02, for the lead's 1.1 polish lane)
 
 - **2, the Mac sidebar under the night: passes.** Built at 2681525a (the sidebar on `nightNavy`); the Mac audit shows one night across the window (shots/audit-map/mac-sky-links, 2026-11-28). The iPad keeps `surface1` under its glass, as desk 2026-11-17-whole-app item 10 settled.
