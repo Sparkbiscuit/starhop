@@ -21,7 +21,7 @@ Agents research, draft, cut, caption, schedule, post and measure. Nick films abo
 |---|---|
 | The first episode of any new series or format | Explicitly, once. After that, each episode goes out only after his explicit yes on its exact text, in the batch |
 | Each post's line (Dec 3) | A yes, no or rewrite on each proposed line, one at a time or in a batch (voice.md). Silence isn't a yes |
-| Every email or DM sent | Its exact text in the Sunday batch; agents send it after his yes |
+| Every email or DM sent | Its exact text in the nightly message (or a batch he asks for); agents send it after his yes |
 | Every review reply | His explicit yes on its exact text, in the batch, or the same day if urgent. Comments on posts he answers himself (Dec 3) |
 | Moderator notes, launch posts in communities | Explicitly, per community |
 | New accounts, free tools included | Explicitly; he creates them himself |
@@ -72,13 +72,13 @@ The archived docs (docs/marketing/archive/) still carry the old rules; this page
 | Monday | Agents | The five numbers to Nick (template below). Read the week's forum threads and comments; pick 3 threads worth his answer and write him notes (facts and gist, not a finished post). Pick the week's songs and requests for episodes. |
 | Once a week | Nick | Films about an hour in one sitting on his FLX4, face and voice: four episodes' worth. At parties, a friend films. Drops files in ~/Desktop/Starhop Footage/Session [n] (session 1's kit: https://claude.ai/artifact/W5sgkHJUKTkT7VkNnQSLDy; agents write each session's kit as a Claude Doc). |
 | Wed to Fri | Agents, art director | Cut about 4 posts, a proposed line for each (voice.md), search words, campaign link. The AD gates each at phone size. |
-| Saturday | Agents | Assemble the Sunday email: every post, reply, comment and message for the week, numbered, with exact text. |
-| Sunday | Nick | Replies yes or no on each item (about 15 minutes). Agents post only the items he said yes to, from his Chrome on schedule. |
+| Every evening | Agents | One message to Nick with the next day's items: each post's exact text per platform, any email or reply, numbered. |
+| Every evening | Nick | Replies yes or no on each item (about 5 minutes). Agents post only the items he said yes to, from his Chrome, at uneven times. |
 | Daily | Agents | Check comments, reviews and ranks. Flag the comments Nick should answer (he replies himself, Dec 3); draft review replies. Only something urgent (a bad review, a viral comment, a moderator reply) reaches Nick, by email. |
 
-Proposed Dec 3, waiting on Nick's yes: one message a night with each next-day item's exact text per platform, replacing the Sunday email.
+Nick's yes, Dec 5 ("I agree with your recommendation on all starhop decisions, whatever they may be"): the nightly message replaces the Sunday email; at most one agent-made post a week; X only carries his Sunday check-ins; 5 to 7 clips of him a week over winter break.
 
-During finals (Dec 14 to 18) Nick's week is the Sunday email only; agents keep queued episodes posting. Winter break (Dec 19 to Jan 10) is his main filming window.
+During finals (Dec 14 to 18) Nick approves the finals clips in one batch on Dec 13 and nothing else; agents post them. Winter break (Dec 19 to Jan 10) is his main filming window.
 
 ## The Monday note (five lines, nothing else)
 
@@ -154,7 +154,7 @@ Every item that goes out gets one line in `docs/marketing/log.md` (create it on 
 - **App Store Connect** through the lead (analytics, codes, store changes).
 - **The App Store's web search** for ranks (no account).
 - **Arctic Shift** (arctic-shift.photon-reddit.com) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading, and PullPush's archive stops at Oct 13, 2026.
-- **Gmail connector** (the mirror Gmail): the Sunday email and urgent notes to Nick; approved outreach.
+- **Gmail connector** (the mirror Gmail): urgent notes to Nick; approved outreach.
 - **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Since Dec 2 all four are signed in as @starhopapp in Nick's Chrome. Instagram's bio link and pinning, and TikTok's pinning, exist only in the phone apps, so those go to Nick. **Reddit is off limits to agents' browsers:** Claude in Chrome and the built-in browser both refuse reddit.com, so agents draft and Nick pastes.
 - **Nick OS** is optional; its writes failed on Dec 1.
 - **Grok** (Nick's) for an optional daily X digest; agents write the prompt, Nick sets it up.
