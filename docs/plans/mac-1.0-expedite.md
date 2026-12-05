@@ -1,5 +1,7 @@
 # Mac 1.0: the expedite request (draft)
 
+**Closed, Dec 5 evening: Mac 1.0 is on the App Store (READY_FOR_SALE). Neither draft below is needed.**
+
 **When:** Sunday, Dec 6, and only if Mac 1.0 is still In Review that day and Nick says yes in his own chat. If App Review has answered the status inquiry (case 103032584944) by then, follow that answer instead.
 
 **Where:** developer.apple.com, Contact Us, App Review, Expedited App Review Request. Signed in as Nick, in Chrome. Apple allows only a few expedite requests a year, so this uses one.

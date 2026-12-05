@@ -198,3 +198,8 @@ Nick, in this chat: "Yes to all 3, provided 1.1.1 is a meaningful and marketable
 - **The site** is live: the hero "Know what to play next.", the free mix checker at /starhop/mix/, ct=web on the three badges, ig/tt/yt/x and creator to the Beginners page, 9to5 and midd for press, "Made by", and /starhop/mix/ and /starhop/press/ in the sitemap. Every page answers 200, and every short link sends its token.
 - **Mac 1.0:** a follow-up went to App Review through Contact Us. It quotes case 103032584944 and Apple's Dec 4 word that the status would change within 24 hours. It also names launch week and offers a demo video or detail. The new case ID is 103034594005. If there's no answer by Monday, Nick chooses between waiting and pulling.
 - **1.1.1** is submitted once the AD passes the funnel branch, with the AD's store art (song page, sky, route). No keyword change and no App Preview.
+
+## 2026-12-05, evening: Mac 1.0 is on the App Store
+
+- **Mac 1.0 (build 1171) is READY_FOR_SALE,** released on approval, a week after it was submitted (Nov 29). Nick saw it first. Cases 103032584944 and 103034594005 need nothing more, and the expedite request isn't needed.
+- **The Mac is a version behind iPhone and iPad** (1.0 against 1.1, with 1.1.1 coming). Bringing it level is a new Mac submission, on Nick's yes.
