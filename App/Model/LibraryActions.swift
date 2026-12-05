@@ -191,6 +191,33 @@ final class LibraryActions {
         }
     }
 
+    /// Sets an import makes, each named and holding its songs, as one undo step ("Undo New Set"). The first is the
+    /// newest by a millisecond for each after it, so they lead the Sets list and the sidebar (newest change first)
+    /// in the import's own order, the first on top: an import's Open Set opens the first, and Back from it lands
+    /// on the rest in order (1.1.1). A set with no live songs isn't made.
+    /// - Returns: the sets made, in the order asked.
+    @discardableResult
+    func newSets(_ planned: [(name: String, songIDs: [String])], at date: Date = Date()) -> [Setlist] {
+        let now = EpochMilliseconds.milliseconds(date)
+        var made: [Setlist] = []
+        undoManager?.beginUndoGrouping()
+        defer {
+            undoManager?.endUndoGrouping()
+            undoManager?.setActionName(String(localized: .commandNewSet))
+        }
+        for (index, set) in planned.enumerated() where !set.songIDs.isEmpty {
+            let name = set.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let stamp = EpochMilliseconds.date(now - Int64(index))
+            let setlist = attempt("make an import's set") { editor in
+                try editor.createSetlist(name: name.isEmpty ? String(localized: .setDefaultName) : name, kind: .set, songIDs: set.songIDs, at: stamp)
+            }
+            guard let setlist else { continue }
+            register(.deleteSetlist(id: setlist.id), named: .commandNewSet)
+            made.append(setlist)
+        }
+        return made
+    }
+
     /// Duplicate: a copy named "Friday Late Copy", with the same songs and details.
     /// - Returns: the copy, or nil if the set isn't there or it couldn't be saved.
     @discardableResult

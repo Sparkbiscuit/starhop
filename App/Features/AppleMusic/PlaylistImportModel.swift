@@ -194,24 +194,20 @@ final class PlaylistImportModel {
             return
         }
 
-        var setNames: [String] = []
-        var setIDs: [String] = []
+        var made: [Setlist] = []
         if makesSet {
-            for group in groups {
+            let planned = groups.map { group -> (name: String, songIDs: [String]) in
                 var seen: Set<String> = []
                 let ids = group.rows.filter(isTicked).compactMap { row -> String? in
                     guard let incomingID = incomingIDs[row.key], let id = report.songIDs[incomingID], seen.insert(id).inserted else { return nil }
                     return id
                 }
-                guard !ids.isEmpty, let setlist = actions.newSet(kind: .set, songIDs: ids) else { continue }
-                let name = group.playlist.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !name.isEmpty { actions.renameSet(setlist.id, to: name) }
-                setNames.append(name.isEmpty ? setlist.name : name)
-                setIDs.append(setlist.id)
+                return (group.playlist.name, ids)
             }
-            // The new sets and their names are one step, named for what the user did.
-            actions.undoManager?.setActionName(String(localized: .commandNewSet))
+            // One step, "Undo New Set", with the first playlist's set on top of the Sets list (`newSets`).
+            made = actions.newSets(planned)
         }
+        let setNames = made.map(\.name), setIDs = made.map(\.id)
         outcome = Outcome(added: report.summary.songs.added, setNames: setNames, setIDs: setIDs)
         isAdding = false
     }
@@ -221,14 +217,8 @@ final class PlaylistImportModel {
     /// each made of the next eight of the library's songs, as `add` makes them (one undo step, "Undo New Set").
     func debugFinish(setNames: [String], library: LibraryModel, actions: LibraryActions) {
         let songs = library.songs.map(\.id)
-        var setIDs: [String] = []
-        for (index, name) in setNames.enumerated() {
-            let ids = Array(songs.dropFirst(index * 8).prefix(8))
-            guard !ids.isEmpty, let setlist = actions.newSet(kind: .set, songIDs: ids) else { continue }
-            actions.renameSet(setlist.id, to: name)
-            setIDs.append(setlist.id)
-        }
-        actions.undoManager?.setActionName(String(localized: .commandNewSet))
+        let made = actions.newSets(setNames.enumerated().map { index, name in (name, Array(songs.dropFirst(index * 8).prefix(8))) })
+        let setIDs = made.map(\.id)
         outcome = Outcome(added: min(songs.count, setNames.count * 8), setNames: setNames, setIDs: setIDs)
     }
     #endif

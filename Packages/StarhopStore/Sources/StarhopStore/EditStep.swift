@@ -442,11 +442,15 @@ extension LibraryEditor {
                 }
             }
             var made: [Setlist] = []
-            for planned in sets {
+            for (index, planned) in sets.enumerated() {
                 var seen: Set<String> = []
                 let ids = planned.songIDs.map { addition.songIDs[$0] ?? $0 }.filter { seen.insert($0).inserted }
                 let live = try Self.liveSongIDs(db, among: ids)
-                let setlist = Setlist(kind: .set, name: planned.name, createdAt: date).inserting(songIDs: ids.filter(live.contains))
+                // A millisecond older for each set after the first: the Sets list is newest first, so the import's
+                // sets sit at its top in the file's own order, the first on top (1.1.1; one stamp for all left the
+                // order to their random IDs).
+                let stamp = EpochMilliseconds.date(EpochMilliseconds.milliseconds(date) - Int64(index))
+                let setlist = Setlist(kind: .set, name: planned.name, createdAt: stamp).inserting(songIDs: ids.filter(live.contains))
                 try SetlistRecord(setlist).insert(db)
                 made.append(setlist)
             }
