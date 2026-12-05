@@ -1,5 +1,5 @@
 {
-  "_": "The store screenshots' composition (docs/marketing/store/visual-system.md). Every size is a fraction of the canvas, and the type and the hop line scale with the canvas width (the spec's pixel sizes are on a 1320-wide canvas). Captions are docs/marketing/app-store/screenshots.md's, as written; one that ends in ' (Pro)' is drawn without those words and with the Pro tag. 'line' is the hop line's height, as a fraction of the canvas height, at each frame's edge: frame N's exit is frame N+1's entry, so there is one more height than frames. 'dip' is the height of the line's arch under the caption; 'starX' is where along the frame the star sits on it (0 to 1). 'break' is a manual line break (an \\n in the caption works too).",
+  "_": "The store screenshots' composition (docs/marketing/store/visual-system.md). Every size is a fraction of the canvas, and the type and the hop line scale with the canvas width (the spec's pixel sizes are on a 1320-wide canvas). Captions are docs/marketing/app-store/screenshots.md's, as written; one that ends in ' (Pro)' is drawn without those words and with the Pro tag. 'line' is the hop line's height, as a fraction of the canvas height, at each frame's edge: frame N's exit is frame N+1's entry, so there is one more height than frames. 'dip' is the height of the line's arch under the caption; 'starX' is where along the frame the star sits on it (0 to 1). 'break' is a manual line break (an \\n in the caption works too). 'file' names the composed file when it isn't the raw's name: the iPhone set's order is the files' (asc.py uploads in filename order), while the raws keep the names other tools read (1.1.1: the song page first, then the sky, then the route).",
   "ink1": "#E8ECF4",
   "nightNavy": "#060911",
   "starGold": "#F7B83D",
@@ -16,9 +16,9 @@
       "dip": 0.04,
       "line": [0.60, 0.52, 0.68, 0.50, 0.64, 0.46, 0.70, 0.54, 0.66, 0.48, 0.62],
       "shots": [
-        { "name": "01-sky", "caption": "Your transitions, mapped", "starX": 0.30 },
-        { "name": "02-route", "caption": "Find the way to any request (Pro)", "starX": 0.62 },
-        { "name": "03-song", "caption": "Every song gets its BPM and key", "starX": 0.40 },
+        { "name": "song-next", "file": "01-song", "caption": "Know what\nto play next", "starX": 0.30 },
+        { "name": "01-sky", "file": "02-sky", "caption": "Your transitions, mapped", "starX": 0.62 },
+        { "name": "02-route", "file": "03-route", "caption": "Find the way to any request (Pro)", "starX": 0.40 },
         { "name": "04-booth", "caption": "Know your next mix, mid-set (Pro)", "starX": 0.66 },
         { "name": "05-onesong", "caption": "See where every song leads", "starX": 0.36 },
         { "name": "06-set", "caption": "Plan the set, check every mix", "starX": 0.60 },
@@ -39,9 +39,9 @@
       "dip": 0.04,
       "line": [0.60, 0.52, 0.68, 0.50, 0.64, 0.46, 0.70, 0.54, 0.66, 0.48, 0.62],
       "shots": [
-        { "name": "01-sky", "caption": "Your transitions, mapped", "starX": 0.30 },
-        { "name": "02-route", "caption": "Find the way to any request (Pro)", "starX": 0.62 },
-        { "name": "03-song", "caption": "Every song gets its BPM and key", "starX": 0.40 },
+        { "name": "song-next", "file": "01-song", "caption": "Know what\nto play next", "starX": 0.30 },
+        { "name": "01-sky", "file": "02-sky", "caption": "Your transitions, mapped", "starX": 0.62 },
+        { "name": "02-route", "file": "03-route", "caption": "Find the way to any request (Pro)", "starX": 0.40 },
         { "name": "04-booth", "caption": "Know your next mix, mid-set (Pro)", "starX": 0.66 },
         { "name": "05-onesong", "caption": "See where every song leads", "starX": 0.36 },
         { "name": "06-set", "caption": "Plan the set, check every mix", "starX": 0.60 },

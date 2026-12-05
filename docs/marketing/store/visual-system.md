@@ -24,8 +24,9 @@ Every screen shows the demo library, never Nick's: `Tools/storeshots/demo/Starho
 | iPhone Duo | **2007 × 2853** portrait (the open inner screen; ASC also takes 2853 × 2007, and 1398 × 2034 or 2034 × 1398 for the outer screen) | iPhone Duo |
 | iPad 13" | 2064 × 2752 | iPad 13" display |
 | Mac | 2880 × 1800, landscape (the Mac's own listing; it has no Header assets) | Mac |
-| Header | 5244 × 2950, and 3840 × 1646 | the iOS product page's header |
-| Search Results | 5244 × 2950 (the Header's 5244 file serves both) and 1920 × 1280 | search results; without it ASC uses the screenshots |
+| Header | 3840 × 1646 (21:9) | the iOS product page's header |
+| Search Results | 3:2, 1920 × 1280 to 3840 × 2560, with what matters inside the safe area, at most 2168 × 1030 at (836, 765) | search results; without it ASC uses the screenshots |
+| Universal | 5244 × 2950 (16:9), PNG only, safe area 1402 × 962 at (1921, 660) | where Apple uses one asset for both |
 | App Preview, iPhone | 886 × 1920 | 6.9" App Preview |
 | App Preview, iPad | 1200 × 1600 | 13" App Preview |
 | App Preview, Mac | 1920 × 1080 | Mac App Preview |
@@ -64,13 +65,13 @@ Every file PNG, sRGB, no alpha (ASC rejects transparency), under 8MB. ASC takes 
 
 ## The iPhone set (ten)
 
-The first three carry the listing: search shows them, so each must make sense alone at thumbnail size. Captions are the slot names; screenshots.md has the real words.
+The first three carry the listing: search shows them, so each must make sense alone at thumbnail size. Since 1.1.1 (Nick's yes, 2026-12-05) they're the Song page, the sky and the route: what to play next first, then the picture nobody else has, then the reason to pay. Captions are the slot names; screenshots.md has the real words.
 
 | # | Screen and state | Launch arguments, on top of `-StarhopDemoStore YES` | Caption slot |
 |---|---|---|---|
-| 1 | Star Map, Links, nothing selected, the whole sky in view | `-StarhopMapMode links` | Your transitions, mapped. |
-| 2 | Star Map, Links, a route from Tidewater to Velvet Static lit (in key colours, as the app lights it; the hop line stays the listing's only gold), the nameplate on Velvet Static | `-StarhopMapMode links -StarhopNetworkRoute "Tidewater\|Glasshouse\|Low Orbit\|Last Tram Home\|Velvet Static"` | Find the way to any request. |
-| 3 | Song page, Glasshouse: artwork, BPM, key, energy, Mixes Into, Try Next | `-StarhopSong "Glasshouse"` (or the pipeline's way to push it) | Every song gets its BPM and key. |
+| 1 | Song page, Golden Mile, scrolled to its sections: key, BPM, energy, two saved Mixes Into, Try Next's first row (1.1.1; raw `song-next`, composed as `01-song`) | `-StarhopSong "Golden Mile" -StarhopSongScroll sections` | Know what to play next. |
+| 2 | Star Map, Links, nothing selected, the whole sky in view (raw `01-sky`, composed as `02-sky`) | `-StarhopMapMode links` | Your transitions, mapped. |
+| 3 | Star Map, Links, a route from Tidewater to Velvet Static lit (in key colours, as the app lights it; the hop line stays the listing's only gold) (raw `02-route`, composed as `03-route`) | `-StarhopMapMode links -StarhopNetworkRoute "Tidewater\|Glasshouse\|Low Orbit\|Last Tram Home\|Velvet Static"` | Find the way to any request. |
 | 4 | Booth mid-night: Now is Low Orbit, three proven options with notes and cues | `-StarhopBooth … -StarhopBoothDemo YES` | Booth slot |
 | 5 | One Song on Glasshouse, four steps each way | `-StarhopMapMode onesong` focused on Glasshouse | One Song slot |
 | 6 | The set "Friday at Kiln" with its flow chart | the set's page | Sets slot |
@@ -121,6 +122,9 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 - **How:** a debug flag `-StarhopSkyBanner <png> <W>x<H> links|keys` that renders `StarMapCanvas` offscreen at that size with `ImageRenderer` (the Mac build is easiest) and quits. If the canvas won't render offscreen, the fallback is the Mac app at its largest window with the chrome hidden by flags, scaled up by no more than 1.5×; tell me which you used.
 - **Composition:** the chart fills the middle 70% of the width; the gold route crosses the middle third. No text in the asset: the store sets the app's name and icon over it, so keep the bottom 30% and the left 25% quiet (the stars may continue there, but no route, no nameplate). Labels draw in full at banner sizes (no "Velvet Sta…"), and the nameplate sits beside Velvet Static, clear of every label.
 - **Sizes:** 5244 × 2950, 3840 × 1646 and 1920 × 1280, each composed for its own shape, not cropped from another.
+- **1.1.1 (Nick's yes, 2026-12-05):**
+  - The Header is the Keys wheel with "Friday at Kiln" lit round it, no text (banner `header-keys-set`).
+  - The Search Results art is no longer a banner. It's the caption "Will these two mix? Here's why" beside Slowmo Summer's key and BPM and Try Next's first three rows, in the safe area (`Tools/storeshots/search-art.swift`, run by run.sh from the 6.9" shot `song-trynext`).
 
 ## The App Preview (iPhone first; iPad and Mac if time)
 
