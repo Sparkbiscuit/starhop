@@ -579,6 +579,7 @@ private struct ImportSheetSizing: ViewModifier {
     var scrolls = false
     /// Pinned under the scroll on iPad (`ImportSheet.pinsButtons`): the done state's buttons.
     var footer: AnyView? = nil
+    @Environment(\.displayScale) private var displayScale
     #if os(iOS)
     @State private var height: CGFloat = 340
     #endif
@@ -616,7 +617,12 @@ private struct ImportSheetSizing: ViewModifier {
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let footer {
-                    footer.background(Color.surface1)
+                    // A bar under the scroll, as the other done pages' buttons sit: the card's fill, a hairline on top.
+                    footer
+                        .background(Color.surface1)
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(Color.hairline).frame(height: 1 / displayScale)
+                        }
                 }
             }
             .presentationSizing(.form)
