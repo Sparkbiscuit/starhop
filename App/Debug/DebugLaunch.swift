@@ -83,6 +83,8 @@ import SwiftUI
 ///   scrolls the review, once it's up, to its Transitions, where Link Them in Order is (read by `NotesReview`), and
 ///   `-StarhopLinkInOrder YES` opens the review with the switch on, so the chain it makes shows under it (read by
 ///   `PasteNotesSheet`).
+/// - `-StarhopMakeSet YES`: Paste Notes' and Read Screenshots' review opens with "Make a set from these songs" on,
+///   whatever its default (read by `PasteNotesModel` as a reading begins; for the store frames, 1.1.1).
 /// - `-StarhopOpenSettings YES` (Mac): Settings (⌘,) opens once the library is in, and the Mac's shot
 ///   (`-StarhopSnapshotRectFile`) is of its window.
 /// - `-StarhopOrientation landscape|portrait` (iOS): the window turns, for the store's landscape Booth.

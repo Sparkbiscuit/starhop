@@ -68,6 +68,10 @@ final class PasteNotesModel {
         importFailed = false
         // Screenshots begin unlinked (Link Them in Order is off), so their links are the notes' own, never the switch's.
         makesSet = parsed.links.isEmpty && library.setlists.isEmpty
+        #if DEBUG
+        // `-StarhopMakeSet YES` (the store frames): the review opens with the switch on, whatever the default.
+        if DebugFlags.bool("StarhopMakeSet") { makesSet = true }
+        #endif
         linked = Set(parsed.links.flatMap { [$0.from, $0.to] })
         generation += 1
         let generation = generation
