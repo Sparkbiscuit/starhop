@@ -23,9 +23,10 @@ phone|06-set|9|-StarhopSet "Friday at Kiln"
 phone|07-jot|10|-StarhopJot "Velvet Static > Dovetail" -StarhopJotRating 4 -StarhopJotNote "Swap the hats first, then the bass on the drop" -StarhopJotFocus notes
 phone|08-keys|9|-StarhopMapMode keys
 phone|09-paste|10|-StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll transitions -StarhopPasteNotesText "Everything After > Long Way Back 🔥🔥🔥|Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
-# Frame 10 is Read Screenshots (1.1, the lead's swap, 2026-12-02): it reads two pictures page_sources.py draws (made-up
+# Frame 10 is Read Screenshots (1.1, the lead's swap, 2026-12-02), with Make a set from these songs on since 1.1.1
+# (-StarhopMakeSet YES: a tracklist from a screenshot about to become a set, as What's New says): it reads two pictures page_sources.py draws (made-up
 # songs, never another app's look), which capture.sh makes first. Absolute paths: $ss_root is the checkout (lib.sh).
-phone|10-screens|24|-StarhopReadScreenshots "$ss_root/build/storeshots/sources/mixes.png|$ss_root/build/storeshots/sources/tracklist-1.png" -StarhopPasteNotesScroll transitions
+phone|10-screens|24|-StarhopReadScreenshots "$ss_root/build/storeshots/sources/mixes.png|$ss_root/build/storeshots/sources/tracklist-1.png" -StarhopMakeSet YES -StarhopPasteNotesScroll transitions
 # 1.1.1's frame 1 (config.json writes it as 01-song): Golden Mile's page scrolled to its sections, two saved Mixes Into
 # above Try Next's first row. The raws keep their names (01-sky, 02-route and 03-song feed other tools); config.json's
 # "file" numbers the composed set. song-trynext is Slowmo Summer the same way, for the Search Results art, which
