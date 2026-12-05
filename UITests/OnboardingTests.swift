@@ -85,7 +85,8 @@ final class OnboardingTests: StarhopUITestCase {
         attachShot("onboarding-first-songs-done" + suffix, settle: 0)
         let made = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Made a set: ")).firstMatch
         XCTAssertTrue(made.exists, "the summary names the set it made")
-        let setPage = app.navigationBars[String(made.label.dropFirst("Made a set: ".count))]
+        let setName = String(made.label.dropFirst("Made a set: ".count))
+        let setPage = app.navigationBars[setName]
 
         openSet.tap()
         waitFor(setPage, "the set's page after Open Set", settle: 0)
@@ -99,7 +100,7 @@ final class OnboardingTests: StarhopUITestCase {
         continueFree.tap()
         XCTAssertTrue(continueFree.waitForNonExistence(timeout: 5), "Continue Free closes the plans screen")
         waitFor(setPage, "the set's page after Continue Free", settle: 1.5)
-        XCTAssertTrue(byID(app, "set.booth").exists, "the set's page has its bar: Booth (the iPad's came up without it)")
+        assertSetPageBar(app, named: setName)
         // The payoff the plans followed, for the gate (under the plans it can't be shot: they come 1.2 s after it).
         attachShot("onboarding-set-page" + suffix, settle: 0.5)
         pause(2.5)

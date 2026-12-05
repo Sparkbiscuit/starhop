@@ -374,7 +374,7 @@ final class FunnelTests: StarhopUITestCase {
         }
         pause(2.5)
         XCTAssertGreaterThanOrEqual(setRows(app).count, min(songs, 4), "\(name) holds its songs", file: file, line: line)
-        XCTAssertTrue(byID(app, "set.booth").exists, "\(name)'s page has its bar: Booth (the iPad's came up without it)", file: file, line: line)
+        assertSetPageBar(app, named: name, file: file, line: line)
     }
 
     /// Back from a set's page to the Sets list.
@@ -388,5 +388,25 @@ final class FunnelTests: StarhopUITestCase {
             bar.buttons.element(boundBy: 0).tap()
         }
         pause(1)
+    }
+}
+
+extension StarhopUITestCase {
+    /// A set's page came up whole: its title is the menu (Rename, Duplicate, Share, Delete), and on iPad Booth is in
+    /// the bar. Pushed while an import's sheet was still leaving, the iPad's page had neither (the gate of
+    /// 2026-12-05). On an iPhone on iOS 26 a long name can fold Booth and Edit into the bar's ⋯, so there only the
+    /// title menu is asked for.
+    @MainActor
+    func assertSetPageBar(_ app: XCUIApplication, named name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.navigationBars[name]
+        let titleMenu = bar.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(
+            titleMenu.exists,
+            "\(name)'s title is its menu: \(bar.buttons.allElementsBoundByIndex.map { "\($0.identifier) '\($0.label)'" })",
+            file: file, line: line
+        )
+        if isPad {
+            XCTAssertTrue(byID(app, "set.booth").exists, "\(name)'s bar has Booth", file: file, line: line)
+        }
     }
 }
