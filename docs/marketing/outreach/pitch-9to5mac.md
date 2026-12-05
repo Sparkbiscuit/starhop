@@ -17,7 +17,7 @@ For Sat Dec 5, in the wave 1 batch (plan move 6). It goes out only after Nick re
 > Hi Michael,
 > Starhop lets a DJ save the transitions that worked and check whether two songs should mix, so they know what to play next.
 > I'm a Middlebury College student learning to DJ, and I built the app I wanted for keeping track of what works.
-> It's on iPhone and iPad. [MAC] You save a pair by typing "Song A > Song B" or letting Shazam name both songs. Every song gets a BPM and key, and Try Next suggests what should mix next, with a plain reason. Version 1.1 came out Dec 3 and adds "Will these mix?" cards you can share, and reading a tracklist from a screenshot.
+> It's on iPhone, iPad and Mac. You save a pair by typing "Song A > Song B" or letting Shazam name both songs. Every song gets a BPM and key, and Try Next suggests what should mix next, with a plain reason. Version 1.1 came out Dec 3 and adds "Will these mix?" cards you can share, and reading a tracklist from a screenshot.
 > It's free to start. Pro is $29.99 a year with two weeks free, $7.99 a month or $79.99 once, and students get two weeks free, then $14.99 for the first year with the code STUDENT. There's no account and no tracking.
 > [Optional, in your words: one sentence on why you built it. Spotlight posts usually quote the developer.]
 > App Store: christoforakis.com/starhop/9to5
@@ -26,16 +26,11 @@ For Sat Dec 5, in the wave 1 batch (plan move 6). It goes out only after Nick re
 > Best,
 > Nick Christoforakis
 
-**[MAC], Nick's pick while Mac 1.0 is in review** (the same words as the creator email):
-- (a) Nothing. iPhone and iPad only.
-- (b) "A Mac version is in App Review."
-- (c) Change the line to "It's on iPhone, iPad and Mac.", which is what the press kit says now. Only once Mac 1.0 is live on the Mac App Store: today the App Store page says "Designed for iPad. Not verified for macOS."
-
-(a) or (b) means the press kit's "iPhone, iPad and Mac" line changes to match in the Dec 5 deploy, before anything goes.
+**Mac: settled Dec 5.** Mac 1.0 is on the Mac App Store (its page says "Requires macOS 26.0 or later"), so the line says iPhone, iPad and Mac, as the press kit does.
 
 ## Before it goes
 
-- **The short link isn't live.** christoforakis.com/starhop/9to5 returned 404 on Dec 3. It needs a line in site/links.txt (`9to5  press-9to5mac`, following operations.md's `press-[outlet]` tokens) before the Dec 5 deploy. If the deploy slips, use the full link instead: https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=press-9to5mac&mt=8
+- **The short link is live.** christoforakis.com/starhop/9to5 goes to the App Store with the `press-9to5mac` token (checked Dec 5).
 - **Price:** monthly is $7.99 from Dec 5. If this goes out earlier, say $4.99.
 - **Sender:** Nick's pick, one answer for every wave 1 email and the 9to5Mac pitch. (1) The mirror Gmail: operations.md and push.md row 8 say agents send approved outreach from it, after his yes. (2) His own address: he sends each one himself.
 - **If he asks for a code:** one Creator year code from creator-year-50.csv, in its own reply, with "It renews at $29.99 after the year unless you turn it off."

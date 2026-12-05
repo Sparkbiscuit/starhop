@@ -8,7 +8,7 @@ The wave 1 template for plan move 5 (Dec 3; replaces the Nov 28 version). One em
 
 > Hi [first name],
 > I'm Nick, a college student learning to DJ. [One true line about their post, from creators.md.]
-> I built Starhop, an app for iPhone and iPad where you save the transitions that worked and check whether two songs should mix before you try them. [MAC]
+> I built Starhop, an app for iPhone, iPad and Mac where you save the transitions that worked and check whether two songs should mix before you try them.
 > Here's a free year of Pro for you: [YEAR CODE], or tap [YEAR REDEEM LINK]. It renews at $29.99 after the year unless you turn it off.
 > [CODE] gives your followers two weeks free, then $14.99 for their first year (in the app: the More menu in the Library, then Redeem Code, or [REDEEM LINK]).
 > Keys come from 30-second previews unless you import from your DJ software, so treat them as a good guess.
@@ -17,12 +17,7 @@ The wave 1 template for plan move 5 (Dec 3; replaces the Nov 28 version). One em
 > Best,
 > Nick
 
-**[MAC], Nick's pick while Mac 1.0 is in review.** Pick once; the 9to5Mac pitch uses the same words.
-- (a) Nothing. iPhone and iPad only.
-- (b) "A Mac version is in App Review."
-- (c) Change "iPhone and iPad" to "iPhone, iPad and Mac", which is what the press kit says now. Only once Mac 1.0 is live on the Mac App Store: today the App Store page says "Designed for iPad. Not verified for macOS."
-
-(a) or (b) means the press kit's "iPhone, iPad and Mac" line changes to match in the Dec 5 deploy, before anything goes.
+**Mac: settled Dec 5.** Mac 1.0 is on the Mac App Store (its page says "Requires macOS 26.0 or later"), so the line says iPhone, iPad and Mac, as the press kit does.
 
 ## The brackets
 

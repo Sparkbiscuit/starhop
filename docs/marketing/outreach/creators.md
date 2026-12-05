@@ -53,7 +53,7 @@ The plan calls all four no-controller beginners. Two of them (@kateosmanmusic, @
 
 ## Break batch, Dec 19 (not checked yet)
 
-DJ Blakey (@djblakeyuk), Off The Rack Jack (@offtherackjack), Chris M (@reallychrism), Club Ready DJ School and Ben Joselecta (@benjoselecta). Check each the same way before drafting. Nick Spinelli and Crossfader wait until Mac 1.0 is live and reads a djay library.
+DJ Blakey (@djblakeyuk), Off The Rack Jack (@offtherackjack), Chris M (@reallychrism), Club Ready DJ School and Ben Joselecta (@benjoselecta). Check each the same way before drafting. Nick Spinelli and Crossfader were waiting on Mac 1.0, which went on sale Dec 5 with Import from djay, so check them in this batch too.
 
 ## Status key
 
