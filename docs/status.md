@@ -2,6 +2,14 @@
 
 Newest at the top.
 
+## 2026-12-09, late: handoff to the 1.2 lead
+
+This file paused at Dec 2; `docs/decisions.md` has Dec 2 to 9 in full, and `HANDOFF.md` (rewritten today) is the current picture. In short:
+- **Live:** iOS and Mac 1.1.1 (build 1824) since Dec 6. Larger Text, VoiceOver and Voice Control are declared on iPhone and iPad.
+- **In App Review:** iOS and Mac 1.1.2 (build 1878), the store listing fix plus the rating-prompt fix.
+- **On the day it's live:** the Apple Ads test (`docs/marketing/apple-ads-1.1.2.md`, Nick's yes).
+- **1.2:** planned and specced (`docs/plans/1.2.md`); building waits for Nick's go.
+
 ## 2026-12-02, afternoon: 1.0.1 pulled, 1.1 nearly through its gates
 
 **For Nick:** one yes. The full-screen App Previews (iPhone and iPad), re-cut by the art director, are waiting on your look; they upload with 1.1 on your yes.
