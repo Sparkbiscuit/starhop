@@ -227,3 +227,15 @@ Nick, in this chat: "1. Yes 2. B 3. We can do tips and we can do a walkthrough i
 - **Trying Pro:** (b). The paywall stays, and its sheet offers the sample as a visit (sample-visit.md). The team's extra free route isn't in.
 - **N28 amended:** tips and a walkthrough when actually needed. Doors first.
 - **"Made with Starhop"** on Share Tonight and Share My Sky: yes.
+
+## 2026-12-09, late: 1.1.2 in App Review (the store listing fix); Apple Ads yes
+
+Nick, in this chat: "Go ahead and do whatever you gotta do, and DEFINITELY fix whatever is wrong with our app store listings and getting such low downloads." Later: "I actually read the marketing director's reasoning on doing the campaign for 1.1.2 and I actually agree, so we can start it whenever appropriate."
+- **Why downloads were low** (App Store Connect, Nov 8 to Dec 7): 1,256 search impressions, 3 search downloads. In search our card was the Search Results art, a dark landscape that read as a blank tile, and the first frames and the nebula icon read as a stargazing app (marketing and the AD, docs/marketing/1.2-input.md).
+- **iOS and Mac 1.1.2 (build 1878, main d891c88a, default verify passed) are Waiting for Review,** released on approval. The app change is the rating-prompt fix. The listing:
+  - the Search Results asset removed, and both App Previews (iPhone 6.9", iPad 13") removed, since they open on the sky; search now shows the first three portrait frames;
+  - frames: iPhone song page, Booth ("Keep it open beside the decks"), route, then the sky; iPad with Booth second; the Mac led by Booth;
+  - subtitle "Remember every mix that works" (was "Know what to play next", now frame 1's caption); keywords from App Store autocomplete; the description opens "For DJs:"; new promo text;
+  - the Mac description now says "your ratings" (it still said "flame ratings") and spells out Command-N.
+- **Apple Ads:** account made by Nick (Advanced, $100 promo credit, App Store Connect linked, business details and payment accepted). Marketing's spec (docs/marketing/apple-ads-1.1.2.md) goes in on the day 1.1.2 is live with the new card: two campaigns, $60 and $40, 14 days, US iPhone and iPad, a manual pause at $95. If there's no total budget, daily caps of $4.00 and $2.70.
+- **Left for 1.2:** es-MX, new App Previews that open on Booth, and an icon variant test (the AD is drawing; Nick sees it first).
