@@ -1,5 +1,5 @@
 {
-  "_": "The 1.2 frame order, run first as a Product Page Optimization treatment against 1.1.1's live order (docs/design/1.2-art-director.md; the AD, 2026-12-09). The search result shows the first three frames, and 1.1.1's are the Song page and then two skies. Here they're the Song page, Booth and the route, so each slot shows a different thing and only one is a sky. The plain sky moves to 4. Slots keep config.json's starX and line heights, so the hop line runs as it does there. Captions are config.json's until marketing rewords the two that start \"Know\". Composed by compose.swift with --config Tools/storeshots/ppo-1.2.json. The store screenshots' composition (docs/marketing/store/visual-system.md). Every size is a fraction of the canvas, and the type and the hop line scale with the canvas width (the spec's pixel sizes are on a 1320-wide canvas). Captions are docs/marketing/app-store/screenshots.md's, as written; one that ends in ' (Pro)' is drawn without those words and with the Pro tag. 'line' is the hop line's height, as a fraction of the canvas height, at each frame's edge: frame N's exit is frame N+1's entry, so there is one more height than frames. 'dip' is the height of the line's arch under the caption; 'starX' is where along the frame the star sits on it (0 to 1). 'break' is a manual line break (an \\n in the caption works too). 'file' names the composed file when it isn't the raw's name: the iPhone set's order is the files' (asc.py uploads in filename order), while the raws keep the names other tools read (1.1.1: the song page first, then the sky, then the route).",
+  "_": "The 1.2 frame order, run first as a Product Page Optimization treatment against 1.1.1's live order (docs/design/1.2-art-director.md; the AD, 2026-12-09). The search result shows the first three frames, and 1.1.1's are the Song page and then two skies. Here they're the Song page, Booth and the route, so each slot shows a different thing and only one is a sky. The plain sky moves to 4. Slots keep config.json's starX and line heights, so the hop line runs as it does there. Frame 2's caption is marketing's reword (2026-12-09): \"Keep it open beside the decks\", so each search slot carries a DJ word (play next, decks, request). Composed by compose.swift with --config Tools/storeshots/ppo-1.2.json. The store screenshots' composition (docs/marketing/store/visual-system.md). Every size is a fraction of the canvas, and the type and the hop line scale with the canvas width (the spec's pixel sizes are on a 1320-wide canvas). Captions are docs/marketing/app-store/screenshots.md's, as written; one that ends in ' (Pro)' is drawn without those words and with the Pro tag. 'line' is the hop line's height, as a fraction of the canvas height, at each frame's edge: frame N's exit is frame N+1's entry, so there is one more height than frames. 'dip' is the height of the line's arch under the caption; 'starX' is where along the frame the star sits on it (0 to 1). 'break' is a manual line break (an \\n in the caption works too). 'file' names the composed file when it isn't the raw's name: the iPhone set's order is the files' (asc.py uploads in filename order), while the raws keep the names other tools read (1.1.1: the song page first, then the sky, then the route).",
   "ink1": "#E8ECF4",
   "nightNavy": "#060911",
   "starGold": "#F7B83D",
@@ -43,7 +43,7 @@
         },
         {
           "name": "04-booth",
-          "caption": "Know your next mix, mid-set (Pro)",
+          "caption": "Keep it open\nbeside the decks (Pro)",
           "file": "02-booth",
           "starX": 0.62
         },
@@ -135,7 +135,7 @@
         },
         {
           "name": "04-booth",
-          "caption": "Know your next mix, mid-set (Pro)",
+          "caption": "Keep it open\nbeside the decks (Pro)",
           "file": "02-booth",
           "starX": 0.62
         },
@@ -186,6 +186,70 @@
           "caption": "Read a tracklist from a screenshot",
           "file": "10-screens",
           "starX": 0.7
+        }
+      ]
+    },
+    "mac": {
+      "raw": "mac",
+      "canvas": [
+        2880,
+        1800
+      ],
+      "screen": {
+        "width": 0.8,
+        "top": 0.21,
+        "radius": 0.0185
+      },
+      "captionArea": 0.19,
+      "captionSize": 0.0389,
+      "captionWidth": 0.8,
+      "stars": 150,
+      "dip": 0.04,
+      "line": [
+        0.6,
+        0.48,
+        0.66,
+        0.52,
+        0.7,
+        0.5,
+        0.62
+      ],
+      "shots": [
+        {
+          "name": "06-booth",
+          "caption": "Keep it open beside the decks (Pro)",
+          "file": "01-booth",
+          "starX": 0.3
+        },
+        {
+          "name": "01-sky",
+          "caption": "Your transitions, mapped",
+          "file": "02-sky",
+          "starX": 0.62
+        },
+        {
+          "name": "02-route",
+          "caption": "Find the way to any request (Pro)",
+          "file": "03-route",
+          "starX": 0.4
+        },
+        {
+          "name": "04-set",
+          "caption": "Plan the set, check every mix",
+          "file": "04-set",
+          "starX": 0.66
+        },
+        {
+          "name": "05-keys",
+          "caption": "Your library on the key wheel",
+          "file": "05-keys",
+          "starX": 0.36
+        },
+        {
+          "name": "03-library",
+          "caption": "Your library, read for you",
+          "file": "06-library",
+          "starX": 0.6
         }
       ]
     }
