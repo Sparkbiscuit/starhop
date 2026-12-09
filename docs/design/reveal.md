@@ -1,6 +1,6 @@
 # The reveal and Share My Sky (1.2: B10)
 
-**For 1.2.** Written 2026-12-09 by the art director, from docs/plans/1.2.md (B10), docs/design/1.2-art-director.md and marketing's bet 1 (docs/marketing/1.2-input.md). Art director's calls; Nick may overrule, and decision 4 ("Made with Starhop") is his. Nothing is built until Nick has seen the plan.
+**For 1.2.** Written 2026-12-09 by the art director, from docs/plans/1.2.md (B10), docs/design/1.2-art-director.md and marketing's bet 1 (docs/marketing/1.2-input.md). Art director's calls; Nick may overrule. "Made with Starhop" is his yes (decision 4). Nothing is built until Nick has seen the plan.
 
 **What it is:** the first time an import fills your sky, it draws itself, says up to three true things about your library, and offers Share My Sky. It's one moment on the Star Map itself, with no sheet and no takeover. The motion follows nebula-moments.md's rule: it's the sky, never where you're working.
 
@@ -52,7 +52,7 @@ At most three, chosen in this order from what's true of the library. None is sho
   - **The sky:** the whole library in the constellations arrangement, from the card's own `NetworkModel`, with no names on the map. The lane and path layers aren't used.
   - **The title:** "My sky" (24 pt bold, `ink1`). The subtitle reads "212 songs, 46 mixes" (15 pt, `ink2`).
   - **Under the map band:** the facts, the same lines as on screen, without their `›`.
-  - **The footer:** "Made with Starhop" and the short link with `?ct=sky`, if Nick says yes (decision 4). Without them, the footer is the link alone.
+  - **The footer:** "Made with Starhop" and the short link with `?ct=sky` (Nick said yes, 2026-12-09, decision 4).
   - **File name:** `My sky.png`.
 - **Afterwards,** Share My Sky stays in the Star Map's ⋯ menu as its second door. It makes the same card from the library as it is then, with the facts recomputed.
 

@@ -71,7 +71,7 @@ Each core verb, its object, its doors today, and what 1.2 adds. A "passes" verb 
 - "Chain: songs linked one after another, without a set's plan."
 - "Needs a trick: it can work, with a pitch, a filter or a cut."
 
-There's no first-time tip, and nothing shows until a tap (N28). It's the app's own glossary, at the word.
+It's the app's own glossary, at the word, on a tap. That makes it a door, so it needs no tip (N28 as amended: doors first, a tip only where a door can't reach).
 
 **Paste Notes' help** (N42; t2-one-song-09) reads "Emoji or stars after a line rate it." in place of "Each 🔥 rates the link." Flames still parse.
 
