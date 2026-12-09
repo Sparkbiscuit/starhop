@@ -213,3 +213,9 @@ Nick, in this chat: "Yes to all 3, provided 1.1.1 is a meaningful and marketable
 - **The Mac's page:** the AD's Dec 1 set, and What's New covering 1.1 and 1.1.1 (marketing checked each line against the macOS code). A share link was opened in the Mac app (a Debug build at 1fff3d81, a scratch library): the add sheet showed its songs and transitions.
 - **Next, once 1.1.1 is live:** the Larger Text label on iPhone and iPad (asc.py accessibility), and the Mac's labels after its own walk.
 - **Waiting on Nick: fix/1.1.2-review-prompt (f06e4d42, pushed, verify --quick passed).** The rating prompt took a moment from a save under the sample sky and couldn't see the Mac's Booth window (marketing's code read of 1fff3d81). It ships as a Dec 10 1.1.2 before the freeze only on Nick's yes; otherwise in January.
+
+## 2026-12-09: 1.1.1 live on iOS and Mac; Larger Text published
+
+- **iOS and Mac 1.1.1 went live on Dec 6, 16:18 UTC** (the public listing's release date), both approved in about a day. The lead noticed on Dec 9; marketing had been holding "out" posts for the word, and got it then.
+- **Larger Text is published on iPhone and iPad** (`asc.py accessibility --declare largertext`), with 1.1.1's Jot fix live, as planned on Dec 3. The iPhone and iPad labels now read VoiceOver, Voice Control, Larger Text, Dark Interface, Differentiate Without Color, Sufficient Contrast and Reduced Motion. The Mac's label is still a draft and waits for its own walk.
+- **Still open:** the Mac share link from Safari on a Mac with the store build (Nick's click), and fix/1.1.2-review-prompt (Nick's call: a Dec 10 1.1.2 or January).
