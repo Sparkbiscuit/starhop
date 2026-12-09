@@ -107,5 +107,5 @@ Check each post against this list. One miss means fix it or ask Nick.
 - [ ] Not the same words as another platform's post of the same piece, and not within the same hour.
 - [ ] Not a designed piece right after another designed piece on that platform.
 - [ ] Scheduled times aren't on :00 or :30.
-- [ ] No 1.1.1 feature said to be out on a platform until the lead says 1.1.1 is live there (iOS and the Mac go live separately). On the Mac, nothing from 1.1 counts as out until Mac 1.1.1 is live.
+- [ ] No feature said to be out on a platform until the lead says the version carrying it is live there (iOS and the Mac go live separately). 1.1.1 is live on both since Dec 6. No accessibility label claimed for the Mac until the lead says its labels are published.
 - [ ] Logged in log.md with its link.

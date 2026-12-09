@@ -48,7 +48,7 @@ Superseded by plan.md on Dec 3, 2026, and kept so old links and decisions can be
 - **Subtitle:** Know what to play next (2026-11-29, Nick's yes on the rebuilt strategy; was "Plan sets from mixes that work").
 - **Keywords (iOS):** `bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,set,wheel` (app-store/listing.md). No change until the name changes (plan.md, section 3).
 - **Categories:** Music, then Productivity.
-- **Releases, as of Dec 5:** iOS 1.1 and Mac 1.0 are on sale. iOS and Mac 1.1.1 (build 1824) are in App Review and release on approval. No "1.1.1 is out" post on a platform until the lead says it's live there (docs/decisions.md; playbook/voice.md, the checklist).
+- **Releases, as of Dec 9:** 1.1.1 (build 1824) has been on sale on iOS and the Mac since Dec 6, so "1.1.1 is out" posts are clear on both. The Mac's App Store accessibility labels are still a draft. A 1.1.2 with the rating-prompt fix waits on Nick's call; no post says a feature is out on a platform until the lead says the version carrying it is live there (docs/decisions.md; playbook/voice.md, the checklist).
 - **Codes:** `STUDENT`, `DJFRIEND` and one-time Creator year codes, with their terms in playbook/operations.md. No club codes.
 
 ## What Nick does, and when
