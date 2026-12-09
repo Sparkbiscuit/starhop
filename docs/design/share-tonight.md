@@ -1,6 +1,6 @@
 # Share Tonight (1.2: B11)
 
-**For 1.2.** Written 2026-12-09 by the art director, from docs/plans/1.2.md (B11) and docs/design/1.2-art-director.md. Art director's calls; Nick may overrule, and decision 4 ("Made with Starhop") is his. Nothing is built until Nick has seen the plan. It needs art-gaps 21 first, so a long lit route never stacks names.
+**For 1.2.** Written 2026-12-09 by the art director, from docs/plans/1.2.md (B11) and docs/design/1.2-art-director.md. Art director's calls; Nick may overrule. "Made with Starhop" is his yes (decision 4). Nothing is built until Nick has seen the plan. It needs art-gaps 21 first, so a long lit route never stacks names.
 
 **What it is:** a Booth night as a picture, to post the way DJs post a tracklist after a gig. The picture is the route you actually played across your own sky, the place and the date, then the tracklist. It's free, and never behind Pro, like the other cards.
 
@@ -20,7 +20,7 @@ It's the share card's **set layout** (share-card.md), with the night's played or
   - pairs first played tonight are dashed;
   - with no names on the map, as for a set.
 - **The list** numbers the songs in played order, title then artist, as the set card's list does. A night longer than 16 songs shows the first 15 and "+ 6 more". The card never shrinks its type to fit.
-- **The footer** carries "Made with Starhop" and the link with `?ct=night`, if Nick says yes (decision 4). Without them, it's the link alone.
+- **The footer** carries "Made with Starhop" and the link with `?ct=night` (Nick said yes, 2026-12-09, decision 4).
 - **File name:** `Kiln, Dec 12.png`, or `Friday night, Dec 12.png`.
 
 ## The place

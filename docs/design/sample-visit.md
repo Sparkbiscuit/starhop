@@ -1,6 +1,6 @@
-# The sample, from the plans sheet (an option for 1.2, decision 2 (b))
+# The sample, from the plans sheet (1.2, decision 2)
 
-**Kept ready, not planned.** Written 2026-12-09 by the art director. It applies only if Nick picks (b) in docs/plans/1.2.md, decision 2. Art director's calls; Nick may overrule.
+**Planned for 1.2.** Nick picked (b) on 2026-12-09 (decision 2), without the extra free route. Written 2026-12-09 by the art director. Art director's calls; Nick may overrule.
 
 **What it is:** a free person with songs taps Booth or Find a Path and gets the plans sheet. The sheet lets them try it on the sample. That's a visit to the sample, not a swap of their library.
 

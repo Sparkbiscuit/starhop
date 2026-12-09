@@ -46,7 +46,7 @@ That's how Booth says a set isn't needed: it offers both, in that order. With no
 - The places stay one tap away (N26, N27).
 - The Mac keeps its menu items.
 
-**The one-time "New:" line (Nick's call, decision 3).** If he says yes, the at-rest subtitle reads "New: start from any song" until Booth is first opened from the slot, then "Start from any song". If he says no, it's always the plain line.
+**The one-time "New:" line (Nick said yes, 2026-12-09, decision 3).** After the update, the at-rest subtitle reads "New: start from any song" until Booth is first opened from the slot. From then on it reads "Start from any song". A fresh install never sees "New:".
 
 **Second doors stay:** the set page's Booth button (which never folds, since 1.1.1), Start Booth Here in menus, the quick action, the widget and the Live Activity.
 
@@ -67,7 +67,7 @@ Request's search results (Apple Music and the library) get a second, visible act
 
 ## A6. Booth, explained by its screens
 
-No sentence explains a control (N28). Each of these is a word on a control, a motion, or a state that says what happened.
+Doors and states come first, and tips only where they can't reach. That's N28 as Nick amended it on 2026-12-09: "We can do tips and we can do a walkthrough if we need to. As long as we actually need to." Each of these is a word on a control, a motion, or a state that says what happened, so none needs a tip. If the re-walk on the candidate still finds Mixed In unclear, the fallback is a one-line tip under the crossfader on the first night ("Slide when the mix is done"), shown once.
 
 1. **Mixed In shows itself by moving** (t6-booth-07). In a person's first night, once Up Next is first set:
    - The crossfader's thumb slides a third of the way toward Up Next's key and back, once, over 1.2 s (`Motion.standard`, off under Reduce Motion).
@@ -86,7 +86,7 @@ No sentence explains a control (N28). Each of these is a word on a control, a mo
 
 ## Strings (new; the art director approves copy)
 
-"Start from any song" · "New: start from any song" (only if Nick says yes) · "then" · "Or start a set" · "Later" · "Saved for later" · "Saved for later: %@" · "%lld saved for later" · "Keep as an Idea" · "Clear Up Next" · "Play Next" · "Song Page" · "Searching…" · "No match for “%@”" · "Added to your library: %@" · "Path to %@: %@" · "%lld untried" · "Start Booth from %@" · "Booth. Now: %1$@, %2$@. Then: %3$@, %4$@." (VoiceOver) · "Opens Booth." (hint)
+"Start from any song" · "New: start from any song" (after the update, until first used) · "then" · "Or start a set" · "Later" · "Saved for later" · "Saved for later: %@" · "%lld saved for later" · "Keep as an Idea" · "Clear Up Next" · "Play Next" · "Song Page" · "Searching…" · "No match for “%@”" · "Added to your library: %@" · "Path to %@: %@" · "%lld untried" · "Start Booth from %@" · "Booth. Now: %1$@, %2$@. Then: %3$@, %4$@." (VoiceOver) · "Opens Booth." (hint)
 
 ## Shots that prove it (phone at Large and AX3; iPad landscape)
 
