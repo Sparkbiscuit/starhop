@@ -110,7 +110,7 @@ No keyword change, no App Preview (a framed preview sank 1.0.1), no "camelot". A
 
 - **Owner:** lead app developer; the art director makes the store art and gates the build.
 - **Your minutes:** 3, once (tell us why you held it, then yes), plus 2 if the Dec 10 build is ready.
-- **Money:** $0. **Start:** build Fri Dec 4, submit Sat Dec 5 (Dec 10 at the latest), live about Dec 7.
+- **Money:** $0. **Start:** build Fri Dec 4, submit Sat Dec 5 (Dec 10 at the latest), live about Dec 7. **Actual:** submitted Dec 5, live on iOS and the Mac Dec 6 (the lead noticed Dec 9).
 - **30-day result (est.):** any free user who checks a set can be asked to rate; 1 to 5 ratings by Jan 3, mostly from people you know.
 
 **Why:** today a beginner who imports a playlist never sees the prompt, so ratings stay at 0 even with users. Ratings put stars on the search card and count for featuring.
@@ -243,6 +243,7 @@ No keyword change, no App Preview (a framed preview sank 1.0.1), no "camelot". A
 **Wed Dec 9**
 - **You, 5 min:** comments.
 - **Agents:** go or no-go on the optional Dec 10 build.
+- **Added Dec 9:** you said yes to a "1.1.1 is out" post, just not today (the notes demo went up today). Agents draft it from the store build for your yes on the exact text; you pick the day. The r/iosapps post (move 8) is unblocked too, still on a day you can answer for an hour.
 
 **Thu Dec 10**
 - **You, 5 min:** yes on clip 3, the "Hard" pair. Your PSYC test window opens, so comments are optional from here.
