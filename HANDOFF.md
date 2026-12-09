@@ -138,6 +138,8 @@ These are from Nick and still stand. The project memory, which Claude Code loads
 - Team 8G2SF9YU87; bundle ID `com.christoforakis.starhop`; App Store Connect Apple ID 6835251078; iCloud container `iCloud.com.christoforakis.starhop`; subscription group "Starhop Pro" 22635809.
 - **The site:** `site/`, deployed by `site/deploy.sh` (Nick's yes per deploy), Cloudflare Pages, about 30 seconds. Short links in `site/links.txt`.
 - **Store art:** the art director's `Tools/storeshots/` (run.sh, shots.txt, configs), with outputs in `build/storeshots/out-<version>/`. 1.1.2's are in `out-1.1.2/`. `out/mac/` is the Dec 1 Starhop-face set; `out/mac-nov29-serif/` is retired.
+  - **Trap:** `Tools/storeshots/config.json` still holds 1.1.1's iPhone order, while `ppo-1.2.json` holds the live 1.1.2 order. A run.sh today composes the old one. They fold together at 1.2's store run (the art director's).
+  - **Trap:** the App Previews came off in 1.1.2 because they open on the sky. Never re-upload the old ones; 1.2 gets new cuts that open on Booth.
 
 ## Reporting back
 
