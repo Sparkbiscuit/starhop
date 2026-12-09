@@ -948,6 +948,18 @@ def cmd_version(args):
     print(f"created {label}")
 
 
+def cmd_version_text_show(args):
+    """Only reads. Prints one App Store version's text field (any state, live included), so a change can
+    start from what App Store Connect holds rather than from a doc."""
+    version = next((v for v in app_store_versions(args.platform)
+                    if v["attributes"].get("versionString") == args.version), None)
+    if version is None:
+        die(f"no {args.platform} App Store version {args.version}")
+    loc = localization(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations", args.locale,
+                       f"{args.platform} {args.version}")
+    print(loc["attributes"].get(args.field) or "", end="")
+
+
 def cmd_version_text(args):
     wanted = {}
     fields = (("whatsNew", args.whats_new_file, 4000), ("description", args.description_file, 4000),
@@ -1146,6 +1158,29 @@ def wait_preview(preview_id, name, checksum):
             print(f"  {name}: {state}", flush=True)
             next_progress = now + 60
         time.sleep(min(10, deadline - now))
+
+
+def cmd_previews_remove(args):
+    """Deletes every App Preview in one preview set of the editable version (one locale, one preview type),
+    leaving the screenshots alone. The live version keeps its own previews."""
+    version = editable_version(args.platform)
+    vstr = f"{version['attributes']['versionString']} ({version['attributes']['appStoreState']})"
+    loc = localization(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations", args.locale, vstr)
+    sets = get_all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appPreviewSets")
+    preview_set = next((s for s in sets if s["attributes"].get("previewType") == args.preview_type), None)
+    existing = get_all(f"/v1/appPreviewSets/{preview_set['id']}/appPreviews") if preview_set else []
+    print(f"{APP_NAME} {args.platform} {vstr}, {args.locale}, {args.preview_type}: {len(existing)} preview(s)")
+    for old in existing:
+        print(f"  {(old.get('attributes') or {}).get('fileName') or old['id']}")
+    if args.dry_run or not existing:
+        print("dry run: nothing changed" if args.dry_run else "nothing to remove")
+        return
+    for old in existing:
+        call("DELETE", f"/v1/appPreviews/{old['id']}")
+    left = get_all(f"/v1/appPreviewSets/{preview_set['id']}/appPreviews")
+    if left:
+        die(f"{len(left)} preview(s) still in the set")
+    print(f"removed {len(existing)} preview(s)")
 
 
 def cmd_previews(args):
@@ -1731,6 +1766,20 @@ def main(argv=None):
     vt.add_argument("--promotional-file")
     vt.add_argument("--dry-run", action="store_true")
     vt.set_defaults(fn=cmd_version_text)
+
+    vs = sub.add_parser("version-text-show")
+    vs.add_argument("--platform", choices=PLATFORMS, required=True)
+    vs.add_argument("--version", required=True)
+    vs.add_argument("--locale", default="en-US")
+    vs.add_argument("--field", default="description", choices=["description", "promotionalText", "whatsNew", "keywords"])
+    vs.set_defaults(fn=cmd_version_text_show)
+
+    prr = sub.add_parser("previews-remove")
+    prr.add_argument("--platform", choices=PLATFORMS, required=True)
+    prr.add_argument("--preview-type", required=True)
+    prr.add_argument("--locale", default="en-US")
+    prr.add_argument("--dry-run", action="store_true")
+    prr.set_defaults(fn=cmd_previews_remove)
 
     pr = sub.add_parser("previews")
     pr.add_argument("--platform", choices=PLATFORMS, required=True)
