@@ -219,3 +219,11 @@ Nick, in this chat: "Yes to all 3, provided 1.1.1 is a meaningful and marketable
 - **iOS and Mac 1.1.1 went live on Dec 6, 16:18 UTC** (the public listing's release date), both approved in about a day. The lead noticed on Dec 9; marketing had been holding "out" posts for the word, and got it then.
 - **Larger Text is published on iPhone and iPad** (`asc.py accessibility --declare largertext`), with 1.1.1's Jot fix live, as planned on Dec 3. The iPhone and iPad labels now read VoiceOver, Voice Control, Larger Text, Dark Interface, Differentiate Without Color, Sufficient Contrast and Reduced Motion. The Mac's label is still a draft and waits for its own walk.
 - **Still open:** the Mac share link from Safari on a Mac with the store build (Nick's click), and fix/1.1.2-review-prompt (Nick's call: a Dec 10 1.1.2 or January).
+
+## 2026-12-09, night: Nick's answers on the 1.2 plan
+
+Nick, in this chat: "1. Yes 2. B 3. We can do tips and we can do a walkthrough if we need to. As long as we actually need to. 4. Yes 5. I'm signed in. Don't start building yet."
+- **The date:** submit Jan 11, live Jan 19, work in branches through the freeze, a TestFlight build around Jan 4. Nothing is built until Nick says go.
+- **Trying Pro:** (b). The paywall stays, and its sheet offers the sample as a visit (sample-visit.md). The team's extra free route isn't in.
+- **N28 amended:** tips and a walkthrough when actually needed. Doors first.
+- **"Made with Starhop"** on Share Tonight and Share My Sky: yes.
