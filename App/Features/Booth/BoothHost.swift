@@ -279,6 +279,9 @@ struct BoothWindowRoot: View {
             .task { await library.open() }
             // Its saves ask the free plan, on this window.
             .presentsPlans()
+            // The Mac's Booth is a window of its own and `isBoothPresented` resets at once, so the main window's
+            // host can't see it: the prompt is held while this window is up, and may come once it closes.
+            .holdsReviewPrompt(.booth)
     }
 }
 #endif

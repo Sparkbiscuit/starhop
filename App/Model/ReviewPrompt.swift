@@ -253,15 +253,19 @@ struct ReviewPromptHost: ViewModifier {
                 prompt.scene(scene, changedTo: phase)
             }
             // One more transition than a moment ago is a save; many at once is an import or the library opening.
+            // Under the sample sky this host reads the sample's library (RootView applies BoothHost above the
+            // sample's line), and a save there isn't the person's: no moment from it.
             .onChange(of: library.transitions.count) { old, new in
-                if new == old + 1 { prompt.transitionSaved() }
+                if new == old + 1, !library.isSample { prompt.transitionSaved() }
             }
             .task(id: Wait(
                 signal: prompt.signal, phase: scenePhase, boothUp: app.isBoothPresented, held: !prompt.holds.isEmpty
             )) {
-                guard !prompt.pending.isEmpty, scenePhase == .active, !app.isBoothPresented else { return }
+                // Never while the sample sky shows: the person has nothing of their own yet.
+                guard !prompt.pending.isEmpty, scenePhase == .active, !app.isBoothPresented, !library.isSample
+                else { return }
                 try? await Task.sleep(for: ReviewPrompt.settle)
-                guard !Task.isCancelled, scenePhase == .active, !app.isBoothPresented else { return }
+                guard !Task.isCancelled, scenePhase == .active, !app.isBoothPresented, !library.isSample else { return }
                 let context = ReviewPrompt.Context(libraryTransitions: library.transitions.count) { from, to, judgedIn in
                     Self.finishedSetSongs(from: from, to: to, in: judgedIn)
                 }

@@ -131,10 +131,12 @@ public enum ReviewMoment: Sendable, Hashable {
     case tryNextOpened(songs: Int)
 }
 
-/// What holds a request back while it's up: the first-run flow and anything where money changes hands.
+/// What holds a request back while it's up: the first-run flow, anything where money changes hands, and the
+/// Mac's Booth window (a night is never interrupted; on iOS the host waits for Booth to close instead).
 public enum ReviewBlocker: String, Sendable, Hashable, CaseIterable {
     case onboarding
     case purchase
+    case booth
 }
 
 /// What the policy remembers between launches. Small, and kept as JSON in UserDefaults.
