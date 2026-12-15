@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import os
 import StarhopCore
 
 /// Plays one song at a time (docs/design/m0-screens.md, Preview playback): the whole song from Apple Music for
@@ -9,8 +10,9 @@ import StarhopCore
 ///
 /// - **Which.** A song with a catalog ID plays in full when Starhop may use Apple Music and the person's
 ///   subscription can play the catalog (`FullSongBackend`, MusicKit's `ApplicationMusicPlayer`). Otherwise,
-///   and whenever MusicKit refuses, throws or doesn't answer in time, it plays the preview, quietly: the bar
-///   shows a full song only once it's playing, so a fallback changes nothing on screen. `-StarhopPreviewsOnly`
+///   and whenever MusicKit refuses, throws, doesn't answer in time, or says yes and never plays (checked for
+///   a few seconds after it answers), it plays the preview, quietly: the bar shows a full song only once it's
+///   playing, so a fallback changes nothing on screen. `-StarhopPreviewsOnly`
 ///   turns full songs off; `-StarhopFakeFullSongs` stands in a subscriber's player with no audio (Debug).
 /// - **Rules.** Starting a song stops the last one; nothing autoplays; nothing is cached or written to disk
 ///   (docs/spec/legal.md): both stream, and a refreshed preview URL lives in memory only. One song, no
@@ -124,6 +126,14 @@ final class PreviewPlayer {
     static let resumeLimit: Duration = .seconds(6)
     /// How old a subscription answer may be before a play asks again (in the background when it was yes).
     static let accessLifetime: TimeInterval = 600
+    /// How long MusicKit's player may take to say it's playing once `start` has answered, before the preview
+    /// plays instead.
+    static let fullSongConfirmLimit: Duration = .seconds(4)
+    /// How far into that wait a play that hasn't taken is asked once more, and how long that ask may take.
+    static let fullSongRetryAfter: Duration = .milliseconds(1500)
+    static let fullSongRetryLimit: Duration = .seconds(2)
+
+    static let log = Logger(subsystem: "com.christoforakis.starhop", category: "playback")
 
     /// The app's player: MusicKit's full songs, unless the debug flags say otherwise.
     convenience init() {
@@ -385,12 +395,51 @@ final class PreviewPlayer {
             guard token == self.generation else { return }
             switch outcome {
             case let .success(length)?:
+                // MusicKit said yes. It can say yes and never play, so the bar waits to see it playing.
+                let playing = await self.confirmPlaying(backend, token: token)
+                guard token == self.generation else { return }
+                guard playing else {
+                    let seen = backend.snapshot()
+                    Self.log.error("MusicKit started the song but it never played (status \(String(describing: seen.status), privacy: .public), \(seen.time, privacy: .public) s in); playing the preview")
+                    self.fallBack(to: song, token: token)
+                    return
+                }
                 self.fullSongStarted(song, length: length, start: start, token: token)
-            case .failure?, nil:
-                // Refused, threw, or no answer in time: the preview, quietly.
+            case let .failure(error)?:
+                Self.log.error("MusicKit couldn't start the song (\(String(describing: error), privacy: .public)); playing the preview")
+                self.fallBack(to: song, token: token)
+            case nil:
+                Self.log.error("MusicKit didn't answer in time; playing the preview")
                 self.fallBack(to: song, token: token)
             }
         }
+    }
+
+    /// After MusicKit says it started a song: waits for its player to say it's playing. A play that hasn't
+    /// taken after `fullSongRetryAfter` is asked once more. False when it still isn't playing after
+    /// `fullSongConfirmLimit` (or the song was given up on), which sends the song to its preview.
+    private func confirmPlaying(_ backend: any FullSongBackend, token: Int) async -> Bool {
+        let begun = ContinuousClock.now
+        var askedAgain = false
+        while token == generation, !Task.isCancelled {
+            if backend.snapshot().status == .playing { return true }
+            let waited = ContinuousClock.now - begun
+            if waited >= Self.fullSongConfirmLimit { return false }
+            if !askedAgain, waited >= Self.fullSongRetryAfter {
+                askedAgain = true
+                _ = await Deadline.value(within: Self.fullSongRetryLimit) { () -> Bool in
+                    do {
+                        try await backend.resume()
+                        return true
+                    } catch {
+                        return false
+                    }
+                }
+                continue
+            }
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+        return false
     }
 
     private func fullSongStarted(_ song: Song, length: TimeInterval?, start: TimeInterval?, token: Int) {
@@ -600,6 +649,18 @@ final class PreviewPlayer {
         #endif
     }
 
+    /// The audio session was interrupted. A preview pauses. A whole song is left to MusicKit, which runs its
+    /// own session, pauses itself for a real interruption (a call, another app) and shows it through the tick.
+    /// Activating our session just before MusicKit starts raises a false one (Open Radar 28431676), and
+    /// pausing on it left every whole song stopped at 0:00.
+    private func pauseForInterruption() {
+        if kind == .fullSong || isLoadingFullSong {
+            Self.log.info("An audio interruption began during a whole song; MusicKit handles it")
+            return
+        }
+        pause()
+    }
+
     private func observeAudioSession() {
         #if os(iOS)
         let center = NotificationCenter.default
@@ -608,7 +669,7 @@ final class PreviewPlayer {
         ) { [weak self] note in
             let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 .flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
-            MainActor.assumeIsolated { if began { self?.pause() } }
+            MainActor.assumeIsolated { if began { self?.pauseForInterruption() } }
         })
         sessionObservers.append(center.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main

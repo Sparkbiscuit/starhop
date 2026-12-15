@@ -49,6 +49,18 @@ final class PlaybackTests: StarhopUITestCase {
         XCTAssertFalse(byID(app, "player.position").exists, "a preview has no scrubber")
     }
 
+    /// MusicKit says yes and never plays (the phones' stuck-at-0:00 bug): after a few seconds the preview plays
+    /// instead, and the bar never settles into a whole song that isn't playing.
+    @MainActor
+    func testStallFallsBackToThePreview() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPlay", "Wasted", "-StarhopFakeFullSongs", "stall")
+        let playPause = byID(app, "player.playPause")
+        waitFor(playPause, "the player bar", settle: 0)
+        let fellBack = expectation(for: NSPredicate(format: "label == 'Pause Preview'"), evaluatedWith: playPause)
+        wait(for: [fellBack], timeout: 10)
+        XCTAssertFalse(byID(app, "player.position").exists, "a preview has no scrubber")
+    }
+
     /// The transition editor plays the second song from its cue: "Play Ritual from 1:52", then the bar has
     /// the whole song at 1:52 and the row reads "Pause Ritual".
     @MainActor

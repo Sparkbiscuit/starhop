@@ -185,12 +185,15 @@ enum MusicKitPlayback {
 /// - `play`: starts after 0.4s and runs a clock over the song's length (3:34 when it has none).
 /// - `hang`: never answers, so the player's time-out falls back to the preview.
 /// - `fail`: throws after 0.3s, so the player falls back at once.
+/// - `stall`: says yes after 0.4s and never plays, as MusicKit did on phones (stopped at 0:00), so the player
+///   waits a few seconds and falls back.
 @MainActor
 final class FakeFullSongs: FullSongBackend {
     enum Mode: String, Sendable {
         case play
         case hang
         case fail
+        case stall
     }
 
     let mode: Mode
@@ -232,6 +235,14 @@ final class FakeFullSongs: FullSongBackend {
             runningSince = Date()
             status = .playing
             return length
+        case .stall:
+            try await Task.sleep(for: .milliseconds(400))
+            try Task.checkCancellation()
+            length = lengths[catalogID] ?? 214
+            base = 0
+            runningSince = nil
+            status = .stopped
+            return length
         }
     }
 
@@ -242,6 +253,8 @@ final class FakeFullSongs: FullSongBackend {
     }
 
     func resume() async throws {
+        // A stalled player stays stalled however often it's asked.
+        if mode == .stall { return }
         runningSince = Date()
         status = .playing
     }
