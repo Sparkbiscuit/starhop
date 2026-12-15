@@ -164,7 +164,8 @@ import SwiftUI
 /// - `-StarhopFakeFullSongs play|hang|fail|stall`: act as an Apple Music subscriber with a stand-in player that
 ///   makes no sound (`FakeFullSongs`): `play` runs a clock over the song, for shots of the bar's times and
 ///   scrubber; `hang` never answers, `fail` throws and `stall` says yes and never plays, to watch the player
-///   fall back to the preview (read by `PreviewPlayer`). The simulator can't play catalog songs, so this is the only way to see them there.
+///   fall back to the preview (read by `PreviewPlayer`). The simulator can't play catalog songs, so this is
+///   the only way to see them there.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
 ///   (read by `SongDetail`). `-StarhopTransitionScroll end`: the transition editor scrolls down to Delete

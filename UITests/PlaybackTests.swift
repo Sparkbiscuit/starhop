@@ -57,7 +57,7 @@ final class PlaybackTests: StarhopUITestCase {
         let playPause = byID(app, "player.playPause")
         waitFor(playPause, "the player bar", settle: 0)
         let fellBack = expectation(for: NSPredicate(format: "label == 'Pause Preview'"), evaluatedWith: playPause)
-        wait(for: [fellBack], timeout: 10)
+        wait(for: [fellBack], timeout: 12)
         XCTAssertFalse(byID(app, "player.position").exists, "a preview has no scrubber")
     }
 

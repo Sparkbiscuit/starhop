@@ -114,7 +114,15 @@ final class MusicKitFullSongs: FullSongBackend {
     }
 
     func resume() async throws {
+        let load = loads
         try await MusicKitPlayback.play()
+        // Given up on while MusicKit was answering (the player's time-out, or the preview took over): a newer
+        // song owns the player now, so leave it be; with none newer, nobody wants this one, so stop it.
+        guard load == loads else { throw CancellationError() }
+        if Task.isCancelled {
+            player.stop()
+            throw CancellationError()
+        }
     }
 
     func stop() {
@@ -180,7 +188,7 @@ enum MusicKitPlayback {
 // MARK: - Debug
 
 #if DEBUG
-/// `-StarhopFakeFullSongs play|hang|fail` (App/Debug/DebugLaunch.swift): a subscriber's player with no audio,
+/// `-StarhopFakeFullSongs play|hang|fail|stall` (App/Debug/DebugLaunch.swift): a subscriber's player with no audio,
 /// for shots of the bar and for trying the fallback on a simulator, which can't play catalog songs.
 /// - `play`: starts after 0.4s and runs a clock over the song's length (3:34 when it has none).
 /// - `hang`: never answers, so the player's time-out falls back to the preview.

@@ -16,7 +16,7 @@ Where songs, BPM/key and transitions come from. Every import ends on a review sc
   - The cue: the transition editor's Cue Points has "Play Ritual from 1:52" (the into cue, else the song's own mix-in), whole songs only.
   - Playlist export: a set's Share menu has Apple Music Playlist on iPhone and iPad (`MusicLibrary.createPlaylist`, a new playlist each time). The Mac leaves it out: the macOS 27.2 SDK still marks `createPlaylist`, `add(_:to:)` and `edit` unavailable there. The web API spike through `MusicDataRequest` wasn't tried (it needs a signed Mac build and Nick's account).
   - SDK facts checked against Xcode 27.2: `ApplicationMusicPlayer` is macOS 14+, so full songs play on the Mac too; `SystemMusicPlayer` and the crossfade `transition` are iOS only; `MusicPlayer.State` is `Observable` only from 26.4, hence the tick.
-  - Debug: `-StarhopPreviewsOnly YES`, `-StarhopFakeFullSongs play|hang|fail`, `-StarhopPlayFrom`, `-StarhopCueIn` (App/Debug/DebugLaunch.swift); UITests/PlaybackTests.swift.
+  - Debug: `-StarhopPreviewsOnly YES`, `-StarhopFakeFullSongs play|hang|fail|stall`, `-StarhopPlayFrom`, `-StarhopCueIn` (App/Debug/DebugLaunch.swift); UITests/PlaybackTests.swift.
 - **Resolving notes text, CSV rows and djay entries:** by ISRC first (`/v1/catalog/{sf}/songs?filter[isrc]=`), then the web's matcher (`web/src/lib/match.ts`, `resolve.ts`) on title and artist, with the artist-lookup fallback for new releases.
 
 ## djay library (Mac), the v1 headline
