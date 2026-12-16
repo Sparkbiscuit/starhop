@@ -2,6 +2,14 @@
 
 Newest at the top.
 
+## 2026-12-16: whole songs that never played (branch `claude/upbeat-franklin-9n6hf8`, not merged)
+
+- **The bug:** on subscribers' phones a whole song sat at 0:00 (BC's email; Nick's and his mom's phones on 1.1.2). The cause, confirmed on Nick's iPhone: activating the audio session raises an interruption (reason 0) within a second of every whole-song start, and PreviewPlayer paused on it.
+- **The fix:** 9d2c32e and 0d418a6 (written in a cloud session, never compiled), then 5798d3d: their retry cancelled a slow second ask, which stopped a song already playing, so it isn't cancelled now while the song is wanted. Logging under `com.christoforakis.starhop` / `playback`.
+- **Checked:** the iOS build; PlaybackTests' six full-song tests on an iPhone 17 Pro Max simulator, iOS 26.5 (starhop-phone, D4680B39, no longer exists on this Mac); the new testLateSecondPlayKeepsPlaying fails on 0d418a6; strings, the UI test table and smoke-mac pass. On Nick's iPhone (a Debug build over 1.1.2): a whole song from its Song page ran 0:05 to 0:16 in 10 s, and again after a restart.
+- **Not checked:** another song after it, pause and resume, a real call. `verify.sh --quick` fails at pkg-sources on three ScreenshotReaderTests that fail on main too (a session is fixing them); a FullTrack timing test missed once under load and passed serially.
+- **Nick's iPhone** runs the Debug build (sync off for the real library) until he reinstalls from TestFlight.
+
 ## 2026-12-09, late: handoff to the 1.2 lead
 
 This file paused at Dec 2; `docs/decisions.md` has Dec 2 to 9 in full, and `HANDOFF.md` (rewritten today) is the current picture. In short:
