@@ -129,9 +129,8 @@ final class PreviewPlayer {
     /// How long MusicKit's player may take to say it's playing once `start` has answered, before the preview
     /// plays instead.
     static let fullSongConfirmLimit: Duration = .seconds(4)
-    /// How far into that wait a play that hasn't taken is asked once more, and how long that ask may take.
+    /// How far into that wait a play that hasn't taken is asked once more.
     static let fullSongRetryAfter: Duration = .milliseconds(1500)
-    static let fullSongRetryLimit: Duration = .seconds(2)
 
     static let log = Logger(subsystem: "com.christoforakis.starhop", category: "playback")
 
@@ -418,24 +417,37 @@ final class PreviewPlayer {
     /// After MusicKit says it started a song: waits for its player to say it's playing. A play that hasn't
     /// taken after `fullSongRetryAfter` is asked once more. False when it still isn't playing after
     /// `fullSongConfirmLimit` (or the song was given up on), which sends the song to its preview.
+    ///
+    /// The second ask isn't waited on, and isn't cancelled while the song is still wanted: its answer can
+    /// come after the song is already playing, and a cancelled ask stops the player when it answers
+    /// (`MusicKitFullSongs.resume`), which would leave the song at 0:00 again. Only a song given up on
+    /// (the preview takes over, or another song or a stop) cancels it.
     private func confirmPlaying(_ backend: any FullSongBackend, token: Int) async -> Bool {
         let begun = ContinuousClock.now
-        var askedAgain = false
+        var askAgain: Task<Void, Never>?
+        var playing = false
+        defer {
+            if !playing { askAgain?.cancel() }
+        }
         while token == generation, !Task.isCancelled {
-            if backend.snapshot().status == .playing { return true }
+            if backend.snapshot().status == .playing {
+                playing = true
+                if askAgain != nil {
+                    Self.log.info("A whole song played once asked a second time")
+                }
+                return true
+            }
             let waited = ContinuousClock.now - begun
             if waited >= Self.fullSongConfirmLimit { return false }
-            if !askedAgain, waited >= Self.fullSongRetryAfter {
-                askedAgain = true
-                _ = await Deadline.value(within: Self.fullSongRetryLimit) { () -> Bool in
+            if askAgain == nil, waited >= Self.fullSongRetryAfter {
+                Self.log.info("A whole song wasn't playing 1.5 s after MusicKit's yes (status \(String(describing: backend.snapshot().status), privacy: .public)); asking it to play again")
+                askAgain = Task { @MainActor in
                     do {
                         try await backend.resume()
-                        return true
                     } catch {
-                        return false
+                        Self.log.info("The second ask to play didn't take (\(String(describing: error), privacy: .public))")
                     }
                 }
-                continue
             }
             try? await Task.sleep(for: .milliseconds(150))
         }
@@ -497,6 +509,7 @@ final class PreviewPlayer {
             state = .paused(songID: id)
         case (.playing, .stopped), (.playing, .paused), (.playing, .interrupted):
             // Stopped or paused from outside (Control Center, a call): paused where it is.
+            Self.log.info("MusicKit's player went \(String(describing: now.status), privacy: .public) at \(now.time, privacy: .public) s; the bar shows paused")
             state = .paused(songID: id)
         case (.paused, .playing):
             state = .playing(songID: id)
@@ -669,7 +682,11 @@ final class PreviewPlayer {
         ) { [weak self] note in
             let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 .flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
-            MainActor.assumeIsolated { if began { self?.pauseForInterruption() } }
+            let reason = (note.userInfo?[AVAudioSessionInterruptionReasonKey] as? UInt).map(String.init) ?? "none"
+            MainActor.assumeIsolated {
+                Self.log.info("Audio session interruption \(began ? "began" : "ended", privacy: .public) (reason \(reason, privacy: .public))")
+                if began { self?.pauseForInterruption() }
+            }
         })
         sessionObservers.append(center.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main

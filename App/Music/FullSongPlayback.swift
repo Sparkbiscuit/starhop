@@ -188,13 +188,16 @@ enum MusicKitPlayback {
 // MARK: - Debug
 
 #if DEBUG
-/// `-StarhopFakeFullSongs play|hang|fail|stall` (App/Debug/DebugLaunch.swift): a subscriber's player with no audio,
+/// `-StarhopFakeFullSongs play|hang|fail|stall|late` (App/Debug/DebugLaunch.swift): a subscriber's player with no audio,
 /// for shots of the bar and for trying the fallback on a simulator, which can't play catalog songs.
 /// - `play`: starts after 0.4s and runs a clock over the song's length (3:34 when it has none).
 /// - `hang`: never answers, so the player's time-out falls back to the preview.
 /// - `fail`: throws after 0.3s, so the player falls back at once.
 /// - `stall`: says yes after 0.4s and never plays, as MusicKit did on phones (stopped at 0:00), so the player
 ///   waits a few seconds and falls back.
+/// - `late`: says yes and doesn't play until asked again; that ask plays after 1s but answers only 2s after
+///   that, and stops the song if it was cancelled meanwhile, as `MusicKitFullSongs.resume` does. The song
+///   must keep playing.
 @MainActor
 final class FakeFullSongs: FullSongBackend {
     enum Mode: String, Sendable {
@@ -202,6 +205,7 @@ final class FakeFullSongs: FullSongBackend {
         case hang
         case fail
         case stall
+        case late
     }
 
     let mode: Mode
@@ -243,7 +247,7 @@ final class FakeFullSongs: FullSongBackend {
             runningSince = Date()
             status = .playing
             return length
-        case .stall:
+        case .stall, .late:
             try await Task.sleep(for: .milliseconds(400))
             try Task.checkCancellation()
             length = lengths[catalogID] ?? 214
@@ -263,6 +267,18 @@ final class FakeFullSongs: FullSongBackend {
     func resume() async throws {
         // A stalled player stays stalled however often it's asked.
         if mode == .stall { return }
+        if mode == .late {
+            // MusicKit's waits don't stop for a cancel.
+            await Task.detached { try? await Task.sleep(for: .seconds(1)) }.value
+            runningSince = Date()
+            status = .playing
+            await Task.detached { try? await Task.sleep(for: .seconds(2)) }.value
+            if Task.isCancelled {
+                stop()
+                throw CancellationError()
+            }
+            return
+        }
         runningSince = Date()
         status = .playing
     }
