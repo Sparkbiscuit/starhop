@@ -140,11 +140,15 @@ struct ScreenshotReaderTests {
         return lines.joined(separator: "\n")
     }
 
+    /// The join is what's checked here, so accents are folded: since macOS 27.3, Vision reads this dark
+    /// screenshot's 13 pt grey "Žana Kovač" as "Zana" (with the same confidence, and no other candidate), on a
+    /// row only the second screenshot shows. The score test above still counts that row as near, not exact.
     @Test("Two screenshots of one list read each row once, the cut-off row in full")
     func overlap() async throws {
         let fixture = try #require(try Self.fixtures().first { $0.images.count > 1 && !$0.rows.isEmpty })
         let (_, songs) = try await Self.score(fixture)
-        #expect(songs.songs.map(\.line) == fixture.rows.map(\.line))
+        func unaccented(_ line: String) -> String { line.folding(options: .diacriticInsensitive, locale: nil) }
+        #expect(songs.songs.map { unaccented($0.line) } == fixture.rows.map { unaccented($0.line) })
         #expect(songs.rowsPerScreenshot.count == 2)
     }
 
@@ -520,6 +524,67 @@ struct ScreenshotLineTests {
             ([("Lantern Road", 60)], 1), ([("Mira Vale", 60)], 0.5), ([("Night Bus Home", 60)], 1), ([("Odd Harbour", 60)], 0.5),
         ], step: 56))
         #expect(list.map { PasteLine.song(title: $0.title, artist: $0.artist) } == ["Lantern Road - Mira Vale", "Night Bus Home - Odd Harbour"])
+    }
+
+    /// One box as Vision gave it, in pixels: top, bottom, left, right.
+    func box(_ text: String, _ top: CGFloat, _ bottom: CGFloat, _ left: CGFloat, _ right: CGFloat, contrast: Double) -> ScreenText {
+        ScreenText(text: text, confidence: 1, frame: CGRect(x: left, y: top, width: right - left, height: bottom - top), contrast: contrast)
+    }
+
+    @Test("A chat's wrapped lines, all one ink, read as nothing however much Vision's boxes vary in height")
+    func oneInkIsNoArtist() {
+        // The grey bubbles of chat-iphone-dark as Vision read them on macOS 27.3: one 17 pt font, boxes 46 to 63 px
+        // tall. Split by height, the short ones paired as artists under the line before ("on Saturday?").
+        let texts = [
+            box("hey are you still playing Lumen", 546.0, 602.0, 89.0, 793.4, contrast: 0.87),
+            box("on Saturday?", 612.2, 665.8, 88.8, 393.1, contrast: 0.87),
+            box("amazing. play that one from", 954.8, 1011.0, 89.0, 726.7, contrast: 0.87),
+            box("last time", 1024.6, 1070.7, 85.1, 289.4, contrast: 0.87),
+            box("the one with the piano at the", 1136.8, 1193.0, 85.3, 745.2, contrast: 0.87),
+            box("end, everyone lost it", 1207.0, 1267.0, 89.0, 552.4, contrast: 0.87),
+            box("can I bring Ana and her", 1638.0, 1694.1, 89.0, 622.9, contrast: 0.87),
+            box("flatmates?", 1700.7, 1750.7, 85.1, 333.8, contrast: 0.87),
+            box("you're the best", 1970.1, 2032.9, 84.2, 442.0, contrast: 0.87),
+        ]
+        let rows = ScreenshotRows.rows(in: ScreenTextPage(size: CGSize(width: 1179, height: 2556), texts: texts))
+        #expect(rows.isEmpty, "\(rows.map { "\($0.title) | \($0.artist ?? "")" })")
+    }
+
+    @Test("A table row beside a taller sidebar item keeps its cells on its own line")
+    func sidebarBesideARow() {
+        // apple-music-ipad-light as Vision read it on macOS 27.3. "Recently Added" sits 20 px above its row's middle,
+        // inside half its height, so top to bottom it took the row's artist and length, and the row lost them.
+        let sidebar = 0.93, title = 1.0, other = 0.47
+        let texts = [
+            box("• Recently Added", 522.3, 580.4, 41.4, 336.9, contrast: sidebar),
+            box("5:26", 547.9, 589.5, 2231.8, 2304.7, contrast: other),
+            box("Echo Ferry", 550.9, 591.5, 1318.5, 1475.5, contrast: other),
+            box("Low Tide", 554.7, 589.7, 1756.2, 1888.2, contrast: other),
+            box("Low Tide Disco", 553.4, 594.4, 752.9, 968.6, contrast: title),
+            box("• Artists", 597.8, 657.5, 41.0, 208.9, contrast: sidebar),
+            box("3:33", 641.5, 679.7, 2231.8, 2308.2, contrast: other),
+            box("Mañana", 645.0, 679.7, 1756.3, 1870.8, contrast: other),
+            box("Rafe Collis", 640.6, 684.1, 1318.7, 1471.9, contrast: other),
+            box("Mañana Club", 645.0, 680.0, 753.2, 975.3, contrast: title),
+            box("• Albums", 676.0, 732.0, 41.7, 222.1, contrast: sidebar),
+            box("6:47", 735.2, 773.3, 2231.8, 2308.2, contrast: other),
+            box("Nachtfahrt", 735.0, 773.5, 1756.2, 1916.0, contrast: other),
+            box("Ilse Vermeer", 733.3, 775.2, 1315.1, 1499.8, contrast: other),
+            box("Straße der Nacht", 734.7, 774.1, 752.8, 996.6, contrast: title),
+            box("• Songs", 749.0, 808.0, 41.7, 204.8, contrast: sidebar),
+            box("Mae Cordell", 825.0, 863.5, 1319.0, 1492.5, contrast: other),
+            box("Orbit Bloom (feat. Kaito Ren)", 825.0, 867.0, 753.2, 1155.8, contrast: title),
+            box("Orbit", 825.3, 866.9, 1752.8, 1839.6, contrast: other),
+            box("4:24", 824.9, 867.4, 2228.1, 2308.4, contrast: other),
+        ]
+        let grouped = Line.group(texts.compactMap { Cell($0) }).map { $0.cells.map(\.text) }
+        #expect(grouped.contains(["Recently Added"]))
+        #expect(grouped.contains(["Low Tide Disco", "Echo Ferry", "Low Tide", "5:26"]))
+        let page = ScreenTextPage(size: CGSize(width: 2388, height: 1668), texts: texts)
+        #expect(lines(page) == [
+            "Low Tide Disco - Echo Ferry", "Mañana Club - Rafe Collis", "Straße der Nacht - Ilse Vermeer",
+            "Orbit Bloom (feat. Kaito Ren) - Mae Cordell",
+        ])
     }
 
     @Test("\"Title, Artist\" and sentences")
