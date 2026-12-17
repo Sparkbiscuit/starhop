@@ -134,7 +134,7 @@ These are from Nick and still stand. The project memory, which Claude Code loads
 
 ## Environment
 
-- Xcode 27.2, XcodeGen (`xcodegen generate` after adding files), Python 3.14, Node, Blender 5.3 from Steam.
+- Xcode 27.3 on macOS 27.3 since Dec 16 (27.3's Vision changed what Read Screenshots reads: docs/lessons.md), XcodeGen (`xcodegen generate` after adding files), Python 3.14, Node, Blender 5.3 from Steam.
 - Team 8G2SF9YU87; bundle ID `com.christoforakis.starhop`; App Store Connect Apple ID 6835251078; iCloud container `iCloud.com.christoforakis.starhop`; subscription group "Starhop Pro" 22635809.
 - **The site:** `site/`, deployed by `site/deploy.sh` (Nick's yes per deploy), Cloudflare Pages, about 30 seconds. Short links in `site/links.txt`.
 - **Store art:** the art director's `Tools/storeshots/` (run.sh, shots.txt, configs), with outputs in `build/storeshots/out-<version>/`. 1.1.2's are in `out-1.1.2/`. `out/mac/` is the Dec 1 Starhop-face set; `out/mac-nov29-serif/` is retired.

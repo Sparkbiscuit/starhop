@@ -13,7 +13,7 @@ The scripts in `Tools/release/` came from Lagoon Air's (Nov 15) and are Starhop'
 
 ## Facts about this Mac and account
 
-- **Team** 8G2SF9YU87, Nick's individual membership. Xcode 27.2, XcodeGen 2.46.
+- **Team** 8G2SF9YU87, Nick's individual membership. Xcode 27.3 (since Dec 16), XcodeGen 2.46.
 - **The App Store Connect API key** is in `~/.appstoreconnect/`.
   - It has the App Manager role.
   - Only the release scripts may touch it.

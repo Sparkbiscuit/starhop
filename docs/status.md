@@ -2,7 +2,14 @@
 
 Newest at the top.
 
-## 2026-12-16: whole songs that never played (branch `claude/upbeat-franklin-9n6hf8`, not merged)
+## 2026-12-16, evening: 1.1.3 (1908) uploaded for iPhone and Mac
+
+- **What:** 1.1.2 plus the whole-songs fix (below) and Read Screenshots on macOS 27.3's Vision (ee37877). Main 49c27d65 (merges 6d747bd and 49c27d6; 86703fd sets 1.1.3; be5b587 remakes the simulators).
+- **Gate:** `Tools/verify.sh` default passed on 49c27d65, every stage on its first try (1230 s; record in starhop-verify). The first run missed MapLayout's 25 ms budget once (80 ms) at load 77 to 98, with StarhopCore unchanged since 1.1.2.
+- **Simulators:** every starhop-* simulator was gone. starhop-phone (iPhone 17 Pro) and starhop-ipad (iPad Pro 11-inch M5) were made again on iOS 26.5, and run.sh, shoot.sh and HANDOFF name them. starhop-shots, -shots-max, -ipad13 and -duo are still missing.
+- **App Store Connect:** 1.1.3 made on iOS and macOS, What's New set, build 1908 attached, release after approval. Submitted only on Nick's yes ("upload this as an update to app store connect asap", Dec 16).
+
+## 2026-12-16: whole songs that never played (branch `claude/upbeat-franklin-9n6hf8`, merged as 6d747bd)
 
 - **The bug:** on subscribers' phones a whole song sat at 0:00 (BC's email; Nick's and his mom's phones on 1.1.2). The cause, confirmed on Nick's iPhone: activating the audio session raises an interruption (reason 0) within a second of every whole-song start, and PreviewPlayer paused on it.
 - **The fix:** 9d2c32e and 0d418a6 (written in a cloud session, never compiled), then 5798d3d: their retry cancelled a slow second ask, which stopped a song already playing, so it isn't cancelled now while the song is wanted. Logging under `com.christoforakis.starhop` / `playback`.
