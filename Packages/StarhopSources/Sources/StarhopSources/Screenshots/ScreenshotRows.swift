@@ -81,7 +81,7 @@ public struct ScreenshotRow: Sendable, Hashable {
 ///   Title") or a list number ("1.", "01"). Numbers go; a line wrapped onto the next joins it (it's
 ///   indented, or the line before reached the margin); an unnumbered line at the margin is a header.
 /// - **Two lines a song** (Apple Music and Spotify on iPhone): the title over the artist, the artist
-///   dimmer or smaller, both starting at the list's left edge (the artist may start a badge's width
+///   dimmer, both starting at the list's left edge (the artist may start a badge's width
 ///   further in) and right under the title. A title with no artist under it is a row cut off at the
 ///   bottom, kept when its line shows it's a track; an artist with no title over it is one cut off at the
 ///   top, and is dropped.
@@ -191,14 +191,30 @@ struct Line {
 
     var noteLink: String? { ScreenshotText.noteLink(rawText) }
 
-    /// Groups cells into lines: a cell joins a line when their middles are within half the smaller height.
+    /// Groups cells into lines: a cell joins a line when their middles are within half the smaller height,
+    /// and of the lines that take it, the one whose middle is nearest. So a row's cells stay together beside a
+    /// taller sidebar item whose middle is a little above them: from top to bottom the sidebar's line comes
+    /// first and would take them, until the row's own line starts.
     static func group(_ cells: [Cell]) -> [Line] {
         var lines: [Line] = []
+        func takes(_ line: Line, _ cell: Cell) -> Bool {
+            abs(line.anchor - cell.midY) < min(line.anchorHeight, cell.height) * 0.5
+        }
         for cell in cells.filter({ $0.kind != .mark }).sorted(by: { $0.midY < $1.midY }) {
-            if let index = lines.indices.last(where: { abs(lines[$0].anchor - cell.midY) < min(lines[$0].anchorHeight, cell.height) * 0.5 }) {
+            if let index = lines.indices.last(where: { takes(lines[$0], cell) }) {
                 lines[index].cells.append(cell)
             } else {
                 lines.append(Line(cells: [cell]))
+            }
+        }
+        // Each cell but a line's first (its anchor) moves to the nearest line that takes it, once every line has started.
+        for index in lines.indices {
+            for cell in lines[index].cells.dropFirst() {
+                guard let nearest = lines.indices.filter({ takes(lines[$0], cell) })
+                    .min(by: { abs(lines[$0].anchor - cell.midY) < abs(lines[$1].anchor - cell.midY) }),
+                    nearest != index else { continue }
+                lines[index].cells.removeAll { $0.frame == cell.frame && $0.text == cell.text }
+                lines[nearest].cells.append(cell)
             }
         }
         let marks = cells.filter { $0.kind == .mark }
@@ -606,31 +622,31 @@ enum TwoLineReading {
         return rows
     }
 
-    /// Which lines are titles: brighter than the artists (their ink is further from the background) or,
-    /// when the two look alike, taller. When neither tells them apart, every line is a title.
+    /// Which lines are titles: brighter than the artists (their ink is further from the background). When the
+    /// inks don't tell them apart, every line is a title, so nothing pairs as an artist.
+    ///
+    /// Height is no guide. Vision's boxes for one font vary as much as two sizes do: on macOS 27.3 a chat's
+    /// 17 pt lines ran 46 to 63 px tall and split in two ×1.16 apart, while a 16 pt title over its 13 pt
+    /// artist split ×1.21 (docs/lessons.md, Dec 16).
     struct Style {
         var contrastSplit: Double?
-        var heightSplit: CGFloat?
 
         init(_ cells: [Cell]) {
             let contrasts = cells.compactMap(\.contrast)
             if contrasts.count == cells.count, let split = twoGroups(contrasts, minimumGap: 0.12) {
                 contrastSplit = split
-            } else if let split = twoGroups(cells.map { Double($0.height) }, minimumGap: 0, minimumRatio: 1.15) {
-                heightSplit = CGFloat(split)
             }
         }
 
         func isPrimary(_ cell: Cell) -> Bool {
-            if let contrastSplit, let contrast = cell.contrast { return contrast >= contrastSplit }
-            if let heightSplit { return cell.height >= heightSplit }
-            return true
+            guard let contrastSplit, let contrast = cell.contrast else { return true }
+            return contrast >= contrastSplit
         }
     }
 
     /// The midpoint between two groups of values (two-means), or nil when they're one group: the groups'
-    /// means are closer than `minimumGap`, or their ratio is under `minimumRatio`, or one group is tiny.
-    static func twoGroups(_ values: [Double], minimumGap: Double, minimumRatio: Double = 1) -> Double? {
+    /// means are closer than `minimumGap`, or one group is tiny.
+    static func twoGroups(_ values: [Double], minimumGap: Double) -> Double? {
         guard values.count >= 4, let low = values.min(), let high = values.max(), high > low else { return nil }
         var split = (low + high) / 2
         for _ in 0..<10 {
@@ -641,7 +657,7 @@ enum TwoLineReading {
         let a = values.filter { $0 < split }, b = values.filter { $0 >= split }
         guard a.count * 5 >= values.count, b.count * 5 >= values.count else { return nil }
         let meanA = a.reduce(0, +) / Double(a.count), meanB = b.reduce(0, +) / Double(b.count)
-        guard meanB - meanA >= minimumGap, meanA > 0, meanB / meanA >= minimumRatio else { return nil }
+        guard meanB - meanA >= minimumGap else { return nil }
         return split
     }
 }

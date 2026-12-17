@@ -34,7 +34,7 @@ The chosen screenshots go into **Paste Notes' sheet**, titled `screenshots.title
   - **An artist must sit close under its title,** nearer than 0.75 of the title's height, so a footer doesn't pair as one.
   - **A full sentence is never an artist.**
   - A screenshot that leaves nothing gets the mark above; when every screenshot leaves nothing, it's the empty state.
-  - **What it costs:** a row half under the mini player, its artist hidden, is dropped. The next screenshot has it.
+  - **What it costs:** a row half under the mini player, its artist hidden, is dropped. The next screenshot has it. And a list whose artists are the titles' colour, only smaller, reads no artists: Vision's boxes for one font vary as much as two sizes do (Dec 16), so its rows count only with a number or a length.
   - **Known to still read as songs** (the review's Skip handles them): chat lines with a spaced hyphen, settings pages with a value column, and a lone number from 60 to 200, which is taken as a BPM.
 
 ## Words (new)
