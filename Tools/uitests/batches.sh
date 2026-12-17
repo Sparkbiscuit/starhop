@@ -51,7 +51,7 @@ MixCheckUITests            170   260
 OnboardingTests            360   440
 PlansScreenTests           240   300
 PairCardTests               45    90
-PlaybackTests              100   200
+PlaybackTests              130   260
 ReviewShotsTests            40     5
 ProGateTests               120   240
 SampleSkyTests             210   400

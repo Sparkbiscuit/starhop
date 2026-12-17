@@ -49,6 +49,34 @@ final class PlaybackTests: StarhopUITestCase {
         XCTAssertFalse(byID(app, "player.position").exists, "a preview has no scrubber")
     }
 
+    /// MusicKit says yes and never plays (the phones' stuck-at-0:00 bug): after a few seconds the preview plays
+    /// instead, and the bar never settles into a whole song that isn't playing.
+    @MainActor
+    func testStallFallsBackToThePreview() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPlay", "Wasted", "-StarhopFakeFullSongs", "stall")
+        let playPause = byID(app, "player.playPause")
+        waitFor(playPause, "the player bar", settle: 0)
+        let fellBack = expectation(for: NSPredicate(format: "label == 'Pause Preview'"), evaluatedWith: playPause)
+        wait(for: [fellBack], timeout: 12)
+        XCTAssertFalse(byID(app, "player.position").exists, "a preview has no scrubber")
+    }
+
+    /// MusicKit's yes doesn't play, the second ask does, and its answer comes after the song is already
+    /// playing: the song keeps playing (the late answer once stopped it, back at 0:00).
+    @MainActor
+    func testLateSecondPlayKeepsPlaying() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPlay", "Wasted", "-StarhopFakeFullSongs", "late")
+        let position = byID(app, "player.position")
+        waitFor(position, "the whole song's scrubber", settle: 0, timeout: 10)
+        // The second ask answers about 1.5 s after the song starts playing; give it that and more.
+        pause(4)
+        XCTAssertEqual(byID(app, "player.playPause").label, "Pause", "the whole song still playing after the late answer")
+        let before = position.value as? String ?? ""
+        pause(2)
+        let after = position.value as? String ?? ""
+        XCTAssertNotEqual(before, after, "the scrubber moves on: it read \(before), then \(after)")
+    }
+
     /// The transition editor plays the second song from its cue: "Play Ritual from 1:52", then the bar has
     /// the whole song at 1:52 and the row reads "Pause Ritual".
     @MainActor
