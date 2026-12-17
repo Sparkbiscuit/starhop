@@ -121,9 +121,9 @@ These are from Nick and still stand. The project memory, which Claude Code loads
 - Audit every surface, including screens Nick hasn't seen.
 
 **This Mac is shared** with Nick's other apps' agents:
-- At most two Starhop simulators booted; never create or delete simulators. Shut them down when done. Build with `-destination id=<UDID>`:
-  - starhop-phone `D4680B39-4477-4588-97E9-897D1DBEFB1C` (iOS 26.5)
-  - starhop-ipad `E241C8FC-F418-4CBD-A082-ACCAB379564B`
+- At most two Starhop simulators booted; never create or delete simulators. (On 2026-12-16 every starhop-* simulator was found gone; starhop-phone, an iPhone 17 Pro, and starhop-ipad, an iPad Pro 11-inch (M5), were made again on iOS 26.5 for the 1.1.3 gate. The others below are still missing.) Shut them down when done. Build with `-destination id=<UDID>`:
+  - starhop-phone `16978616-FE5B-4E2B-86A1-6424881BDB02` (iOS 26.5)
+  - starhop-ipad `8A72D81A-4960-4AC0-928A-0FC4659641D7`
   - starhop-shots `33830452-61E8-4729-A6A1-62A1270442B8` (iOS 27.2)
   - starhop-shots-max `AC194B37-4419-4F40-B208-4F535EE4882E`
   - starhop-ipad13 `ECDB0035-11EE-4993-B848-8DCDF8426C0F`

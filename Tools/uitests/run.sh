@@ -28,8 +28,8 @@ log() { printf '%s\n' "$*" >&2; }
 build=1
 if [[ ${1:-} == --no-build ]]; then build=0; shift; fi
 case ${1:-} in
-  phone) udid=D4680B39-4477-4588-97E9-897D1DBEFB1C ;;
-  ipad) udid=E241C8FC-F418-4CBD-A082-ACCAB379564B ;;
+  phone) udid=16978616-FE5B-4E2B-86A1-6424881BDB02 ;;
+  ipad) udid=8A72D81A-4960-4AC0-928A-0FC4659641D7 ;;
   # The store's 13" iPad, on iPadOS 27.2 (starhop-ipad is 26.5): for what changed between them, like the roots'
   # Show Sidebar (SidebarTests).
   ipad13) udid=ECDB0035-11EE-4993-B848-8DCDF8426C0F ;;
